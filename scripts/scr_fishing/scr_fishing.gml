@@ -58,7 +58,7 @@ function fishing_book_entries(_base)
     {
         var entry = entries[i];
         array_push(_base, { id: entry.id, name: entry.name,
-            tag: "fish", effects: [], cultivated_land: "water",
+            tag: "fish",
             description: "서식지: " + fishing_habitat_name(entry.habitat) + " / " + string(entry.tier) + "티어" });
     }
     return _base;

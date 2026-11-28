@@ -36,18 +36,54 @@ function cooking_ui_inventory_at(_point)
     return -1;
 }
 
+function cooking_ui_table_top(_ui)
+{
+    var entries=scr_cooking_station_entries();
+    var entry=entries[0];
+    var station_spr=object_get_sprite(entry.object_id);
+    if(station_spr==-1||!sprite_exists(station_spr))return 330;
+    var hit_h=sprite_get_height(station_spr);
+    var hit_scale=max(1,floor(entry.display_size/max(sprite_get_width(station_spr),hit_h)));
+    var hit_center_y=172+entry.offset_y;
+    return round(hit_center_y+hit_h*hit_scale*0.5-16*hit_scale);
+}
+
 function cooking_ui_station_bounds(_ui,_index)
 {
-    var entry=scr_cooking_station_entries()[_index];
-    var left=48+entry.display_order*224-_ui.counter_scroll;
-    return [left,118,left+176,238];
+    var entries=scr_cooking_station_entries();
+    var entry=entries[_index];
+    var station_spr=object_get_sprite(entry.object_id);
+    if(station_spr==-1||!sprite_exists(station_spr))return [0,0,0,0];
+    var hit_w=sprite_get_width(station_spr);
+    var hit_h=sprite_get_height(station_spr);
+    var hit_scale=max(1,floor(entry.display_size/max(hit_w,hit_h)));
+    var hit_center_x=48+entry.display_order*224-_ui.counter_scroll+98+entry.offset_x;
+    var hit_center_y=172+entry.offset_y;
+    var hit_origin_x=hit_center_x-hit_w*hit_scale*0.5;
+    var hit_origin_y=hit_center_y-hit_h*hit_scale*0.5;
+    var hit_bottom=min(sprite_get_bbox_bottom(station_spr)+1,hit_h-16);
+    return [round(hit_origin_x+sprite_get_bbox_left(station_spr)*hit_scale),
+        round(hit_origin_y+sprite_get_bbox_top(station_spr)*hit_scale),
+        round(hit_origin_x+(sprite_get_bbox_right(station_spr)+1)*hit_scale),
+        round(hit_origin_y+hit_bottom*hit_scale)-1];
 }
 
 function cooking_ui_station_at(_ui,_point)
 {
-    if(!cooking_ui_hit(_point,[24,114,936,242]))return -1;
-    for(var i=0;i<5;i++)if(cooking_ui_hit(_point,cooking_ui_station_bounds(_ui,i)))return i;
-    return -1;
+    if(!cooking_ui_hit(_point,[24,0,936,540]))return -1;
+    var entries=scr_cooking_station_entries();
+    var selected=-1;
+    var nearest=2147483647;
+    for(var i=0;i<array_length(entries);i++){
+        var bounds=cooking_ui_station_bounds(_ui,i);
+        if(cooking_ui_hit(_point,bounds)){
+            var center_x=(bounds[0]+bounds[2])*0.5;
+            var center_y=(bounds[1]+bounds[3])*0.5;
+            var distance=(_point.x-center_x)*(_point.x-center_x)+(_point.y-center_y)*(_point.y-center_y);
+            if(distance<nearest){nearest=distance;selected=i;}
+        }
+    }
+    return selected;
 }
 
 function cooking_ui_button(_bounds,_label,_enabled,_point)
@@ -65,36 +101,62 @@ function cooking_ui_button(_bounds,_label,_enabled,_point)
 // Appliance imagery comes only from user-editable sprite resources.
 function cooking_ui_draw_device(_entry,_cx,_cy,_frame_override=-1)
 {
-    if(!sprite_exists(_entry.sprite))return;
-    var scale=min(148/sprite_get_width(_entry.sprite),56/sprite_get_height(_entry.sprite))*_entry.image_scale;
+    var device_sprite=object_get_sprite(_entry.object_id);
+    if(device_sprite==-1||!sprite_exists(device_sprite))return;
+    var sprite_size=max(sprite_get_width(device_sprite),sprite_get_height(device_sprite));
+    var display_size=variable_struct_exists(_entry,"display_size")?_entry.display_size:160;
+    // Whole-number scaling keeps each source pixel the same size; snap the origin too.
+    var scale=max(1,floor(display_size/sprite_size));
     var frame=_frame_override>=0?_frame_override:_entry.sprite_frame;
-    frame=clamp(frame,0,sprite_get_number(_entry.sprite)-1);
-    draw_sprite_ext(_entry.sprite,frame,
-        _cx+_entry.offset_x+(sprite_get_xoffset(_entry.sprite)-sprite_get_width(_entry.sprite)/2)*scale,
-        _cy+_entry.offset_y+(sprite_get_yoffset(_entry.sprite)-sprite_get_height(_entry.sprite)/2)*scale,
+    frame=clamp(frame,0,sprite_get_number(device_sprite)-1);
+    var draw_x=round(_cx+_entry.offset_x+(sprite_get_xoffset(device_sprite)-sprite_get_width(device_sprite)/2)*scale);
+    var draw_y=round(_cy+_entry.offset_y+(sprite_get_yoffset(device_sprite)-sprite_get_height(device_sprite)/2)*scale);
+    draw_sprite_ext(device_sprite,frame,draw_x,draw_y,
         scale,scale,0,c_white,1);
 }
 
 function cooking_ui_station(_ui,_index,_point)
 {
-    var station=global.cooking_state.stations[_index];var bounds=cooking_ui_station_bounds(_ui,_index);
-    var entries=scr_cooking_station_entries();draw_set_halign(fa_center);draw_set_valign(fa_middle);
-    draw_set_color(make_color_rgb(247,222,176));draw_text((bounds[0]+bounds[2])/2,106,entries[_index].name);
-    var cx=(bounds[0]+bounds[2])/2;
+    var station=global.cooking_state.stations[_index];
+    var entries=scr_cooking_station_entries();draw_set_halign(fa_center);
+    var cx=48+entries[_index].display_order*224-_ui.counter_scroll+98;
+    var appliance_sprite=object_get_sprite(entries[_index].object_id);
+    var sprite_size=max(sprite_get_width(appliance_sprite),sprite_get_height(appliance_sprite));
+    var display_size=entries[_index].display_size;
+    var appliance_scale=max(1,floor(display_size/sprite_size));
+    var station_table_top=round(172+entries[_index].offset_y
+        +sprite_get_height(appliance_sprite)*appliance_scale*0.5-16*appliance_scale);
     var device_frame=entries[_index].sprite_frame;
     if(entries[_index].id=="board")
-        device_frame=station.state=="cooking"?floor(current_time/100) mod 9:6;
+        device_frame=station.state=="cooking"?floor(current_time/100) mod sprite_get_number(appliance_sprite):6;
+    else if(entries[_index].id=="mortar")
+        device_frame=station.state=="cooking"?floor(current_time/100) mod sprite_get_number(appliance_sprite):7;
+    else if(entries[_index].id=="pan"||entries[_index].id=="pot")
+    {
+        device_frame=0;
+        if(station.state=="cooking")
+        {
+            var cooking_frame_count=min(8,max(1,sprite_get_number(appliance_sprite)-1));
+            device_frame=1+floor(current_time/100) mod cooking_frame_count;
+        }
+    }
     cooking_ui_draw_device(entries[_index],cx,172,device_frame);
+    draw_set_valign(fa_top);draw_set_color(make_color_rgb(247,222,176));
+    draw_text(cx,station_table_top,entries[_index].name);
+    draw_set_valign(fa_middle);
     if(station.state!="empty")
     {
-        var recipe=cooking_recipe(station.recipe_id);var item=cooking_station_item(_index);
+        var recipe=cooking_recipe(station.recipe_id);
+        var item=cooking_station_item(_index);
+        if(is_undefined(item))return;
         if(!(is_struct(_ui.drag)&&_ui.drag.moved&&_ui.drag.kind=="station"&&_ui.drag.source==_index))
             codex_draw_item(item,[cx-40,130,cx+40,210],true);
         var fraction=station.state=="ready"?1:station.elapsed/recipe.steps[station.step].seconds;
         draw_set_color(make_color_rgb(251,224,178));draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_text(cx,221,item.name);
-        draw_set_color(make_color_rgb(43,31,24));draw_rectangle(bounds[0]+12,231,bounds[2]-12,238,false);
+        var gauge_top=station_table_top+18;
+        draw_set_color(make_color_rgb(43,31,24));draw_rectangle(cx-76,gauge_top,cx+76,gauge_top+7,false);
         draw_set_color(station.state=="ready"?make_color_rgb(113,164,89):make_color_rgb(227,185,87));
-        draw_rectangle(bounds[0]+13,232,bounds[0]+13+(bounds[2]-bounds[0]-26)*fraction,237,false);
+        draw_rectangle(cx-75,gauge_top+1,cx-75+150*fraction,gauge_top+6,false);
     }
 }
 
@@ -127,7 +189,6 @@ function cooking_ui_draw(_ui)
         cooking_ui_button([148,20,284,50],"식당으로",true,point);
         var table_bottom=520;
         draw_set_color(make_color_rgb(111,77,45));draw_rectangle(16,110,944,table_bottom,false);
-        draw_set_color(make_color_rgb(151,106,62));draw_rectangle(20,114,940,table_bottom-4,true);
         draw_set_color(make_color_rgb(91,62,38));
         for(var grain=0;grain<11;grain++){
             var gx=grain*120-_ui.counter_scroll;
@@ -135,9 +196,10 @@ function cooking_ui_draw(_ui)
         }
         draw_set_halign(fa_left);draw_set_valign(fa_bottom);draw_set_color(make_color_rgb(238,210,163));
         draw_text_transformed(30,510,"테이블을 잡고 좌우로 드래그",0.78,0.78,0);
-        var scissor=gpu_get_scissor();gpu_set_scissor(24,70,912,240);
+        var scissor=gpu_get_scissor();gpu_set_scissor(24,0,912,330);
         for(var i=0;i<array_length(state.stations);i++)cooking_ui_station(_ui,i,point);
-        gpu_set_scissor(24,280,912,table_bottom-280);
+        var table_top=cooking_ui_table_top(_ui);
+        gpu_set_scissor(24,table_top,912,table_bottom-table_top);
         for(var i=0;i<array_length(state.table_items);i++){
             if(is_struct(_ui.drag)&&_ui.drag.kind=="table"&&_ui.drag.source==i
                 &&(_ui.drag.moved||mouse_check_button(mb_left)))continue;
@@ -194,18 +256,20 @@ function cooking_ui_hotbar_scrollbar_bounds()
 }
 function cooking_ui_table_at(_ui,_point)
 {
-    if(!cooking_ui_hit(_point,[24,280,936,512])||cooking_ui_inventory_contains(_point))return -1;
+    if(!cooking_ui_hit(_point,[24,cooking_ui_table_top(_ui),936,512])||cooking_ui_inventory_contains(_point))return -1;
     var items=global.cooking_state.table_items;
     for(var i=array_length(items)-1;i>=0;i--)if(point_distance(_point.x+_ui.counter_scroll,_point.y,items[i].x,items[i].y)<50)return i;
     return -1;
 }
 function cooking_ui_table_drop(_ui,_drag,_point)
 {
-    if(!cooking_ui_hit(_point,[24,280,936,512])||cooking_ui_inventory_contains(_point))return false;
+    if(!cooking_ui_hit(_point,[24,cooking_ui_table_top(_ui),936,512])||cooking_ui_inventory_contains(_point)
+        ||cooking_ui_station_at(_ui,_point)!=-1)return false;
     var item=inventory_get_item(_drag.id);if(is_undefined(item)||!array_contains(["crop","prepared","food"],item.kind))return false;
     var offset_x=variable_struct_exists(_drag,"offset_x")?_drag.offset_x:0;
     var offset_y=variable_struct_exists(_drag,"offset_y")?_drag.offset_y:0;
-    var px=clamp(_point.x+_ui.counter_scroll+offset_x,48,1096);var py=clamp(_point.y+offset_y,310,472);
+    var table_top=cooking_ui_table_top(_ui);
+    var px=clamp(_point.x+_ui.counter_scroll+offset_x,48,1096);var py=clamp(_point.y+offset_y,table_top+48,472);
     if(_drag.kind=="table"){
         global.cooking_state.table_items[_drag.source].x=px;global.cooking_state.table_items[_drag.source].y=py;return true;
     }
@@ -292,8 +356,9 @@ function cooking_ui_step(_ui)
             }
             if(array_length(state.table_items)>=60){cooking_notice("작업대가 가득 찼습니다.");return;}
             var place_x=point.x+_ui.counter_scroll;var place_y=point.y;
-            if(!cooking_ui_hit(point,[24,280,936,512])){place_x=480+_ui.counter_scroll;place_y=390;}
-            array_push(state.table_items,{id:held.id,x:clamp(place_x,48,1096),y:clamp(place_y,310,472)});
+            var table_top=cooking_ui_table_top(_ui);
+            if(!cooking_ui_hit(point,[24,table_top,936,512])){place_x=480+_ui.counter_scroll;place_y=390;}
+            array_push(state.table_items,{id:held.id,x:clamp(place_x,48,1096),y:clamp(place_y,table_top+48,472)});
             _ui.table_selected=array_length(state.table_items)-1;
             held.quantity--;if(held.quantity<=0){hero.inventory_held_stack=undefined;hero.inventory_held_source=-1;}
         }else{
@@ -353,7 +418,7 @@ function cooking_ui_step(_ui)
                 _ui.drag={kind:"table",source:table_index,id:held_table_item.id,start_x:point.x,start_y:point.y,moved:false,
                     offset_x:held_table_item.x-(point.x+_ui.counter_scroll),offset_y:held_table_item.y-point.y};
             }
-            else if(cooking_ui_hit(point,[24,280,936,512])&&!cooking_ui_inventory_contains(point))_ui.table_drag={x:point.x,scroll:_ui.counter_scroll};
+            else if(cooking_ui_hit(point,[24,cooking_ui_table_top(_ui),936,512])&&!cooking_ui_inventory_contains(point))_ui.table_drag={x:point.x,scroll:_ui.counter_scroll};
         }
     }
     if(is_struct(_ui.drag)){

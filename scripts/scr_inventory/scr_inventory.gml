@@ -164,8 +164,121 @@ function inventory_get_item(_id)
     return variable_struct_get(global.inventory_definitions, _id);
 }
 
+function inventory_hovered_item_data(_hero)
+{
+    if (!_hero.inventory_open || is_struct(_hero.inventory_held_stack)) return undefined;
+    var layout = _hero.inventory_layout();
+    var pointer_gui_x = device_mouse_x_to_gui(0);
+    var pointer_gui_y = device_mouse_y_to_gui(0);
+    for (var row = 0; row < layout.rows; row++)
+    {
+        var slot_top = _hero.inventory_row_top(row, layout.first_top);
+        for (var column = 0; column < _hero.inventory_columns; column++)
+        {
+            var slot_index = row * _hero.inventory_columns + column;
+            if (slot_index >= array_length(global.inventory_slots)) continue;
+            var slot_left = _hero.inventory_padding + column * _hero.inventory_slot_step;
+            var screen_left = layout.x + slot_left * layout.scale;
+            var screen_top = layout.y + slot_top * layout.scale;
+            var screen_right = screen_left + _hero.inventory_slot_size * layout.scale;
+            var screen_bottom = screen_top + _hero.inventory_slot_size * layout.scale;
+            if (!point_in_rectangle(pointer_gui_x, pointer_gui_y, screen_left, screen_top, screen_right, screen_bottom)) continue;
+            var slot = global.inventory_slots[slot_index];
+            if (!is_struct(slot)) return undefined;
+            var item = inventory_get_item(slot.id);
+            if (is_undefined(item)) return undefined;
+            return {
+                item: item,
+                bounds: [screen_left, screen_top, screen_right, screen_bottom],
+                scale: layout.scale,
+                font: _hero.inventory_font,
+                palette: _hero.inventory_colors
+            };
+        }
+    }
+    return undefined;
+}
+
+function inventory_draw_hover_tooltip(_data)
+{
+    if (!is_struct(_data)) return;
+    var item = _data.item;
+    var bounds = _data.bounds;
+    var scale = _data.scale;
+    var palette = _data.palette;
+    var effects = variable_struct_exists(item, "effects") && is_array(item.effects) ? item.effects : [];
+    var levels = variable_struct_exists(item, "levels") && is_array(item.levels) ? item.levels : [];
+    if (array_length(effects) == 0 && variable_struct_exists(item, "effect_key")
+        && is_string(item.effect_key) && item.effect_key != " ")
+    {
+        effects = [item.effect_key];
+        levels = [variable_struct_exists(item, "effect_level") ? item.effect_level : 1];
+    }
+    var effect_count = min(3, array_length(effects));
+    var old_colour = draw_get_color();
+    var old_alpha = draw_get_alpha();
+    var old_font = draw_get_font();
+    var old_halign = draw_get_halign();
+    var old_valign = draw_get_valign();
+    draw_set_font(_data.font);
+    var text_width = string_width(item.name);
+    for (var i = 0; i < effect_count; i++)
+    {
+        var level = i < array_length(levels) && is_numeric(levels[i]) ? levels[i] : 1;
+        var line = codex_effect_name(effects[i]) + ": Lv." + string(level);
+        text_width = max(text_width, string_width(line));
+    }
+    var tip_width = min(display_get_gui_width() - 8, max(112, text_width + 16) * scale);
+    var tip_height = effect_count > 0
+        ? (44 + (effect_count - 1) * 18) * scale
+        : (12 + (effect_count + 1) * 15) * scale;
+    var tip_x = bounds[2] + 8 * scale;
+    if (tip_x + tip_width > display_get_gui_width() - 4)
+        tip_x = bounds[0] - tip_width - 8 * scale;
+    tip_x = clamp(tip_x, 4, display_get_gui_width() - tip_width - 4);
+    var tip_y = (bounds[1] + bounds[3] - tip_height) * 0.5;
+    tip_y = clamp(tip_y, 4, display_get_gui_height() - tip_height - 4);
+
+    draw_set_alpha(1);
+    draw_set_color(palette.gold);
+    draw_rectangle(tip_x, tip_y, tip_x + tip_width, tip_y + tip_height, false);
+    draw_set_color(palette.shadow);
+    draw_rectangle(tip_x + scale, tip_y + scale,
+        tip_x + tip_width - scale, tip_y + tip_height - scale, false);
+    draw_set_color(palette.selected_well);
+    draw_rectangle(tip_x + 3 * scale, tip_y + 3 * scale,
+        tip_x + tip_width - 3 * scale, tip_y + tip_height - 3 * scale, false);
+    draw_set_color(palette.parchment);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_text_transformed(tip_x + 8 * scale, tip_y + 6 * scale,
+        item.name, scale, scale, 0);
+    if (effect_count > 0)
+    {
+        draw_set_color(palette.muted);
+        draw_line(tip_x + 8 * scale, tip_y + 23 * scale,
+            tip_x + tip_width - 8 * scale, tip_y + 23 * scale);
+        draw_set_color(palette.parchment);
+    }
+    for (var i = 0; i < effect_count; i++)
+    {
+        var level = i < array_length(levels) && is_numeric(levels[i]) ? levels[i] : 1;
+        var line = codex_effect_name(effects[i]) + ": Lv." + string(level);
+        draw_text_transformed(tip_x + 8 * scale, tip_y + (26 + i * 18) * scale,
+            line, scale, scale, 0);
+    }
+    draw_set_color(old_colour);
+    draw_set_alpha(old_alpha);
+    draw_set_font(old_font);
+    draw_set_halign(old_halign);
+    draw_set_valign(old_valign);
+}
+
 function inventory_object_for_item(_item_id)
 {
+    if (string_length(_item_id) >= 13
+        && string_copy(_item_id, string_length(_item_id) - 12, 13) == "_quality_high")
+        _item_id = string_delete(_item_id, string_length(_item_id) - 12, 13);
     if (string_copy(_item_id, 1, 4) == "hoe_") return obj_hoe;
     if (string_copy(_item_id, 1, 4) == "can_") return obj_watering_can;
     if (string_copy(_item_id, 1, 7) == "shovel_") return obj_shovel;
@@ -200,7 +313,7 @@ function inventory_bind_objects()
             var object_sprite = object_get_sprite(item.object_id);
             if (object_sprite != -1) item.sprite = object_sprite;
         }
-        if (item.kind == "crop") item.sprite_frame = item.quality_id == "high" ? 1 : 0;
+        if (variable_struct_exists(item, "quality_id")) item.sprite_frame = item.quality_id == "high" ? 1 : 0;
         else if (item.kind == "tool")
             item.sprite_frame = item.tool_kind == "rod" ? item.tier * 2 : item.tier;
     }

@@ -7,8 +7,8 @@ function scr_cooking_entries()
             id: obj_HeartBeet_chopped,
             name: "잘린 하트비트",
             ingredient: obj_HeartBeet,
-            effect: " ",
-            level: 0,
+            effects: [],
+            levels: [],
             price: 0,
             steps: [
                 {
@@ -21,8 +21,8 @@ function scr_cooking_entries()
             id: obj_HeartBeet_shredded,
             name: "채 썬 하트비트",
             ingredient: obj_HeartBeet_chopped,
-            effect: " ",
-            level: 0,
+            effects: [],
+            levels: [],
             price: 0,
             steps: [
                 {
@@ -35,8 +35,8 @@ function scr_cooking_entries()
             id: obj_HeartBeet_salad,
             name: "하트비트 샐러드",
             ingredient: obj_HeartBeet_chopped,
-            effect: " ",
-            level: 1,
+            effects: ["heal_speed"],
+            levels: [1],
             price: 90,
             steps: [
                 {
@@ -49,8 +49,8 @@ function scr_cooking_entries()
             id: obj_HeartBeet_pancake,
             name: "하트비트 전",
             ingredient: obj_HeartBeet_shredded,
-            effect: " ",
-            level: 1,
+            effects: ["heal_speed"],
+            levels: [1],
             price: 90,
             steps: [
                 {
@@ -63,8 +63,8 @@ function scr_cooking_entries()
             id: obj_HeartBeet_soup,
             name: "하트비트 수프",
             ingredient: obj_HeartBeet,
-            effect: " ",
-            level: 1,
+            effects: ["heal_speed"],
+            levels: [1],
             price: 60,
             steps: [
                 {
@@ -77,8 +77,8 @@ function scr_cooking_entries()
             id: obj_hellapeno_sauce,
             name: "헬라피뇨 핫소스",
             ingredient: obj_Hellapeno,
-            effect: " ",
-            level: 1,
+            effects: ["fire_resistance"],
+            levels: [1],
             price: 55,
             steps: [
                 {
@@ -91,8 +91,8 @@ function scr_cooking_entries()
             id: obj_cloudpotato_soup,
             name: "구름감자 수프",
             ingredient: obj_CloudPotato,
-            effect: " ",
-            level: 1,
+            effects: [],
+            levels: [],
             price: 65,
             steps: [
                 {
@@ -105,8 +105,8 @@ function scr_cooking_entries()
             id: obj_magmato_soup,
             name: "마그마토 수프",
             ingredient: obj_Magmato,
-            effect: " ",
-            level: 2,
+            effects: ["fire_resistance"],
+            levels: [2],
             price: 80,
             steps: [
                 {
@@ -119,8 +119,8 @@ function scr_cooking_entries()
             id: obj_icecarrot_shredded,
             name: "채 썬 얼음당근",
             ingredient: obj_IceCarrot,
-            effect: " ",
-            level: 0,
+            effects: [],
+            levels: [],
             price: 0,
             steps: [
                 {
@@ -133,8 +133,8 @@ function scr_cooking_entries()
             id: obj_icecarrot_pancake,
             name: "얼음당근 전",
             ingredient: obj_icecarrot_shredded,
-            effect: " ",
-            level: 1,
+            effects: [],
+            levels: [],
             price: 110,
             steps: [
                 {
@@ -152,50 +152,50 @@ function scr_cooking_station_entries()
         {
             id: "board",
             name: "도마",
-            sprite: spr_kitchen_board,
+            object_id: obj_board,
             sprite_frame: 6,
             display_order: 1,
-            image_scale: 3,
+            display_size: 288,
             offset_x: 0,
             offset_y: 0
         },
         {
             id: "pot",
             name: "냄비",
-            sprite: spr_kitchen_pot,
+            object_id: obj_pot,
             sprite_frame: 0,
             display_order: 4,
-            image_scale: 3,
+            display_size: 288,
             offset_x: 0,
             offset_y: 0
         },
         {
             id: "mortar",
             name: "절구",
-            sprite: spr_kitchen_mortar,
+            object_id: obj_mortar,
             sprite_frame: 0,
             display_order: 2,
-            image_scale: 3,
+            display_size: 288,
             offset_x: 0,
             offset_y: 0
         },
         {
             id: "pan",
             name: "후라이팬",
-            sprite: spr_kitchen_pan,
+            object_id: obj_pan,
             sprite_frame: 0,
             display_order: 3,
-            image_scale: 3,
+            display_size: 288,
             offset_x: 0,
             offset_y: 0
         },
         {
             id: "plate",
             name: "접시",
-            sprite: spr_kitchen_plate,
+            object_id: obj_plate,
             sprite_frame: 0,
             display_order: 0,
-            image_scale: 3,
+            display_size: 288,
             offset_x: 0,
             offset_y: 0
         }

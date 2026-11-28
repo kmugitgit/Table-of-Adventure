@@ -87,6 +87,37 @@ function codex_effect_sprite(_effect)
     return noone;
 }
 
+function codex_effect_name(_effect)
+{
+    if (!is_string(_effect)) return string(_effect);
+    switch (_effect)
+    {
+        case "heal": return "회복";
+        case "heal_speed": return "회복 속도";
+        case "health_boost": return "최대 체력 증가";
+        case "fire_resistance": return "화염 저항";
+        case "ice_resistance": return "빙결 저항";
+    }
+    return _effect;
+}
+
+function codex_effects_for_entry(_entry)
+{
+    if (variable_struct_exists(_entry, "tag") && _entry.tag == "plant")
+    {
+        var plant = plants_find(_entry.id);
+        if (!is_undefined(plant) && is_array(plant.effects)) return plant.effects;
+    }
+    if (variable_struct_exists(_entry, "tag") && _entry.tag == "food")
+    {
+        var recipe = cooking_recipe(_entry.id);
+        if (!is_undefined(recipe) && variable_struct_exists(recipe, "effects") && is_array(recipe.effects))
+            return recipe.effects;
+    }
+    if (variable_struct_exists(_entry, "effects") && is_array(_entry.effects)) return _entry.effects;
+    return [];
+}
+
 function codex_restore_history(_saved)
 {
     global.codex_discovered = [];
@@ -198,16 +229,6 @@ function codex_draw_item(_item, _bounds, _found, _fit_slot = false)
             round(centre_y - icon_height * 0.5), icon_width, icon_height, _item.colour, 1);
         if (previous_shader == -1) shader_reset();
         else shader_set(previous_shader);
-    }
-    else
-    {
-        // Seed packets without an assigned asset use a neutral packet placeholder.
-        draw_set_color(_found ? make_color_rgb(186, 143, 85) : make_color_rgb(133, 133, 133));
-        draw_rectangle(centre_x - 8, centre_y - 11, centre_x + 8, centre_y + 11, false);
-        draw_set_color(_found ? make_color_rgb(233, 204, 151) : make_color_rgb(190, 190, 190));
-        draw_rectangle(centre_x - 6, centre_y - 9, centre_x + 6, centre_y + 9, false);
-        draw_set_color(_found ? _item.accent : make_color_rgb(105, 105, 105));
-        draw_ellipse(centre_x - 3, centre_y - 3, centre_x + 3, centre_y + 3, false);
     }
 }
 

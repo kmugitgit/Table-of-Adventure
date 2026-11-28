@@ -122,6 +122,7 @@ for (var row = 0; row < layout.rows; row++)
         }
     }
 }
+
 surface_reset_target();
 
 // The kitchen controller composites this shared surface with its scene and cursor layer.
@@ -146,6 +147,8 @@ if (inventory_open && room != rm_kitchen)
 }
 draw_surface_part_ext(inventory_surface, 0, 0, frame_width, frame_height,
     layout.x, layout.y, layout.scale, layout.scale, c_white, 1);
+if (inventory_open && hover_enabled)
+    inventory_draw_hover_tooltip(inventory_hovered_item_data(id));
 
 // Show the selected inventory item's name without adding tool-specific stats.
 if (!instance_exists(obj_title_menu) || !obj_title_menu.gameplay_input_blocked)

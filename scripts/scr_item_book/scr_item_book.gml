@@ -292,7 +292,7 @@ function scr_item_book_draw(_controller)
                 && visible_index == _controller.item_book_selected_index;
             var item = _controller.item_book_entries[entries[visible_index]];
             var found_high_quality = codex_was_high_quality(item.id);
-            var frame = found_high_quality ? (is_selected ? 3 : 2) : (is_selected ? 1 : 0);
+            var frame = is_selected ? 1 : 0;
             draw_sprite_ext(spr_item_book_frame, frame,
                 left + (cell_x + 16) * scale, top + (cell_y + 32) * scale,
                 scale, scale, 0, c_white, 1);
@@ -336,15 +336,28 @@ function scr_item_book_draw(_controller)
 
         if (selected_entry.sprite != noone && sprite_exists(selected_entry.sprite))
         {
-            var detail_frame = !selected_found ? 2 : (codex_was_high_quality(selected_entry.id) ? 1 : 0);
+            var detail_frame = selected_found ? 0 : 2;
             detail_frame = clamp(detail_frame, 0, sprite_get_number(selected_entry.sprite) - 1);
             draw_sprite_ext(selected_entry.sprite, detail_frame,
                 left + 439 * scale, top + 144 * scale,
                 3 * scale, 3 * scale, 0, c_white, 1);
+
+            if (selected_found && codex_was_high_quality(selected_entry.id))
+            {
+                var quality_sprite = object_get_sprite(obj_high_quality);
+                if (quality_sprite != -1 && sprite_exists(quality_sprite))
+                {
+                    var preview_width = sprite_get_width(selected_entry.sprite) * 3 * scale;
+                    var quality_scale = 2 * scale;
+                    var quality_x = left + 446 * scale - preview_width * 0.5
+                        - sprite_get_width(quality_sprite) * quality_scale * 0.5 - 8 * scale;
+                    draw_sprite_ext(quality_sprite, 0, quality_x, top + 102 * scale,
+                        quality_scale, quality_scale, 0, c_white, 1);
+                }
+            }
         }
 
-        var effects = variable_struct_exists(selected_entry, "effects")
-            && is_array(selected_entry.effects) ? selected_entry.effects : [];
+        var effects = codex_effects_for_entry(selected_entry);
         var effect_count = min(3, array_length(effects));
         for (var effect_index = 0; effect_index < effect_count; effect_index++)
         {
@@ -387,7 +400,7 @@ function scr_item_book_draw(_controller)
                 scale, scale, 0, c_white, 1);
         }
 
-        // Description, effects, and cultivated land are separate catalogue fields.
+        // Effect icons resolve from plant or recipe entries instead of duplicating catalogue data.
         draw_set_font(_controller.panel_font);
         draw_set_color(dark);
         draw_set_halign(fa_left);

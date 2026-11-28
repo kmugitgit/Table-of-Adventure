@@ -63,6 +63,7 @@ if(surface_exists(surface)&&surface_set_target(surface))
      draw_set_color(c_white);codex_draw_item(dragged_item,[gx-size/2,gy-size/2,gx+size/2,gy+size/2],true);
     }
    }
+   if(hero.inventory_open)inventory_draw_hover_tooltip(inventory_hovered_item_data(hero));
   }
  }
 }

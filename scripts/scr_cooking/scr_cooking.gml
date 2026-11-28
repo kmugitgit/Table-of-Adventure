@@ -7,7 +7,7 @@ function cooking_initialize()
 
 function cooking_empty_station(_kind)
 {
-    return { kind: _kind, state: "empty", recipe_id: "", step: -1, input_id: "", elapsed: 0 };
+    return { kind: _kind, state: "empty", recipe_id: "", step: -1, input_id: "", quality_id: "normal", elapsed: 0 };
 }
 
 function cooking_reset()
@@ -55,9 +55,10 @@ function cooking_recipe_is_ingredient(_recipe_id)
     return false;
 }
 
-function cooking_output_id(_recipe, _step)
+function cooking_output_id(_recipe, _step, _quality_id = "normal")
 {
-    return object_get_name(_recipe.id);
+    var output_id = object_get_name(_recipe.id);
+    return _quality_id == "high" ? output_id + "_quality_high" : output_id;
 }
 
 function cooking_migrate_item_id(_id)
@@ -89,6 +90,23 @@ function cooking_recipe_ingredient_item_id(_recipe)
     return is_undefined(source_recipe) ? "" : cooking_output_id(source_recipe, 0);
 }
 
+function cooking_effect_levels(_recipe, _quality_id)
+{
+    var effects = variable_struct_exists(_recipe, "effects") && is_array(_recipe.effects)
+        ? _recipe.effects : [];
+    var source_levels = variable_struct_exists(_recipe, "levels") && is_array(_recipe.levels)
+        ? _recipe.levels : [];
+    var levels = [];
+    for (var i = 0; i < min(3, array_length(effects)); i++)
+    {
+        var level = i < array_length(source_levels) && is_numeric(source_levels[i])
+            ? max(1, floor(source_levels[i])) : 1;
+        if (_quality_id == "high") level++;
+        array_push(levels, level);
+    }
+    return levels;
+}
+
 function cooking_register_items()
 {
     cooking_initialize();
@@ -97,13 +115,24 @@ function cooking_register_items()
         var recipe = global.cooking_recipes[i];
         var final_dish = !cooking_recipe_is_ingredient(recipe.id);
         var item_id = cooking_output_id(recipe, 0);
+        var effects = variable_struct_exists(recipe, "effects") && is_array(recipe.effects)
+            ? recipe.effects : [];
         global.inventory_definitions[$ item_id] = {
             id: item_id, object_id: recipe.id, kind: final_dish ? "food" : "prepared", tab: "item",
             name: recipe.name,
-            sprite_frame: 0, colour: c_white,
+            sprite_frame: 0, quality_id: "normal", colour: c_white,
             recipe_id: recipe.id, price: final_dish ? recipe.price : 0,
-            effect_key: recipe.effect, effect_level: recipe.level,
-            description: recipe.effect == " " ? recipe.name : recipe.effect + " LV" + string(recipe.level)
+            effects: effects, levels: cooking_effect_levels(recipe, "normal"),
+            description: recipe.name
+        };
+        var high_item_id = cooking_output_id(recipe, 0, "high");
+        global.inventory_definitions[$ high_item_id] = {
+            id: high_item_id, object_id: recipe.id, kind: final_dish ? "food" : "prepared", tab: "item",
+            name: recipe.name,
+            sprite_frame: 1, quality_id: "high", colour: c_white,
+            recipe_id: recipe.id, price: final_dish ? recipe.price : 0,
+            effects: effects, levels: cooking_effect_levels(recipe, "high"),
+            description: recipe.name
         };
     }
 }
@@ -200,7 +229,9 @@ function cooking_start_station(_station_index, _item_id)
     if (is_undefined(match)) return false;
     var item = inventory_get_item(_item_id);
     station.state = "cooking"; station.recipe_id = match.recipe.id; station.step = match.step;
-    station.input_id = item.id; station.elapsed = 0;
+    station.input_id = item.id;
+    station.quality_id = variable_struct_exists(item, "quality_id") ? item.quality_id : "normal";
+    station.elapsed = 0;
     return true;
 }
 
@@ -218,7 +249,10 @@ function cooking_station_item(_index)
 {
     var station = global.cooking_state.stations[_index];
     var recipe = cooking_recipe(station.recipe_id);
-    return is_undefined(recipe) ? undefined : inventory_get_item(cooking_output_id(recipe, station.step));
+    if (is_undefined(recipe)) return undefined;
+    var quality_id = variable_struct_exists(station, "quality_id") ? station.quality_id : "normal";
+    if (quality_id != "high") quality_id = "normal";
+    return inventory_get_item(cooking_output_id(recipe, station.step, quality_id));
 }
 
 function cooking_transfer_station(_from, _to)
@@ -359,7 +393,13 @@ function cooking_restore(_saved)
         var input_id = variable_struct_get(job,"input_id");
         if (is_string(input_id)) input_id = cooking_migrate_item_id(input_id);
         if (!is_string(input_id) || is_undefined(inventory_get_item(input_id))) input_id = cooking_recipe_ingredient_item_id(recipe);
-        state.stations[i]={kind:state.stations[i].kind,state:status,recipe_id:recipe.id,step:0,input_id:input_id,
+        var quality_id=variable_struct_get(job,"quality_id");
+        if(quality_id!="high"){
+            var saved_input=inventory_get_item(input_id);
+            quality_id=!is_undefined(saved_input)&&variable_struct_exists(saved_input,"quality_id")
+                ?saved_input.quality_id:"normal";
+        }
+        state.stations[i]={kind:state.stations[i].kind,state:status,recipe_id:recipe.id,step:0,input_id:input_id,quality_id:quality_id,
             elapsed:clamp(elapsed,0,recipe.steps[0].seconds)};
     }
 }
