@@ -1,4 +1,5 @@
 if (developer_step(id)) exit;
+if (minimap_step(id)) exit;
 
 var click = mouse_check_button_pressed(mb_left);
 var escape_pressed = keyboard_check_pressed(vk_escape);

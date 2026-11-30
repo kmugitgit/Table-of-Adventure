@@ -1,4 +1,6 @@
 menu_page = room == rm_title ? TitleMenuPage.Title : TitleMenuPage.Playing;
+global.minimap.expanded=false;
+minimap_invalidate();
 global.developer.open = false;
 global.developer.edit = "";
 gameplay_input_blocked = false;

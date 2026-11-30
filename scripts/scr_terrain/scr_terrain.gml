@@ -103,6 +103,7 @@ function terrain_apply_changes(_map)
         if (cell.column < tilemap_get_width(_map) && cell.row < tilemap_get_height(_map))
             tilemap_set(_map, cell.index, cell.column, cell.row);
     }
+    minimap_invalidate();
     // Repair old saves that stored only a centre tile, before runtime autotiling existed.
     var changed_count = array_length(global.terrain_changes);
     for (var i = 0; i < changed_count; i++)
@@ -115,6 +116,7 @@ function terrain_apply_changes(_map)
 function terrain_write_cell(_map, _col, _row, _index)
 {
     tilemap_set(_map, _index, _col, _row);
+    minimap_tile_changed(_map,_col,_row);
     if (!variable_global_exists("terrain_changes")) global.terrain_changes = [];
     for (var i = 0; i < array_length(global.terrain_changes); i++)
     {

@@ -17,6 +17,7 @@ if (instance_number(obj_title_menu) > 1)
 
 persistent = true;
 developer_initialize();
+minimap_initialize();
 menu_page = room == rm_title ? TitleMenuPage.Title : TitleMenuPage.Playing;
 gameplay_input_blocked = false;
 item_book_open = false;

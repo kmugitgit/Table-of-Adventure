@@ -1,5 +1,7 @@
 if (global.developer.open) { developer_draw(); exit; }
 draw_game_hud();
+minimap_draw(id);
+if(global.minimap.expanded)exit;
 if (room != rm_market && item_book_open)
 {
     scr_item_book_draw(id);
