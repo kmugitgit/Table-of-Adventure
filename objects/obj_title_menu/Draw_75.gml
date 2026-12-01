@@ -1,12 +1,35 @@
+// 메뉴 페이지가 바뀌면 패널 등장 애니메이션을 다시 시작합니다.
+if (menu_page != ui_panel_last_page)
+{
+    var from_closed = ui_panel_last_page == TitleMenuPage.Title || ui_panel_last_page == TitleMenuPage.Playing;
+    ui_panel_from = from_closed ? 0.82 : 0.95;
+    ui_panel_anim = from_closed ? 0 : 0.35;
+    ui_panel_last_page = menu_page;
+}
+ui_panel_anim = ui_tween_toward(ui_panel_anim, 1, 0.24);
+
 if (global.developer.open) { developer_draw(); exit; }
 draw_game_hud();
 minimap_draw(id);
 if(global.minimap.expanded)exit;
 if (room != rm_market && item_book_open)
 {
-    scr_item_book_draw(id);
+    // 도감: 아래에서 살짝 튀어 올라오며 펼쳐집니다.
+    if (ui_book_anim <= 0) ui_book_grid_key = "";
+    ui_book_anim = ui_tween_toward(ui_book_anim, 1, 0.26);
+    ui_draw_dim(0.4 * ui_ease_out_cubic(ui_book_anim));
+    if (ui_book_anim < 1)
+    {
+        var book_pop = ui_ease_out_back(ui_book_anim, 1.4);
+        ui_transform_begin(display_get_gui_width() * 0.5, display_get_gui_height() * 0.5,
+            lerp(0.8, 1, book_pop), 0, (1 - ui_ease_out_cubic(ui_book_anim)) * display_get_gui_height() * 0.12);
+        scr_item_book_draw(id);
+        ui_transform_end();
+    }
+    else scr_item_book_draw(id);
     exit;
 }
+ui_book_anim = 0;
 if (menu_page == TitleMenuPage.Title || menu_page == TitleMenuPage.Playing) exit;
 
 var previous_filter = gpu_get_texfilter();
@@ -287,15 +310,22 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
     surface_reset_target();
 }
 
-draw_set_color(c_black);
-draw_set_alpha(0.58);
-draw_rectangle(0, 0, display_get_gui_width(), display_get_gui_height(), false);
+// 배경은 서서히 어두워지고, 패널은 살짝 튀며 커집니다.
+var panel_fade = ui_ease_out_cubic(ui_panel_anim / 0.6);
+ui_draw_dim(0.58 * (ui_panel_from < 0.9 ? panel_fade : 1));
 draw_set_alpha(1);
 draw_set_color(c_white);
 if (surface_exists(panel_surface))
 {
     var scale = panel_scale();
-    draw_surface_ext(panel_surface, panel_left(), panel_top(), scale, scale, 0, c_white, 1);
+    var pop = lerp(ui_panel_from, 1, ui_ease_out_back(ui_panel_anim, 1.6));
+    var centre_x = panel_left() + panel_width * scale * 0.5;
+    var centre_y = panel_top() + panel_height * scale * 0.5;
+    var draw_scale = scale * pop;
+    draw_surface_ext(panel_surface,
+        centre_x - panel_width * draw_scale * 0.5,
+        centre_y - panel_height * draw_scale * 0.5 + (1 - panel_fade) * 10 * scale,
+        draw_scale, draw_scale, 0, c_white, panel_fade);
 }
 
 draw_set_font(previous_font);

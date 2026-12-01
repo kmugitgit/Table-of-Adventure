@@ -215,6 +215,32 @@ function scr_item_book_draw(_controller)
     var dark = make_color_rgb(65, 43, 29);
     var frame_list = [0, 2, 4, 6, 8];
 
+    // UI 애니메이션 상태: 탭/필터가 바뀌면 칸 아이콘이 순서대로 튀어나오고,
+    // 선택이 바뀌면 오른쪽 상세 그림이 통통 튀며 등장합니다.
+    if (!variable_instance_exists(_controller, "ui_book_grid_key"))
+    {
+        _controller.ui_book_grid_key = "";
+        _controller.ui_book_grid_time = 0;
+        _controller.ui_book_last_selected = -1;
+        _controller.ui_book_select_time = 0;
+    }
+    var anim_dt = ui_dt();
+    var grid_key = string(_controller.item_book_tag_index) + ":" + string(_controller.item_book_found_only);
+    if (grid_key != _controller.ui_book_grid_key)
+    {
+        _controller.ui_book_grid_key = grid_key;
+        _controller.ui_book_grid_time = 0;
+        _controller.ui_book_last_selected = -1;
+    }
+    _controller.ui_book_grid_time += anim_dt;
+    if (_controller.item_book_selected_index != _controller.ui_book_last_selected)
+    {
+        _controller.ui_book_last_selected = _controller.item_book_selected_index;
+        _controller.ui_book_select_time = 0;
+    }
+    _controller.ui_book_select_time += anim_dt;
+    var selected_bob = round((ui_wave(1.1) * 0.5 + 0.5) * 2);
+
     gpu_set_texfilter(false);
     draw_sprite_ext(spr_item_book, 0, left + 320 * scale, top + 180 * scale,
         scale, scale, 0, c_white, 1);
@@ -301,9 +327,16 @@ function scr_item_book_draw(_controller)
             {
                 var crop_sprite_frame = !found ? 2 : (found_high_quality ? 1 : 0);
                 crop_sprite_frame = clamp(crop_sprite_frame, 0, sprite_get_number(item.sprite) - 1);
+                var cell_pop = ui_ease_out_back(
+                    (_controller.ui_book_grid_time - (row * 6 + column) * 0.015) / 0.22, 2.2);
+                var icon_scale = scale * lerp(0.35, 1, cell_pop);
+                var icon_lift = is_selected && found ? selected_bob * scale : 0;
+                // 원점이 어디든 그림 중심을 기준으로 커지도록 보정합니다.
+                var pop_dx = (sprite_get_xoffset(item.sprite) - sprite_get_width(item.sprite) * 0.5) * (icon_scale - scale);
+                var pop_dy = (sprite_get_yoffset(item.sprite) - sprite_get_height(item.sprite) * 0.5) * (icon_scale - scale);
                 draw_sprite_ext(item.sprite, crop_sprite_frame,
-                    left + (cell_x + 16) * scale, top + (cell_y + 16) * scale,
-                    scale, scale, 0, c_white, 1);
+                    left + (cell_x + 16) * scale + pop_dx, top + (cell_y + 16) * scale - icon_lift + pop_dy,
+                    icon_scale, icon_scale, 0, c_white, 1);
             }
         }
     }
@@ -338,9 +371,14 @@ function scr_item_book_draw(_controller)
         {
             var detail_frame = selected_found ? 0 : 2;
             detail_frame = clamp(detail_frame, 0, sprite_get_number(selected_entry.sprite) - 1);
+            var detail_pop = lerp(0.6, 1, ui_ease_out_back(_controller.ui_book_select_time / 0.28, 2));
+            var detail_float = selected_found ? ui_wave(2.4) * 2 * scale : 0;
+            var detail_extra = 3 * scale * (detail_pop - 1);
+            var detail_dx = (sprite_get_xoffset(selected_entry.sprite) - sprite_get_width(selected_entry.sprite) * 0.5) * detail_extra;
+            var detail_dy = (sprite_get_yoffset(selected_entry.sprite) - sprite_get_height(selected_entry.sprite) * 0.5) * detail_extra;
             draw_sprite_ext(selected_entry.sprite, detail_frame,
-                left + 439 * scale, top + 144 * scale,
-                3 * scale, 3 * scale, 0, c_white, 1);
+                left + 439 * scale + detail_dx, top + 144 * scale + detail_float + detail_dy,
+                3 * scale * detail_pop, 3 * scale * detail_pop, 0, c_white, 1);
 
             if (selected_found && codex_was_high_quality(selected_entry.id))
             {

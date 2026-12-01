@@ -7,6 +7,24 @@ var hover_enabled = !instance_exists(obj_title_menu) || !obj_title_menu.gameplay
 var local_mouse_x = (device_mouse_x_to_gui(0) - layout.x) / layout.scale;
 var local_mouse_y = (device_mouse_y_to_gui(0) - layout.y) / layout.scale;
 
+// UI 애니메이션 진행도 갱신 (그리기 전용, 클릭 판정에는 영향 없음)
+if (inventory_open != ui_inv_was_open)
+{
+    if (inventory_open) ui_inv_anim = 0;
+    else ui_hotbar_anim = 0;
+    ui_inv_was_open = inventory_open;
+}
+ui_inv_anim = ui_tween_toward(ui_inv_anim, 1, 0.22);
+ui_hotbar_anim = ui_tween_toward(ui_hotbar_anim, 1, 0.26);
+if (inventory_selected_slot != ui_select_last)
+{
+    ui_select_last = inventory_selected_slot;
+    ui_select_time = 0;
+}
+ui_select_time += ui_dt();
+var select_lift = round(4 * ui_bump(ui_select_time / 0.24));
+var select_glow = 0.5 + 0.5 * ui_wave(1.6);
+
 if (surface_exists(inventory_surface)
     && (surface_get_width(inventory_surface) != frame_width
         || surface_get_height(inventory_surface) != layout.surface_height))
@@ -71,13 +89,31 @@ for (var row = 0; row < layout.rows; row++)
         var hovered = hover_enabled && point_in_rectangle(local_mouse_x, local_mouse_y,
             left, top, right, bottom);
 
-        draw_set_color(selected ? palette.gold : palette.wood_highlight);
-        draw_rectangle(left + 1, top, right - 1, bottom, false);
-        draw_rectangle(left, top + 1, right, bottom - 1, false);
+        // 선택된 슬롯은 바뀌는 순간 통통 튀고, 테두리가 은은하게 빛납니다.
+        var slot_lift = selected ? select_lift : 0;
+        var slot_top = top - slot_lift;
+        var slot_bottom = bottom - slot_lift;
+        if (selected && slot_lift > 0)
+        {
+            draw_set_color(palette.shadow);
+            draw_rectangle(left + 2, bottom - 1, right - 2, bottom, false);
+        }
+        draw_set_color(selected ? merge_colour(palette.gold, palette.parchment, select_glow * 0.55)
+            : (hovered ? palette.bronze : palette.wood_highlight));
+        draw_rectangle(left + 1, slot_top, right - 1, slot_bottom, false);
+        draw_rectangle(left, slot_top + 1, right, slot_bottom - 1, false);
         draw_set_color(palette.shadow);
-        draw_rectangle(left + 2, top + 2, right - 2, bottom - 2, false);
+        draw_rectangle(left + 2, slot_top + 2, right - 2, slot_bottom - 2, false);
         draw_set_color(hovered ? palette.selected_well : palette.well);
-        draw_rectangle(left + 3, top + 4, right - 3, bottom - 3, false);
+        draw_rectangle(left + 3, slot_top + 4, right - 3, slot_bottom - 3, false);
+        // 칸 안쪽 윗면에 얇은 하이라이트를 넣어 입체감을 줍니다.
+        draw_set_color(merge_colour(hovered ? palette.selected_well : palette.well, palette.parchment, 0.12));
+        draw_rectangle(left + 4, slot_top + 4, right - 4, slot_top + 4, false);
+        var icon_lift = slot_lift + (hovered ? 1 : 0);
+        var top_saved = top;
+        var bottom_saved = bottom;
+        top = top - icon_lift;
+        bottom = bottom - icon_lift;
 
         var slot = global.inventory_slots[slot_index];
         if (is_struct(slot))
@@ -120,6 +156,8 @@ for (var row = 0; row < layout.rows; row++)
             draw_set_color(selected ? palette.parchment : palette.muted);
             draw_text(left + 6, top + 4, string(column + 1));
         }
+        top = top_saved;
+        bottom = bottom_saved;
     }
 }
 
@@ -138,16 +176,20 @@ if (room == rm_kitchen)
     exit;
 }
 
+// 열 때는 배경이 서서히 어두워지고 패널이 아래에서 튀어 오르며,
+// 닫을 때는 핫바가 살짝 눌렸다가 제자리로 돌아옵니다.
 if (inventory_open && room != rm_kitchen)
-{
-    draw_set_color(c_black);
-    draw_set_alpha(0.52);
-    draw_rectangle(0, 0, display_get_gui_width(), display_get_gui_height(), false);
-    draw_set_alpha(1);
-}
+    ui_draw_dim(0.52 * ui_ease_out_cubic(ui_inv_anim));
+var panel_anim = inventory_open ? ui_inv_anim : ui_hotbar_anim;
+var panel_pop = lerp(inventory_open ? 0.9 : 0.95, 1, ui_ease_out_back(panel_anim, 1.5));
+var panel_scale = layout.scale * panel_pop;
+var panel_x = layout.x + frame_width * (layout.scale - panel_scale) * 0.5;
+var panel_y = layout.y + frame_height * (layout.scale - panel_scale)
+    + (1 - ui_ease_out_cubic(panel_anim)) * 14 * layout.scale;
+var panel_alpha = inventory_open ? ui_ease_out_cubic(ui_inv_anim / 0.6) : 1;
 draw_surface_part_ext(inventory_surface, 0, 0, frame_width, frame_height,
-    layout.x, layout.y, layout.scale, layout.scale, c_white, 1);
-if (inventory_open && hover_enabled)
+    panel_x, panel_y, panel_scale, panel_scale, c_white, panel_alpha);
+if (inventory_open && hover_enabled && ui_inv_anim >= 1)
     inventory_draw_hover_tooltip(inventory_hovered_item_data(id));
 
 // Show the selected inventory item's name without adding tool-specific stats.
@@ -162,15 +204,25 @@ if (!instance_exists(obj_title_menu) || !obj_title_menu.gameplay_input_blocked)
     if (!is_undefined(active_item) && variable_struct_exists(active_item, "name"))
     {
         var status = active_item.name;
+        // 이름이 바뀌면 살짝 떠오르며 나타납니다.
+        if (status != ui_label_text)
+        {
+            ui_label_text = status;
+            ui_label_time = 0;
+        }
+        ui_label_time += ui_dt();
+        var label_rise = (1 - ui_ease_out_back(ui_label_time / 0.25, 2)) * 6 * layout.scale;
+        draw_set_alpha(ui_ease_out_cubic(ui_label_time / 0.15));
         draw_set_font(inventory_font);
         draw_set_halign(fa_center);
         draw_set_valign(fa_bottom);
         draw_set_color(palette.shadow);
         draw_text_transformed(display_get_gui_width() * 0.5 + layout.scale,
-            layout.y - 5 * layout.scale, status, layout.scale, layout.scale, 0);
+            layout.y - 5 * layout.scale + label_rise, status, layout.scale, layout.scale, 0);
         draw_set_color(palette.parchment);
         draw_text_transformed(display_get_gui_width() * 0.5,
-            layout.y - 6 * layout.scale, status, layout.scale, layout.scale, 0);
+            layout.y - 6 * layout.scale + label_rise, status, layout.scale, layout.scale, 0);
+        draw_set_alpha(1);
     }
 }
 
@@ -202,16 +254,41 @@ if (variable_global_exists("inventory_gain_notices"))
             notice_y -= notice.overflow_age * 18 * notice_scale;
         }
         if (alpha <= 0) continue;
+        // 새 알림은 왼쪽에서 미끄러져 들어오고, 수량이 늘면 숫자가 톡 커집니다.
+        if (!variable_struct_exists(notice, "ui_enter"))
+        {
+            notice.ui_enter = 0;
+            notice.ui_last_quantity = notice.quantity;
+            notice.ui_pop = 0;
+        }
+        notice.ui_enter += notice_delta;
+        if (notice.quantity != notice.ui_last_quantity)
+        {
+            notice.ui_last_quantity = notice.quantity;
+            notice.ui_pop = 1;
+        }
+        notice.ui_pop = max(0, notice.ui_pop - notice_delta * 4);
+        var slide_x = (1 - ui_ease_out_back(notice.ui_enter / 0.32, 1.6)) * -90;
+        alpha = min(alpha, ui_ease_out_cubic(notice.ui_enter / 0.18));
+        var text_scale = notice_scale * (1 + 0.15 * ui_bump(1 - notice.ui_pop));
+        var notice_item = inventory_get_item(notice.id);
+        var icon_size = 10 * notice_scale;
+        var text_x = 16 + slide_x;
+        if (!is_undefined(notice_item))
+        {
+            ui_draw_item_icon(notice_item, text_x + icon_size * 0.5, notice_y, icon_size, alpha);
+            text_x += icon_size + 2 * notice_scale;
+        }
         var label = notice.name + " x " + string(notice.quantity);
         draw_set_font(inventory_font);
         draw_set_halign(fa_left);
         draw_set_valign(fa_middle);
         draw_set_alpha(alpha);
         draw_set_color(palette.shadow);
-        draw_text_transformed(17 + notice_scale, notice_y + notice_scale,
-            label, notice_scale, notice_scale, 0);
+        draw_text_transformed(text_x + 1 + notice_scale, notice_y + notice_scale,
+            label, text_scale, text_scale, 0);
         draw_set_color(palette.parchment);
-        draw_text_transformed(16, notice_y, label, notice_scale, notice_scale, 0);
+        draw_text_transformed(text_x, notice_y, label, text_scale, text_scale, 0);
     }
     draw_set_alpha(1);
 }

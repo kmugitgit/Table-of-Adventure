@@ -184,3 +184,6 @@ market_fit_text = function(_text, _width)
     }
     return "...";
 };
+
+// 상점 화면 등장 애니메이션 진행도 (scr_ui_anim)
+ui_market_anim = 0;

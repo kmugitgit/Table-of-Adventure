@@ -1,4 +1,7 @@
 menu_page = room == rm_title ? TitleMenuPage.Title : TitleMenuPage.Playing;
+ui_title_intro = 0;
+ui_panel_last_page = menu_page;
+ui_book_anim = 0;
 global.minimap.expanded=false;
 minimap_invalidate();
 global.developer.open = false;
@@ -26,6 +29,7 @@ with (obj_market)
 }
 var saved_gold = variable_struct_get(data, "gold");
 global.player_gold = is_numeric(saved_gold) && saved_gold >= 0 ? floor(saved_gold) : 100;
+ui_hud_gold_shown = global.player_gold;
 var player = instance_find(obj_main_chr_girl, 0);
 if (player == noone) exit;
 

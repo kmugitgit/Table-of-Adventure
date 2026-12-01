@@ -561,18 +561,31 @@ draw_game_hud = function()
         draw_text_transformed(199, 30, clock.time_text, 2, 2, 0);
         if (!kitchen_hud)
         {
+            // 골드 변화 중에는 동전이 통통 튑니다.
+            var coin_y = 62 - round(abs(sin(current_time / 90)) * 2 * ui_hud_gold_flash);
             draw_set_color(make_color_rgb(236, 188, 103));
-            draw_circle(17, 62, 5, false);
+            draw_circle(17, coin_y, 5, false);
             draw_set_color(make_color_rgb(255, 221, 131));
-            draw_line(16, 59, 16, 64);
+            draw_line(16, coin_y - 3, 16, coin_y + 2);
             draw_set_halign(fa_left);
             draw_set_color(make_color_rgb(238, 214, 174));
             draw_text(28, 63, "보유 골드");
             draw_set_halign(fa_right);
-            draw_set_color(make_color_rgb(255, 220, 133));
-            var gold_label = string(global.player_gold) + " G";
+            // 골드가 바뀌면 숫자가 굴러가듯 따라가고, 잠깐 반짝입니다.
+            if (abs(global.player_gold - ui_hud_gold_shown) >= 0.5)
+            {
+                if (ui_hud_gold_flash <= 0.05) ui_hud_gold_rise = global.player_gold > ui_hud_gold_shown;
+                ui_hud_gold_flash = 1;
+                ui_hud_gold_shown = ui_approach(ui_hud_gold_shown, global.player_gold, 9);
+                if (abs(global.player_gold - ui_hud_gold_shown) < 0.5) ui_hud_gold_shown = global.player_gold;
+            }
+            else ui_hud_gold_flash = max(0, ui_hud_gold_flash - ui_dt() * 2.5);
+            var flash_colour = ui_hud_gold_rise ? make_color_rgb(255, 250, 214) : make_color_rgb(255, 140, 110);
+            draw_set_color(merge_colour(make_color_rgb(255, 220, 133), flash_colour, ui_hud_gold_flash));
+            var gold_label = string(round(ui_hud_gold_shown)) + " G";
             var gold_scale = min(1, 111 / max(1, string_width(gold_label)));
-            draw_text_transformed(199, 63, gold_label, gold_scale, gold_scale, 0);
+            var gold_pop = 1 + 0.12 * ui_hud_gold_flash;
+            draw_text_transformed(199, 63, gold_label, gold_scale * gold_pop, gold_scale * gold_pop, 0);
         }
         surface_reset_target();
         var gui_width = display_get_gui_width();
@@ -590,3 +603,19 @@ draw_game_hud = function()
     draw_set_halign(old_halign);
     draw_set_valign(old_valign);
 };
+
+// ── UI 애니메이션 상태 (scr_ui_anim) ──
+ui_panel_anim = 1;
+ui_panel_from = 1;
+ui_panel_last_page = menu_page;
+ui_book_anim = 0;
+ui_title_intro = 0;
+ui_title_hover = array_create(TitleMenuButton.Count, 0);
+ui_hud_gold_shown = global.player_gold;
+ui_hud_gold_flash = 0;
+ui_hud_gold_rise = true;
+if (!variable_global_exists("ui_daylight_enabled")) global.ui_daylight_enabled = true;
+ui_book_grid_key = "";
+ui_book_grid_time = 0;
+ui_book_last_selected = -1;
+ui_book_select_time = 0;

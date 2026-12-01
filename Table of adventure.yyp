@@ -46,7 +46,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2026.1.0.27",
+    "IDEVersion":"2026.1.1.34",
   },
   "name":"Table of adventure",
   "resources":[
@@ -133,6 +133,7 @@
     {"id":{"name":"scr_market_entries","path":"scripts/scr_market_entries/scr_market_entries.yy",},},
     {"id":{"name":"scr_minimap","path":"scripts/scr_minimap/scr_minimap.yy",},},
     {"id":{"name":"scr_plants","path":"scripts/scr_plants/scr_plants.yy",},},
+    {"id":{"name":"scr_ui_anim","path":"scripts/scr_ui_anim/scr_ui_anim.yy",},},
     {"id":{"name":"scr_terrain","path":"scripts/scr_terrain/scr_terrain.yy",},},
     {"id":{"name":"sh_codex_grayscale","path":"shaders/sh_codex_grayscale/sh_codex_grayscale.yy",},},
     {"id":{"name":"spr_board","path":"sprites/spr_board/spr_board.yy",},},

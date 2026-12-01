@@ -163,3 +163,12 @@ inventory_colors = {
 };
 
 if (!instance_exists(obj_title_menu)) instance_create_depth(0, 0, 0, obj_title_menu);
+
+// ── UI 애니메이션 상태 (scr_ui_anim) ──
+ui_inv_anim = 1;          // 인벤토리 열기 진행도 (0 -> 1)
+ui_hotbar_anim = 1;       // 인벤토리를 닫고 핫바로 돌아올 때 진행도
+ui_inv_was_open = false;
+ui_select_last = inventory_selected_slot;
+ui_select_time = 1;       // 선택 슬롯이 바뀐 뒤 지난 시간(초)
+ui_label_text = "";
+ui_label_time = 1;
