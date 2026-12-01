@@ -50,7 +50,21 @@ function item_drop_store(_drop){
  }
  return remaining;
 }
-// Returns true only when all items have successfully entered inventory.
+// Nearby settled stacks merge like inventory stacks; different quality IDs never merge.
+function item_drop_merge(_drop){
+ var item=inventory_get_item(_drop.item_id);if(!inventory_item_stackable(item))return false;
+ for(var i=0;i<array_length(global.item_drops);i++){
+  var target=global.item_drops[i];
+  if(target.uid>=_drop.uid||target.phase!="ground"||target.item_id!=_drop.item_id||target.room_name!=_drop.room_name||target.quantity>=99)continue;
+  if(point_distance(target.home_x,target.home_y,_drop.home_x,_drop.home_y)>12)continue;
+  var moved=min(99-target.quantity,_drop.quantity);target.quantity+=moved;_drop.quantity-=moved;
+  // A newly discarded item must still obey the leave-and-reenter pickup rule.
+  target.armed=target.armed&&_drop.armed;
+  if(_drop.quantity==0){item_drop_remove(_drop.uid);return true;}
+ }
+ return false;
+}
+// Returns true when the object is removed by pickup or merging.
 function item_drop_advance(_drop,_hero,_seconds){
  var rules=global.item_drop_rules;var dt=clamp(_seconds,0,0.05);_drop.age+=dt;
  var player=item_drop_hero_point(_hero);var distance=point_distance(player.x,player.y,_drop.home_x,_drop.home_y);
@@ -62,6 +76,7 @@ function item_drop_advance(_drop,_hero,_seconds){
   return false;
  }
  if(_drop.phase=="ground"){
+  if(item_drop_merge(_drop))return true;
   if(distance>rules.pickup_radius)_drop.armed=true;
   _drop.retry=max(0,_drop.retry-dt);
   // Never arm because a timer expired: the player must really leave the pickup circle.

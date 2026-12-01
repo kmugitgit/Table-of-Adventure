@@ -147,10 +147,14 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
         inventory_drag_add_slot(id, pointer_slot);
 
     // Discard only outside the whole inventory panel, never in padding or slot gaps.
-    if(left_released&&room==rm_main&&is_struct(inventory_held_stack)
-        &&!point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
-            layout.x,layout.y,layout.x+layout.width*layout.scale,layout.y+layout.height*layout.scale))
-        inventory_drop_held(id);
+    var outside_inventory=!point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
+        layout.x,layout.y,layout.x+layout.width*layout.scale,layout.y+layout.height*layout.scale);
+    if(room==rm_main&&outside_inventory&&is_struct(inventory_held_stack)){
+        // Press outside to discard a carried stack; releasing an actual drag works too.
+        // Clearing drag_mode after a right-button press prevents a second drop on release.
+        if(right_pressed||(right_released&&inventory_drag_mode=="right"))inventory_drop_held(id,1);
+        else if(left_pressed||left_released)inventory_drop_held(id);
+    }
 
     if (left_released && inventory_drag_mode == "left")
     {
