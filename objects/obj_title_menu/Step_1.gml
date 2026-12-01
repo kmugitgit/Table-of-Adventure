@@ -1,3 +1,7 @@
+// Start after the music group has loaded; never restart it on room transitions.
+if(audio_group_is_loaded(audiogroup_music)&&(bgm_voice==-1||!audio_is_playing(bgm_voice)))
+    bgm_voice=audio_play_sound(snd_bgm_main,0,true);
+
 if (developer_step(id)) exit;
 if (minimap_step(id)) exit;
 

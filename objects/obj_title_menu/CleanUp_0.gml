@@ -6,3 +6,5 @@ if (surface_exists(game_hud_surface)) surface_free(game_hud_surface);
 if (variable_global_exists("developer") && surface_exists(global.developer.surface)) surface_free(global.developer.surface);
 
 minimap_cleanup();
+
+if(variable_instance_exists(id,"bgm_voice")&&bgm_voice!=-1)audio_stop_sound(bgm_voice);

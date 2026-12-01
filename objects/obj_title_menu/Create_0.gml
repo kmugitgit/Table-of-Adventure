@@ -121,6 +121,9 @@ for (var i = 0; i < array_length(volume_groups); i++)
 {
     audio_group_set_gain(volume_groups[i], volumes[i], 0);
 }
+// A single voice belongs to this persistent controller and survives room changes.
+bgm_voice=-1;
+audio_group_load(audiogroup_music);
 if (os_type == os_windows) window_enable_borderless_fullscreen(true);
 if (window_get_fullscreen() != start_fullscreen)
 {
