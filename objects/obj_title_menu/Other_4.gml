@@ -38,7 +38,7 @@ if (player == noone) exit;
 player.x = clamp(data.x, 0, room_width - 1);
 player.y = clamp(data.y, 0, room_height - 1);
 player.facing = clamp(round(data.facing), 0, array_length(player.idle_frames) - 1);
-player.image_index = player.idle_frames[player.facing];
+player.image_index = player.idle_frame(player.facing);
 player.inventory_selected_slot = clamp(round(data.selected_slot), 0, player.inventory_columns - 1);
 terrain_apply_changes(player.terrain_tilemap);
 terrain_keep_on_land(player);

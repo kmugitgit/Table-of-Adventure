@@ -1,12 +1,25 @@
 enum HeroFacing { Down, Up, Right, Left }
 
-// spr_main_chr starts with a front idle, then has four six-frame walk cycles.
-walk_start_frames = [1, 7, 13, 19];
-idle_frames = [0, 7, 13, 19];
+// Animation groups are six frames each: front idle/walk, back idle/walk,
+// left idle/walk, then right idle/walk.
+walk_start_frames = [6, 18, 42, 30];
+idle_frames = [0, 12, 36, 24];
 walk_frame_count = 6;
 // Advance the six-frame walk cycle at 10 frames per second.
 walk_frames_per_step = 10 / game_get_speed(gamespeed_fps);
 walk_phase = 0;
+idle_frame = function(_direction)
+{
+    var start = idle_frames[_direction];
+    var available = max(1, min(walk_frame_count, sprite_get_number(sprite_index) - start));
+    return start + (floor(walk_phase) mod available);
+};
+walk_frame = function(_direction)
+{
+    var start = walk_start_frames[_direction];
+    var available = max(1, min(walk_frame_count, sprite_get_number(sprite_index) - start));
+    return start + (floor(walk_phase) mod available);
+};
 move_speed = 70 / game_get_speed(gamespeed_fps);
 developer_initialize();
 if(global.developer.speed_override>=0)move_speed=global.developer.speed_override/game_get_speed(gamespeed_fps);

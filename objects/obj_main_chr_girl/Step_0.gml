@@ -1,8 +1,7 @@
 if (room == rm_market || (instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked))
 {
     walk_phase = 0;
-    if (!fishing_busy(id)) facing = HeroFacing.Down;
-    image_index = idle_frames[facing];
+    image_index = idle_frame(facing);
     exit;
 }
 
@@ -10,8 +9,8 @@ if (tool_cooldown_timer > 0) tool_cooldown_timer--;
 
 if (room != rm_kitchen && room != rm_restaurant && fishing_handle_input(id))
 {
-    walk_phase = 0;
-    image_index = idle_frames[facing];
+    walk_phase = (walk_phase + walk_frames_per_step) mod walk_frame_count;
+    image_index = idle_frame(facing);
     exit;
 }
 
@@ -180,8 +179,7 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
     }
 
     walk_phase = 0;
-    facing = HeroFacing.Down;
-    image_index = idle_frames[facing];
+    image_index = idle_frame(facing);
     exit;
 }
 
@@ -189,8 +187,7 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
 if (room == rm_kitchen || room == rm_restaurant)
 {
     walk_phase = 0;
-    facing = HeroFacing.Down;
-    image_index = idle_frames[facing];
+    image_index = idle_frame(facing);
     exit;
 }
 
@@ -258,11 +255,14 @@ if (move_length > 0)
 
 if (move_x != 0 || move_y != 0)
 {
-    // On diagonal movement, keep the horizontal facing direction.
-    if (move_x > 0) facing = HeroFacing.Right;
-    else if (move_x < 0) facing = HeroFacing.Left;
-    else if (move_y < 0) facing = HeroFacing.Up;
-    else facing = HeroFacing.Down;
+    // Aim the four-way sprite toward the mouse while moving, independently
+    // of the direction the player is walking.
+    var pointer_dx = mouse_x - x;
+    var pointer_dy = mouse_y - y;
+    if (abs(pointer_dx) >= abs(pointer_dy))
+        facing = pointer_dx >= 0 ? HeroFacing.Right : HeroFacing.Left;
+    else
+        facing = pointer_dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
 
     // Keep the visible sprite inside the room, including its head and feet.
     var origin_x = sprite_get_xoffset(sprite_index);
@@ -292,14 +292,15 @@ if (move_x != 0 || move_y != 0)
         y = next_y;
         var feet_depth = -round(feet_y);
         if (depth != feet_depth) depth = feet_depth;
-        image_index = walk_start_frames[facing] + floor(walk_phase);
-        // Modulo avoids an epsilon comparison wrapping a near-final frame below zero.
-        walk_phase = (walk_phase + walk_frames_per_step) mod walk_frame_count;
+        image_index = walk_frame(facing);
+        var available_walk_frames = max(1, min(walk_frame_count,
+            sprite_get_number(sprite_index) - walk_start_frames[facing]));
+        // Keep the animation loop inside the frames available for this direction.
+        walk_phase = (walk_phase + walk_frames_per_step) mod available_walk_frames;
         exit;
     }
 }
 
-facing = HeroFacing.Down;
-image_index = idle_frames[facing];
+image_index = idle_frame(facing);
 // Keep the gait phase moving while idle so quick taps don't restart on the same pose.
 walk_phase = (walk_phase + walk_frames_per_step) mod walk_frame_count;

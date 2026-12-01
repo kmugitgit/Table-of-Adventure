@@ -186,7 +186,7 @@ function fishing_cast(_player, _target)
     var dx = action.target_x - _player.x; var dy = action.target_y - feet_y;
     _player.facing = abs(dx) >= abs(dy) ? (dx >= 0 ? HeroFacing.Right : HeroFacing.Left)
         : (dy >= 0 ? HeroFacing.Down : HeroFacing.Up);
-    _player.image_index = _player.idle_frames[_player.facing];
+    _player.image_index = _player.idle_frame(_player.facing);
     var tip = fishing_rod_tip(_player);
     action.from_x = tip.x; action.from_y = tip.y; action.bobber_x = tip.x; action.bobber_y = tip.y;
     var profile = global.fishing_rods[item.tier];
