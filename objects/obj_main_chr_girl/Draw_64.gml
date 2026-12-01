@@ -227,7 +227,7 @@ if ((inventory_open || room == rm_restaurant) && is_struct(inventory_held_stack)
         var drag_left = device_mouse_x_to_gui(0) + 8 * layout.scale;
         var drag_top = device_mouse_y_to_gui(0) - 38 * layout.scale;
         codex_draw_item(dragged_item,
-            [drag_left, drag_top, drag_left + drag_size, drag_top + drag_size], true);
+            [drag_left, drag_top, drag_left + drag_size, drag_top + drag_size], true, false, false);
         if (inventory_held_stack.quantity > 1)
         {
             var count_x = drag_left + 4 + 32 * layout.scale;

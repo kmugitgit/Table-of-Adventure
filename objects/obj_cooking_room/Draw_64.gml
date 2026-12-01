@@ -43,7 +43,7 @@ if(surface_exists(surface)&&surface_set_target(surface))
     var held=hero.inventory_held_stack;var held_item=inventory_get_item(held.id);
     if(!is_undefined(held_item)){
      var held_size=32*inv.scale+8;var held_left=device_mouse_x_to_gui(0)+8*inv.scale;var held_top=device_mouse_y_to_gui(0)-38*inv.scale;
-     draw_set_color(c_white);codex_draw_item(held_item,[held_left,held_top,held_left+held_size,held_top+held_size],true);
+     draw_set_color(c_white);codex_draw_item(held_item,[held_left,held_top,held_left+held_size,held_top+held_size],true,false,false);
      if(held.quantity>1){
       draw_set_font(hero.inventory_quantity_font);draw_set_halign(fa_right);draw_set_valign(fa_bottom);
       draw_set_color(hero.inventory_colors.shadow);

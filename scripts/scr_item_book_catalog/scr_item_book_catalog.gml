@@ -198,7 +198,7 @@ function scr_item_book_catalog()
     return [seeds, tools];
 }
 
-function codex_draw_item(_item, _bounds, _found, _fit_slot = false)
+function codex_draw_item(_item, _bounds, _found, _fit_slot = false, _pixel_snap = true)
 {
     var item_sprite = _item.sprite;
     var centre_x = (_bounds[0] + _bounds[2]) * 0.5;
@@ -210,9 +210,9 @@ function codex_draw_item(_item, _bounds, _found, _fit_slot = false)
         var source_height = sprite_get_height(item_sprite);
         var scale = available_size / max(source_width, source_height);
         // Pixel art stays crisp when enlarged by whole source-pixel multiples.
-        if (scale >= 1) scale = floor(scale);
-        var icon_width = max(1, floor(source_width * scale));
-        var icon_height = max(1, floor(source_height * scale));
+        if (_pixel_snap && scale >= 1) scale = floor(scale);
+        var icon_width = max(1, _pixel_snap ? floor(source_width * scale) : round(source_width * scale));
+        var icon_height = max(1, _pixel_snap ? floor(source_height * scale) : round(source_height * scale));
         var previous_shader = shader_current();
         shader_set(sh_codex_grayscale);
         shader_set_uniform_f(shader_get_uniform(sh_codex_grayscale, "u_collected"), _found ? 1 : 0);
