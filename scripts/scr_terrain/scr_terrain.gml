@@ -412,7 +412,7 @@ function terrain_draw_crops()
         var scale = tilemap_get_tile_width(map) / sprite_get_width(sprite);
         var px = tilemap_get_x(map) + (crop.column + 0.5) * tilemap_get_tile_width(map);
         var ground_y = tilemap_get_y(map) + (crop.row + 1) * tilemap_get_tile_height(map);
-        // A fixed ground anchor keeps all five growth frames planted in the same place.
+        // A fixed ground anchor keeps all four growth frames planted in the same place.
         draw_sprite_ext(sprite, farming_growth_frame(crop),
             px - (sprite_get_width(sprite) * 0.5 - sprite_get_xoffset(sprite)) * scale,
             ground_y - (sprite_get_bbox_bottom(sprite) + 1 - sprite_get_yoffset(sprite)) * scale,
