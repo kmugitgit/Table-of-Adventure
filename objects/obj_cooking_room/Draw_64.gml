@@ -4,14 +4,14 @@ if(surface_exists(surface)&&surface_set_target(surface))
 {
  cooking_ui_draw(id);surface_reset_target();var layout=cooking_ui_layout();
  gpu_set_texfilter(false);draw_set_alpha(1);draw_set_color(c_black);draw_rectangle(0,0,display_get_gui_width(),display_get_gui_height(),false);
- draw_surface_ext(surface,layout.left,layout.top,layout.scale,layout.scale,0,c_white,1);
+ var smooth_state=ui_smooth_begin(layout.scale);draw_surface_ext(surface,layout.left,layout.top,layout.scale,layout.scale,0,c_white,1);ui_smooth_end(smooth_state);
  // Reuse the exact inventory surface drawn by the player, above the kitchen canvas.
  // The player draw event intentionally omits only its full-screen dimmer in this room.
  if(room==rm_kitchen){
   var hero=instance_find(obj_main_chr_girl,0);
   if(hero!=noone&&surface_exists(hero.inventory_surface)){
    var inv=hero.inventory_layout();
-   draw_surface_part_ext(hero.inventory_surface,0,0,inv.width,inv.height,inv.x,inv.y,inv.scale,inv.scale,c_white,1);
+   var inv_smooth=ui_smooth_begin(inv.scale);draw_surface_part_ext(hero.inventory_surface,0,0,inv.width,inv.height,inv.x,inv.y,inv.scale,inv.scale,c_white,1);ui_smooth_end(inv_smooth);
    if(!hero.inventory_open){
     var bar=cooking_ui_hotbar_scrollbar_bounds();
     var bar_left=layout.left+bar[0]*layout.scale;var bar_top=layout.top+bar[1]*layout.scale;
@@ -35,9 +35,9 @@ if(surface_exists(surface)&&surface_set_target(surface))
    if(!is_undefined(active_item)&&variable_struct_exists(active_item,"name")){
     draw_set_font(hero.inventory_font);draw_set_halign(fa_center);draw_set_valign(fa_bottom);
     draw_set_color(hero.inventory_colors.shadow);
-    draw_text_transformed(display_get_gui_width()*0.5+inv.scale,inv.y-5*inv.scale,active_item.name,inv.scale,inv.scale,0);
+    ui_draw_text_smooth(display_get_gui_width()*0.5+inv.scale,inv.y-5*inv.scale,active_item.name,inv.scale,inv.scale,0);
     draw_set_color(hero.inventory_colors.parchment);
-    draw_text_transformed(display_get_gui_width()*0.5,inv.y-6*inv.scale,active_item.name,inv.scale,inv.scale,0);
+    ui_draw_text_smooth(display_get_gui_width()*0.5,inv.y-6*inv.scale,active_item.name,inv.scale,inv.scale,0);
    }
    if(is_struct(hero.inventory_held_stack)){
     var held=hero.inventory_held_stack;var held_item=inventory_get_item(held.id);
@@ -47,9 +47,9 @@ if(surface_exists(surface)&&surface_set_target(surface))
      if(held.quantity>1){
       draw_set_font(hero.inventory_quantity_font);draw_set_halign(fa_right);draw_set_valign(fa_bottom);
       draw_set_color(hero.inventory_colors.shadow);
-      draw_text_transformed(held_left+4+32*inv.scale+inv.scale,held_top+4+32*inv.scale+inv.scale,string(held.quantity),inv.scale,inv.scale,0);
+      ui_draw_text_smooth(held_left+4+32*inv.scale+inv.scale,held_top+4+32*inv.scale+inv.scale,string(held.quantity),inv.scale,inv.scale,0);
       draw_set_color(hero.inventory_colors.parchment);
-      draw_text_transformed(held_left+4+32*inv.scale,held_top+4+32*inv.scale,string(held.quantity),inv.scale,inv.scale,0);
+      ui_draw_text_smooth(held_left+4+32*inv.scale,held_top+4+32*inv.scale,string(held.quantity),inv.scale,inv.scale,0);
      }
     }
    }

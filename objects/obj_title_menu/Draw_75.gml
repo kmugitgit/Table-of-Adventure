@@ -75,7 +75,7 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
         case TitleMenuPage.DeleteSave: heading = "저장 삭제"; break;
         default: heading = "불러오기"; break;
     }
-    draw_text_transformed(212, 32, heading,
+    ui_draw_text_smooth(212, 32, heading,
         2, 2, 0);
 
     if (menu_page == TitleMenuPage.Codex)
@@ -322,10 +322,12 @@ if (surface_exists(panel_surface))
     var centre_x = panel_left() + panel_width * scale * 0.5;
     var centre_y = panel_top() + panel_height * scale * 0.5;
     var draw_scale = scale * pop;
+    var smooth_state = ui_smooth_begin(draw_scale);
     draw_surface_ext(panel_surface,
         centre_x - panel_width * draw_scale * 0.5,
         centre_y - panel_height * draw_scale * 0.5 + (1 - panel_fade) * 10 * scale,
         draw_scale, draw_scale, 0, c_white, panel_fade);
+    ui_smooth_end(smooth_state);
 }
 
 draw_set_font(previous_font);

@@ -304,6 +304,6 @@ function developer_draw()
         surface_reset_target();
     }
     var scale=min(display_get_gui_width()/960,display_get_gui_height()/540);
-    draw_set_alpha(1);draw_set_color(c_white);gpu_set_texfilter(false);draw_surface_stretched(d.surface,(display_get_gui_width()-960*scale)/2,(display_get_gui_height()-540*scale)/2,960*scale,540*scale);
+    draw_set_alpha(1);draw_set_color(c_white);gpu_set_texfilter(abs(scale-round(scale))>0.02||scale<1);draw_surface_stretched(d.surface,(display_get_gui_width()-960*scale)/2,(display_get_gui_height()-540*scale)/2,960*scale,540*scale);
     draw_set_color(colour);draw_set_alpha(alpha);draw_set_font(font);draw_set_halign(halign);draw_set_valign(valign);gpu_set_texfilter(filter);
 }

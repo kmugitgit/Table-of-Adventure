@@ -252,7 +252,7 @@ function inventory_draw_hover_tooltip(_data)
     draw_set_color(palette.parchment);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-    draw_text_transformed(tip_x + 8 * scale, tip_y + 6 * scale,
+    ui_draw_text_smooth(tip_x + 8 * scale, tip_y + 6 * scale,
         item.name, scale, scale, 0);
     if (effect_count > 0)
     {
@@ -265,7 +265,7 @@ function inventory_draw_hover_tooltip(_data)
     {
         var level = i < array_length(levels) && is_numeric(levels[i]) ? levels[i] : 1;
         var line = codex_effect_name(effects[i]) + ": Lv." + string(level);
-        draw_text_transformed(tip_x + 8 * scale, tip_y + (26 + i * 18) * scale,
+        ui_draw_text_smooth(tip_x + 8 * scale, tip_y + (26 + i * 18) * scale,
             line, scale, scale, 0);
     }
     draw_set_color(old_colour);

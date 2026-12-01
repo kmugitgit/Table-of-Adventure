@@ -190,3 +190,64 @@ function ui_draw_daylight(_minute_of_day)
     draw_set_color(old_colour);
     draw_set_alpha(old_alpha);
 }
+
+// ─────────────────────────────────────────────
+// 텍스트 깨짐 방지 도구
+// ─────────────────────────────────────────────
+
+/// 픽셀 폰트(Galmuri)를 불러옵니다. 한글 글리프가 실제로 들어갔는지 확인하고,
+/// 빠져 있으면 범위를 넓혀 다시 불러옵니다. 파일을 못 찾으면 작업 폴더에서 한 번 더 찾습니다.
+function ui_font_add(_size, _need_hangul = true)
+{
+    var previous_aa = font_add_get_enable_aa();
+    font_add_enable_aa(false);
+    var font_file = "Galmuri14.ttf";
+    if (!file_exists(font_file) && file_exists(working_directory + font_file))
+        font_file = working_directory + font_file;
+    var loaded = font_add(font_file, _size, false, false, 32, 126);
+    if (loaded != -1 && _need_hangul)
+    {
+        var info = font_get_info(loaded);
+        var has_hangul = is_struct(info) && is_struct(info.glyphs)
+            && variable_struct_exists(info.glyphs, "한");
+        if (!has_hangul)
+        {
+            // ASCII 범위만 구워져 한글이 비는 경우: 한글 음절 끝(U+D7A3)까지 확장합니다.
+            font_delete(loaded);
+            loaded = font_add(font_file, _size, false, false, 32, 55203);
+        }
+    }
+    font_add_enable_aa(previous_aa);
+    return loaded;
+}
+
+/// 배율이 정수가 아니면 선형 보간을 켭니다. 1픽셀 획의 한글이 배율 때문에 끊겨 보이는 것을 막습니다.
+/// 반환값(이전 필터 상태)을 ui_smooth_end()에 넘겨 되돌리세요.
+function ui_smooth_begin(_scale)
+{
+    var previous = gpu_get_texfilter();
+    var fractional = abs(_scale - round(_scale)) > 0.02 || _scale < 1;
+    gpu_set_texfilter(fractional);
+    return previous;
+}
+
+function ui_smooth_end(_previous)
+{
+    gpu_set_texfilter(_previous);
+}
+
+/// _text가 _max_width(화면 픽셀)를 넘으면 배율을 줄여 한 줄에 맞춥니다. 현재 폰트 기준.
+function ui_fit_scale(_text, _max_width, _scale)
+{
+    var width = string_width(_text) * _scale;
+    if (width <= _max_width || width <= 0) return _scale;
+    return _scale * _max_width / width;
+}
+
+/// draw_text_transformed와 같지만 배율이 정수가 아니면 선형 보간으로 그려 글자가 끊기지 않게 합니다.
+function ui_draw_text_smooth(_x, _y, _text, _xscale, _yscale, _angle = 0)
+{
+    var previous = ui_smooth_begin(min(_xscale, _yscale));
+    draw_text_transformed(_x, _y, _text, _xscale, _yscale, _angle);
+    ui_smooth_end(previous);
+}
