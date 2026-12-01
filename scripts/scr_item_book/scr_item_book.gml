@@ -264,16 +264,16 @@ function scr_item_book_draw(_controller)
     draw_set_color(c_black);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    draw_text_transformed(left + 151 * scale, top + 75 * scale,
+    ui_draw_text_smooth(left + 151 * scale, top + 75 * scale,
         tag_labels[_controller.item_book_tag_index],
         0.9 * scale, 0.9 * scale, 0);
 
     draw_set_color(dark);
-    draw_text_transformed(left + 234 * scale, top + 75 * scale, "정렬",
+    ui_draw_text_smooth(left + 234 * scale, top + 75 * scale, "정렬",
         0.7 * scale, 0.7 * scale, 0);
 
     draw_set_halign(fa_left);
-    draw_text_transformed(left + 107 * scale, top + 105 * scale,
+    ui_draw_text_smooth(left + 107 * scale, top + 105 * scale,
         "획득한 항목만 보기", 0.56 * scale, 0.56 * scale, 0);
     if (_controller.item_book_found_only)
     {
@@ -296,7 +296,7 @@ function scr_item_book_draw(_controller)
         + " (" + string(percent) + "%)";
     draw_set_color(dark);
     draw_set_halign(fa_center);
-    draw_text_transformed(left + 250 * scale, top + 105 * scale, count_label,
+    ui_draw_text_smooth(left + 250 * scale, top + 105 * scale, count_label,
         0.56 * scale, 0.56 * scale, 0);
     draw_set_halign(fa_left);
 
@@ -364,7 +364,7 @@ function scr_item_book_draw(_controller)
         draw_set_color(dark);
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
-        draw_text_transformed(left + 439 * scale, top + 76 * scale, item_name,
+        ui_draw_text_smooth(left + 439 * scale, top + 76 * scale, item_name,
             1.15 * scale, 1.15 * scale, 0);
 
         if (selected_entry.sprite != noone && sprite_exists(selected_entry.sprite))
@@ -430,7 +430,7 @@ function scr_item_book_draw(_controller)
                 draw_set_font(_controller.panel_font);
                 draw_set_color(dark);
                 draw_set_halign(fa_center);
-                draw_text_transformed(left + 513 * scale, top + effect_y * scale,
+                ui_draw_text_smooth(left + 513 * scale, top + effect_y * scale,
                     effect_label, 0.7 * scale, 0.7 * scale, 0);
             }
             draw_sprite_ext(spr_item_book_effect_frame, 0,
@@ -444,13 +444,13 @@ function scr_item_book_draw(_controller)
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);
         var text_scale = 0.72 * scale;
-        draw_text_transformed(left + 426 * scale, top + 207 * scale, "설명",
+        ui_draw_text_smooth(left + 426 * scale, top + 207 * scale, "설명",
             text_scale, text_scale, 0);
         var description = selected_found ? selected_entry.description : "???";
         var description_lines = scr_item_book_wrap_text(description, 220);
         draw_set_halign(fa_center);
         for (var line = 0; line < min(2, array_length(description_lines)); line++)
-            draw_text_transformed(left + 437 * scale, top + (235 + line * 10) * scale,
+            ui_draw_text_smooth(left + 437 * scale, top + (235 + line * 10) * scale,
                 description_lines[line], text_scale, text_scale, 0);
 
     }

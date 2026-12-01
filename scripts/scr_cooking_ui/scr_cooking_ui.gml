@@ -195,7 +195,7 @@ function cooking_ui_draw(_ui)
             if(gx>20&&gx<940)draw_line(gx,115,gx,table_bottom-5);
         }
         draw_set_halign(fa_left);draw_set_valign(fa_bottom);draw_set_color(make_color_rgb(238,210,163));
-        draw_text_transformed(30,510,"테이블을 잡고 좌우로 드래그",0.78,0.78,0);
+        ui_draw_text_smooth(30,510,"테이블을 잡고 좌우로 드래그",0.78,0.78,0);
         var scissor=gpu_get_scissor();gpu_set_scissor(24,0,912,330);
         for(var i=0;i<array_length(state.stations);i++)cooking_ui_station(_ui,i,point);
         var table_top=cooking_ui_table_top(_ui);
@@ -471,14 +471,14 @@ function cooking_draw_exterior_hint(_player)
         var pixels=55;draw_set_color(make_color_rgb(49,35,24));draw_rectangle(left,top,left+pixels,top+pixels,false);
         draw_set_color(make_color_rgb(250,222,163));draw_rectangle(left,top,left+pixels,top+pixels,true);
         draw_set_halign(fa_left);draw_set_valign(fa_top);
-        draw_text_transformed(left+_player.interaction_key_x,top+_player.interaction_key_y,"F",_player.interaction_key_scale,_player.interaction_key_scale,0);
+        ui_draw_text_smooth(left+_player.interaction_key_x,top+_player.interaction_key_y,"F",_player.interaction_key_scale,_player.interaction_key_scale,0);
     }
     if(global.cooking_state.notice_remaining>0)
     {
         var scale=max(1,floor(min(display_get_gui_width()/960,display_get_gui_height()/540)));
         var cx=round((_player.x-camera_get_view_x(camera))*sx);var top=round((_player.y-sprite_get_yoffset(_player.sprite_index)*_player.image_yscale-camera_get_view_y(camera))*sy)-22*scale;
         draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_set_color(make_color_rgb(255,221,170));
-        draw_text_transformed(cx,top,global.cooking_state.notice,scale,scale,0);
+        ui_draw_text_smooth(cx,top,global.cooking_state.notice,scale,scale,0);
     }
     gpu_set_texfilter(old_filter);draw_set_color(old_colour);draw_set_alpha(old_alpha);draw_set_font(old_font);draw_set_halign(old_h);draw_set_valign(old_v);
 }

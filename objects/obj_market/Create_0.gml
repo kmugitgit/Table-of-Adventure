@@ -10,10 +10,7 @@ market_width = 640;
 market_height = 360;
 market_surface = -1;
 
-var previous_aa = font_add_get_enable_aa();
-font_add_enable_aa(false);
-market_font = font_add("Galmuri14.ttf", 11, false, false, 32, 126);
-font_add_enable_aa(previous_aa);
+market_font = ui_font_add(11);
 
 market_background = make_color_rgb(38, 25, 20);
 market_shade = make_color_rgb(38, 26, 20);

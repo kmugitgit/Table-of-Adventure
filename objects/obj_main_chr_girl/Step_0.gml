@@ -156,6 +156,15 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
         if(right_pressed||(right_released&&inventory_drag_mode=="right"))inventory_drop_held(id,1);
         else if(left_pressed||left_released)inventory_drop_held(id);
     }
+<<<<<<< HEAD
+
+    // 인벤토리 패널 밖에서 우클릭하면 들고 있는 아이템을 한 개씩 버립니다.
+    if(right_pressed&&room==rm_main&&is_struct(inventory_held_stack)
+        &&!point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
+            layout.x,layout.y,layout.x+layout.width*layout.scale,layout.y+layout.height*layout.scale))
+        inventory_drop_held(id,1);
+=======
+>>>>>>> 695f36b1b98705d244f25b07d6a6e31bc6656583
 
     if (left_released && inventory_drag_mode == "left")
     {

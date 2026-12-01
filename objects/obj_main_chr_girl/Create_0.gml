@@ -133,9 +133,9 @@ var old_ui_size = clamp(round(ini_read_real("display", "ui_size", 1)), 0, 2);
 inventory_scale = clamp(ini_read_real("display", "ui_scale_percent", 80 + old_ui_size * 20), 80, 120) / 100;
 ini_close();
 
+inventory_font = ui_font_add(11);
 var previous_font_aa = font_add_get_enable_aa();
 font_add_enable_aa(false);
-inventory_font = font_add("Galmuri14.ttf", 11, false, false, 32, 126);
 // font_get_info copies the whole font; cache the F prompt metrics once, not per draw.
 var interaction_font_info = font_get_info(inventory_font);
 var interaction_glyph = interaction_font_info.glyphs[$ "F"];
@@ -147,7 +147,7 @@ interaction_key_y = floor((interaction_key_size - interaction_glyph.h * interact
     - interaction_glyph.yoffset * interaction_key_scale;
 interaction_font_info = undefined;
 interaction_glyph = undefined;
-inventory_quantity_font = font_add("Galmuri14.ttf", 7, false, false, 32, 126);
+inventory_quantity_font = ui_font_add(7, false);
 font_add_enable_aa(previous_font_aa);
 
 inventory_colors = {

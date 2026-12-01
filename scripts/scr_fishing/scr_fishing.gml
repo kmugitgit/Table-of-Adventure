@@ -416,7 +416,7 @@ function fishing_draw_gui(_player)
                 key_centre_x + key_width * 0.5 - scale,
                 key_centre_y + key_height * 0.5 - scale, false);
             draw_set_color(i < action.key_index ? make_color_rgb(153, 186, 135) : make_color_rgb(255, 230, 181));
-            draw_text_transformed(key_centre_x, key_centre_y + 2 * scale,
+            ui_draw_text_smooth(key_centre_x, key_centre_y + 2 * scale,
                 action.sequence[i], scale, scale, 0);
         }
         draw_set_color(make_color_rgb(27, 24, 22));
@@ -441,7 +441,7 @@ function fishing_draw_gui(_player)
             max(text_width * scale / 2 + 4, gui_width - text_width * scale / 2 - 4));
         var text_y = max(14 * scale, top_y - 17 * scale);
         draw_set_color(action.state == "result" && !action.success ? make_color_rgb(235, 164, 132) : make_color_rgb(248, 223, 170));
-        draw_text_transformed(round(text_x), round(text_y + 3 * scale), label, scale, scale, 0);
+        ui_draw_text_smooth(round(text_x), round(text_y + 3 * scale), label, scale, scale, 0);
     }
     draw_set_color(old_colour); draw_set_alpha(old_alpha); draw_set_font(old_font);
     draw_set_halign(old_halign); draw_set_valign(old_valign); gpu_set_texfilter(old_filter);

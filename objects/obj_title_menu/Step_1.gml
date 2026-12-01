@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+// Start after the music group has loaded; never restart it on room transitions.
+if(audio_group_is_loaded(audiogroup_music)&&(bgm_voice==-1||!audio_is_playing(bgm_voice)))
+    bgm_voice=audio_play_sound(snd_bgm_main,0,true);
+=======
 // The farm has its own music; other rooms keep the original track.
 // Remember each track's position so returning to a room does not restart its music.
 var wanted_bgm=room==rm_main?snd_bgm_farm:snd_bgm_main;
@@ -14,6 +19,7 @@ if(audio_group_is_loaded(audiogroup_music)
     if(is_numeric(resume_position)&&resume_position>0&&resume_position<audio_sound_length(wanted_bgm))
         audio_sound_set_track_position(bgm_voice,resume_position);
 }
+>>>>>>> 695f36b1b98705d244f25b07d6a6e31bc6656583
 
 if (developer_step(id)) exit;
 if (minimap_step(id)) exit;

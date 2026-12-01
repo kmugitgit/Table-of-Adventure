@@ -124,8 +124,11 @@ for (var i = 0; i < array_length(volume_groups); i++)
 }
 // A single voice belongs to this persistent controller and survives room changes.
 bgm_voice=-1;
+<<<<<<< HEAD
+=======
 bgm_active_sound=-1;
 bgm_saved_positions={};
+>>>>>>> 695f36b1b98705d244f25b07d6a6e31bc6656583
 audio_group_load(audiogroup_music);
 if (os_type == os_windows) window_enable_borderless_fullscreen(true);
 if (window_get_fullscreen() != start_fullscreen)
@@ -154,10 +157,7 @@ button_y = function(_index)
     return y + _index * button_spacing;
 };
 
-var previous_font_aa = font_add_get_enable_aa();
-font_add_enable_aa(false);
-panel_font = font_add("Galmuri14.ttf", 11, false, false, 32, 126);
-font_add_enable_aa(previous_font_aa);
+panel_font = ui_font_add(11);
 
 // Panel controls are drawn and hit-tested in the same low-resolution coordinates.
 panel_width = 424;
@@ -567,7 +567,7 @@ draw_game_hud = function()
         var clock = game_clock_read();
         draw_text(14, 26, string(clock.day) + "일차");
         draw_set_halign(fa_right);
-        draw_text_transformed(199, 30, clock.time_text, 2, 2, 0);
+        ui_draw_text_smooth(199, 30, clock.time_text, 2, 2, 0);
         if (!kitchen_hud)
         {
             // 골드 변화 중에는 동전이 통통 튑니다.
@@ -594,7 +594,7 @@ draw_game_hud = function()
             var gold_label = string(round(ui_hud_gold_shown)) + " G";
             var gold_scale = min(1, 111 / max(1, string_width(gold_label)));
             var gold_pop = 1 + 0.12 * ui_hud_gold_flash;
-            draw_text_transformed(199, 63, gold_label, gold_scale * gold_pop, gold_scale * gold_pop, 0);
+            ui_draw_text_smooth(199, 63, gold_label, gold_scale * gold_pop, gold_scale * gold_pop, 0);
         }
         surface_reset_target();
         var gui_width = display_get_gui_width();
@@ -602,8 +602,10 @@ draw_game_hud = function()
         var scale = min(gui_width / 960, gui_height / 540) * ui_percent / 100;
         scale = min(scale, gui_width / 240, gui_height / 108);
         var margin = max(6, round(12 * scale));
+        var smooth_state = ui_smooth_begin(scale);
         draw_surface_ext(game_hud_surface, round(gui_width - margin - 216 * scale), margin,
             scale, scale, 0, c_white, 1);
+        ui_smooth_end(smooth_state);
     }
     gpu_set_texfilter(old_filter);
     draw_set_color(old_colour);

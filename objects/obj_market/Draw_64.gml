@@ -148,10 +148,12 @@ var market_pop = lerp(0.9, 1, ui_ease_out_back(ui_market_anim, 1.5));
 var market_draw_scale = scale * market_pop;
 var market_centre_x = market_left() + market_width * scale * 0.5;
 var market_centre_y = market_top() + market_height * scale * 0.5;
+var smooth_state = ui_smooth_begin(market_draw_scale);
 draw_surface_ext(market_surface,
     market_centre_x - market_width * market_draw_scale * 0.5,
     market_centre_y - market_height * market_draw_scale * 0.5 + (1 - ui_ease_out_cubic(ui_market_anim)) * 16 * scale,
     market_draw_scale, market_draw_scale, 0, c_white, ui_ease_out_cubic(ui_market_anim));
+ui_smooth_end(smooth_state);
 
 draw_set_color(previous_colour);
 draw_set_alpha(previous_alpha);

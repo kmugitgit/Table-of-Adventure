@@ -63,7 +63,7 @@ if (inventory_open)
     draw_set_color(palette.parchment);
     draw_set_halign(fa_left);
     draw_set_valign(fa_middle);
-    draw_text_transformed(inventory_padding, 24, "인벤토리", 1.4, 1.4, 0);
+    ui_draw_text_smooth(inventory_padding, 24, "인벤토리", 1.4, 1.4, 0);
     draw_set_color(palette.muted);
     draw_set_halign(fa_right);
     draw_text(frame_width - inventory_padding, 24, "Tab  닫기");
@@ -187,8 +187,10 @@ var panel_x = layout.x + frame_width * (layout.scale - panel_scale) * 0.5;
 var panel_y = layout.y + frame_height * (layout.scale - panel_scale)
     + (1 - ui_ease_out_cubic(panel_anim)) * 14 * layout.scale;
 var panel_alpha = inventory_open ? ui_ease_out_cubic(ui_inv_anim / 0.6) : 1;
+var smooth_state = ui_smooth_begin(panel_scale);
 draw_surface_part_ext(inventory_surface, 0, 0, frame_width, frame_height,
     panel_x, panel_y, panel_scale, panel_scale, c_white, panel_alpha);
+ui_smooth_end(smooth_state);
 if (inventory_open && hover_enabled && ui_inv_anim >= 1)
     inventory_draw_hover_tooltip(inventory_hovered_item_data(id));
 
@@ -217,10 +219,10 @@ if (!instance_exists(obj_title_menu) || !obj_title_menu.gameplay_input_blocked)
         draw_set_halign(fa_center);
         draw_set_valign(fa_bottom);
         draw_set_color(palette.shadow);
-        draw_text_transformed(display_get_gui_width() * 0.5 + layout.scale,
+        ui_draw_text_smooth(display_get_gui_width() * 0.5 + layout.scale,
             layout.y - 5 * layout.scale + label_rise, status, layout.scale, layout.scale, 0);
         draw_set_color(palette.parchment);
-        draw_text_transformed(display_get_gui_width() * 0.5,
+        ui_draw_text_smooth(display_get_gui_width() * 0.5,
             layout.y - 6 * layout.scale + label_rise, status, layout.scale, layout.scale, 0);
         draw_set_alpha(1);
     }
@@ -285,10 +287,10 @@ if (variable_global_exists("inventory_gain_notices"))
         draw_set_valign(fa_middle);
         draw_set_alpha(alpha);
         draw_set_color(palette.shadow);
-        draw_text_transformed(text_x + 1 + notice_scale, notice_y + notice_scale,
+        ui_draw_text_smooth(text_x + 1 + notice_scale, notice_y + notice_scale,
             label, text_scale, text_scale, 0);
         draw_set_color(palette.parchment);
-        draw_text_transformed(text_x, notice_y, label, text_scale, text_scale, 0);
+        ui_draw_text_smooth(text_x, notice_y, label, text_scale, text_scale, 0);
     }
     draw_set_alpha(1);
 }
@@ -314,10 +316,10 @@ if ((inventory_open || room == rm_restaurant) && is_struct(inventory_held_stack)
             draw_set_halign(fa_right);
             draw_set_valign(fa_bottom);
             draw_set_color(palette.shadow);
-            draw_text_transformed(count_x + layout.scale, count_y + layout.scale,
+            ui_draw_text_smooth(count_x + layout.scale, count_y + layout.scale,
                 count_text, layout.scale, layout.scale, 0);
             draw_set_color(palette.parchment);
-            draw_text_transformed(count_x, count_y, count_text,
+            ui_draw_text_smooth(count_x, count_y, count_text,
                 layout.scale, layout.scale, 0);
         }
     }
@@ -364,7 +366,7 @@ if (!inventory_open && !input_blocked && windmill != noone && windmill.player_at
     draw_rectangle(hint_left, hint_top, hint_right, hint_bottom, false);
     draw_set_color(make_color_rgb(250, 222, 163));
     draw_rectangle(hint_left, hint_top, hint_right, hint_bottom, true);
-    draw_text_transformed((screen_x + glyph_x) * gui_per_pixel_x,
+    ui_draw_text_smooth((screen_x + glyph_x) * gui_per_pixel_x,
         (screen_y + glyph_y) * gui_per_pixel_y,
         "F", gui_per_pixel_x * glyph_scale, gui_per_pixel_y * glyph_scale, 0);
 
