@@ -359,6 +359,7 @@ function cooking_ui_step(_ui)
             var table_top=cooking_ui_table_top(_ui);
             if(!cooking_ui_hit(point,[24,table_top,936,512])){place_x=480+_ui.counter_scroll;place_y=390;}
             array_push(state.table_items,{id:held.id,x:clamp(place_x,48,1096),y:clamp(place_y,table_top+48,472)});
+            controls_complete("kitchen_place");
             _ui.table_selected=array_length(state.table_items)-1;
             held.quantity--;if(held.quantity<=0){hero.inventory_held_stack=undefined;hero.inventory_held_source=-1;}
         }else{

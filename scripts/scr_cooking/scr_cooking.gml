@@ -232,6 +232,8 @@ function cooking_start_station(_station_index, _item_id)
     station.input_id = item.id;
     station.quality_id = variable_struct_exists(item, "quality_id") ? item.quality_id : "normal";
     station.elapsed = 0;
+    controls_complete("kitchen_place");
+    controls_complete("kitchen_cook");
     return true;
 }
 

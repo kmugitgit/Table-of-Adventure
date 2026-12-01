@@ -21,6 +21,7 @@ if (keyboard_check_pressed(vk_tab))
 {
     if (inventory_open) inventory_close();
     else inventory_open = true;
+    controls_complete("inventory");
 }
 
 var wheel_direction = mouse_wheel_down() - mouse_wheel_up();
@@ -155,12 +156,15 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
         if(right_pressed||(right_released&&inventory_drag_mode=="right"))inventory_drop_held(id,1);
         else if(left_pressed||left_released)inventory_drop_held(id);
     }
+<<<<<<< HEAD
 
     // 인벤토리 패널 밖에서 우클릭하면 들고 있는 아이템을 한 개씩 버립니다.
     if(right_pressed&&room==rm_main&&is_struct(inventory_held_stack)
         &&!point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
             layout.x,layout.y,layout.x+layout.width*layout.scale,layout.y+layout.height*layout.scale))
         inventory_drop_held(id,1);
+=======
+>>>>>>> 695f36b1b98705d244f25b07d6a6e31bc6656583
 
     if (left_released && inventory_drag_mode == "left")
     {
@@ -215,6 +219,11 @@ if (mouse_check_button_pressed(mb_left) || mouse_check_button_pressed(mb_right))
     {
         var action_succeeded = terrain_use_tool(id, selector.pointer_target(id),
             mouse_check_button_pressed(mb_right));
+        if (action_succeeded && !mouse_check_button_pressed(mb_right) && !is_undefined(active_action_item))
+        {
+            var lesson = active_action_item.kind == "tool" ? active_action_item.tool_kind : active_action_item.kind;
+            controls_complete("use_" + lesson);
+        }
         if (action_succeeded && !is_undefined(active_action_item)
             && active_action_item.kind == "tool")
         {
@@ -287,6 +296,7 @@ if (move_x != 0 || move_y != 0)
         next_x + feet_half_width, feet_y, obj_windmill, false, true) == noone
         && !cooking_building_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y))))
     {
+        controls_complete("move");
         x = next_x;
         y = next_y;
         var feet_depth = -round(feet_y);

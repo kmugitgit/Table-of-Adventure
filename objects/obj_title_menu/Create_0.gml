@@ -1,4 +1,4 @@
-enum TitleMenuPage { Title, Settings, Load, Playing, Pause, ExitConfirm, SaveName, DeleteSave, Codex }
+enum TitleMenuPage { Title, Settings, Load, Playing, Pause, ExitConfirm, SaveName, DeleteSave, Codex, Controls }
 enum TitleMenuButton { New, Load, Settings, Exit, Count }
 enum SettingsSlider { Effects, Music, InterfaceSize }
 
@@ -18,6 +18,7 @@ if (instance_number(obj_title_menu) > 1)
 persistent = true;
 developer_initialize();
 minimap_initialize();
+controls_initialize();
 menu_page = room == rm_title ? TitleMenuPage.Title : TitleMenuPage.Playing;
 gameplay_input_blocked = false;
 item_book_open = false;
@@ -123,6 +124,11 @@ for (var i = 0; i < array_length(volume_groups); i++)
 }
 // A single voice belongs to this persistent controller and survives room changes.
 bgm_voice=-1;
+<<<<<<< HEAD
+=======
+bgm_active_sound=-1;
+bgm_saved_positions={};
+>>>>>>> 695f36b1b98705d244f25b07d6a6e31bc6656583
 audio_group_load(audiogroup_music);
 if (os_type == os_windows) window_enable_borderless_fullscreen(true);
 if (window_get_fullscreen() != start_fullscreen)
@@ -172,9 +178,11 @@ slider_labels = ["효과음 크기", "배경음 크기", "인터페이스 크기
 windowed_bounds = [178, 130, 270, 156];
 fullscreen_bounds = [278, 130, 386, 156];
 back_bounds = [166, 216, 258, 242];
-pause_continue_bounds = [109, 63, 315, 101];
-pause_settings_bounds = [109, 111, 315, 149];
-pause_exit_bounds = [109, 159, 315, 197];
+pause_continue_bounds = [109, 57, 315, 91];
+pause_controls_bounds = [109, 99, 315, 133];
+controls_reset_bounds = [30, 216, 157, 242];
+pause_settings_bounds = [109, 141, 315, 175];
+pause_exit_bounds = [109, 183, 315, 217];
 exit_save_bounds = [96, 70, 328, 108];
 exit_discard_bounds = [96, 122, 328, 160];
 save_name_bounds = [33, 86, 391, 124];
