@@ -1,6 +1,19 @@
-// Start after the music group has loaded; never restart it on room transitions.
-if(audio_group_is_loaded(audiogroup_music)&&(bgm_voice==-1||!audio_is_playing(bgm_voice)))
-    bgm_voice=audio_play_sound(snd_bgm_main,0,true);
+// The farm has its own music; other rooms keep the original track.
+// Remember each track's position so returning to a room does not restart its music.
+var wanted_bgm=room==rm_main?snd_bgm_farm:snd_bgm_main;
+if(audio_group_is_loaded(audiogroup_music)
+    &&(bgm_active_sound!=wanted_bgm||bgm_voice==-1||!audio_is_playing(bgm_voice))){
+    if(bgm_voice!=-1){
+        if(bgm_active_sound!=-1&&audio_is_playing(bgm_voice))
+            bgm_saved_positions[$ audio_get_name(bgm_active_sound)]=audio_sound_get_track_position(bgm_voice);
+        audio_stop_sound(bgm_voice);
+    }
+    bgm_active_sound=wanted_bgm;
+    bgm_voice=audio_play_sound(wanted_bgm,0,true);
+    var resume_position=variable_struct_get(bgm_saved_positions,audio_get_name(wanted_bgm));
+    if(is_numeric(resume_position)&&resume_position>0&&resume_position<audio_sound_length(wanted_bgm))
+        audio_sound_set_track_position(bgm_voice,resume_position);
+}
 
 if (developer_step(id)) exit;
 if (minimap_step(id)) exit;
@@ -97,10 +110,25 @@ switch (menu_page)
         }
         exit;
 
+    case TitleMenuPage.Controls:
+        if (click && over_control(controls_reset_bounds))
+        {
+            controls_reset();
+            menu_page = TitleMenuPage.Playing;
+            exit;
+        }
+        if (escape_pressed || (click && over_control(back_bounds)))
+            menu_page = TitleMenuPage.Pause;
+        exit;
+
     case TitleMenuPage.Pause:
         if (escape_pressed || (click && over_control(pause_continue_bounds)))
         {
             menu_page = TitleMenuPage.Playing;
+        }
+        else if (click && over_control(pause_controls_bounds))
+        {
+            menu_page = TitleMenuPage.Controls;
         }
         else if (click && over_control(pause_settings_bounds))
         {

@@ -30,6 +30,7 @@ if (room != rm_market && item_book_open)
     exit;
 }
 ui_book_anim = 0;
+if (menu_page == TitleMenuPage.Playing) controls_draw(id);
 if (menu_page == TitleMenuPage.Title || menu_page == TitleMenuPage.Playing) exit;
 
 var previous_filter = gpu_get_texfilter();
@@ -69,6 +70,7 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
     {
         case TitleMenuPage.Codex: heading = "도감"; break;
         case TitleMenuPage.Settings: heading = "설정"; break;
+        case TitleMenuPage.Controls: heading = "모험가 수첩"; break;
         case TitleMenuPage.Pause: heading = "일시정지"; break;
         case TitleMenuPage.ExitConfirm: heading = "나가기"; break;
         case TitleMenuPage.SaveName: heading = "저장 이름"; break;
@@ -193,9 +195,27 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
         draw_set_color(bronze);
         draw_line(31, 206, 392, 206);
     }
+    else if (menu_page == TitleMenuPage.Controls)
+    {
+        draw_control(controls_reset_bounds, "안내 다시 보기", false);
+        var keys = ["WASD / 방향키", "F", "왼쪽 클릭", "1~9 / 휠", "Tab", "Shift + 휠", "R / M", "요리"];
+        var actions = ["이동", "문 앞에서 들어가기", "선택한 도구 사용 · 씨앗 심기", "퀵슬롯 선택", "가방 열기 / 닫기", "선택한 농기구의 작업 범위 조절", "도감 / 지도 열기", "재료를 작업대나 조리기구로 드래그"];
+        draw_set_halign(fa_left);
+        for (var row = 0; row < array_length(keys); row++)
+        {
+            draw_set_color(gold);
+            draw_text(30, 63 + row * 17, keys[row]);
+            draw_set_color(parchment);
+            draw_text(149, 63 + row * 17, actions[row]);
+        }
+        draw_set_color(make_color_rgb(190, 157, 119));
+        draw_set_halign(fa_center);
+        draw_text(212, 202, "낚시 · 표시된 WASD 입력 / 우클릭 또는 F로 취소");
+    }
     else if (menu_page == TitleMenuPage.Pause)
     {
         draw_control(pause_continue_bounds, "계속하기", false);
+        draw_control(pause_controls_bounds, "모험가 수첩", false);
         draw_control(pause_settings_bounds, "설정", false);
         draw_control(pause_exit_bounds, "나가기", false);
     }

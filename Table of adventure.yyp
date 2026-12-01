@@ -51,6 +51,8 @@
   },
   "name":"Table of adventure",
   "resources":[
+    {"id":{"name":"scr_controls","path":"scripts/scr_controls/scr_controls.yy",},},
+    {"id":{"name":"snd_bgm_farm","path":"sounds/snd_bgm_farm/snd_bgm_farm.yy",},},
     {"id":{"name":"obj_title_atmosphere","path":"objects/obj_title_atmosphere/obj_title_atmosphere.yy",},},
     {"id":{"name":"sh_title_atmosphere","path":"shaders/sh_title_atmosphere/sh_title_atmosphere.yy",},},
     {"id":{"name":"obj_anchovy","path":"objects/obj_anchovy/obj_anchovy.yy",},},
