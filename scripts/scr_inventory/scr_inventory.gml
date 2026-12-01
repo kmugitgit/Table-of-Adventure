@@ -136,6 +136,7 @@ function inventory_reset()
     codex_restore_history(undefined);
     global.terrain_changes = [];
     global.planted_crops = [];
+    item_drops_reset();
     cooking_reset();
     inventory_grant_starter_tools();
 }
@@ -561,6 +562,39 @@ function inventory_quick_move(_source_index)
     return true;
 }
 
+// Preserve tool state while carrying, dropping, saving, and picking the same item back up.
+function inventory_copy_stack(_slot,_quantity)
+{
+    var result=inventory_make_slot(_slot.id,_quantity);
+    if(variable_struct_exists(_slot,"water"))result.water=_slot.water;
+    if(variable_struct_exists(_slot,"area_level"))result.area_level=_slot.area_level;
+    return result;
+}
+function inventory_drop_held(_player)
+{
+    if(room!=rm_main||!_player.inventory_open||!is_struct(_player.inventory_held_stack))return false;
+    if(instance_exists(obj_title_menu)&&obj_title_menu.gameplay_input_blocked)return false;
+    // Undo only uncommitted distribution previews before transferring the held stack.
+    if(_player.inventory_drag_mode=="left"&&is_struct(_player.inventory_drag_baseline))inventory_drag_restore_preview(_player);
+    var held=_player.inventory_held_stack;if(is_undefined(inventory_get_item(held.id)))return false;
+    var feet=item_drop_hero_point(_player);var throw_angle=point_direction(feet.x,feet.y,mouse_x,mouse_y);
+    var landing_x=clamp(feet.x+lengthdir_x(22,throw_angle),4,room_width-4);
+    var landing_y=clamp(feet.y+lengthdir_y(22,throw_angle),4,room_height-4);
+    var map=_player.terrain_tilemap;
+    if(terrain_water_rectangle(map,landing_x-2,landing_y-2,landing_x+2,landing_y+2)
+        ||collision_rectangle(landing_x-2,landing_y-2,landing_x+2,landing_y+2,obj_windmill,false,true)!=noone
+        ||cooking_building_blocks(landing_x-2,landing_y-2,landing_x+2,landing_y+2)){
+        landing_x=feet.x;landing_y=feet.y;
+    }
+    if(!item_drop_create(held.id,held.quantity,landing_x,landing_y,room_get_name(room),held))return false;
+    var drop=global.item_drops[array_length(global.item_drops)-1];
+    drop.start_x=feet.x;drop.start_y=feet.y-6;drop.x=drop.start_x;drop.y=drop.start_y;
+    _player.inventory_held_stack=undefined;_player.inventory_held_source=-1;
+    _player.inventory_drag_mode="";_player.inventory_drag_slots=[];_player.inventory_drag_baseline=undefined;_player.inventory_drag_snapshots=[];
+    _player.inventory_last_click_slot=-1;_player.inventory_last_click_time=-1000;
+    return true;
+}
+
 function inventory_pickup(_player, _slot_index, _take_half)
 {
     if (_slot_index < 0 || _slot_index >= array_length(global.inventory_slots)) return false;
@@ -575,7 +609,7 @@ function inventory_pickup(_player, _slot_index, _take_half)
         slot.quantity -= quantity;
     }
     else global.inventory_slots[_slot_index] = undefined;
-    _player.inventory_held_stack = { id: slot.id, quantity: quantity };
+    _player.inventory_held_stack = inventory_copy_stack(slot, quantity);
     _player.inventory_held_source = _slot_index;
     return true;
 }
@@ -718,12 +752,9 @@ function inventory_drag_snapshot(_slot_index)
 {
     var slot = global.inventory_slots[_slot_index];
     if (!is_struct(slot)) return { index: _slot_index, occupied: false };
-    return {
-        index: _slot_index,
-        occupied: true,
-        id: slot.id,
-        quantity: slot.quantity
-    };
+    var snapshot=inventory_copy_stack(slot,slot.quantity);
+    snapshot.index=_slot_index;snapshot.occupied=true;
+    return snapshot;
 }
 
 function inventory_drag_restore_preview(_player)
@@ -733,13 +764,10 @@ function inventory_drag_restore_preview(_player)
     {
         var snapshot = _player.inventory_drag_snapshots[i];
         if (snapshot.occupied)
-            global.inventory_slots[snapshot.index] = inventory_make_slot(snapshot.id, snapshot.quantity);
+            global.inventory_slots[snapshot.index] = inventory_copy_stack(snapshot, snapshot.quantity);
         else global.inventory_slots[snapshot.index] = undefined;
     }
-    _player.inventory_held_stack = {
-        id: _player.inventory_drag_baseline.id,
-        quantity: _player.inventory_drag_baseline.quantity
-    };
+    _player.inventory_held_stack = inventory_copy_stack(_player.inventory_drag_baseline,_player.inventory_drag_baseline.quantity);
 }
 
 function inventory_drag_add_slot(_player, _slot_index)
@@ -817,7 +845,7 @@ function inventory_snapshot()
     return result;
 }
 
-function inventory_restore(_saved)
+function inventory_restore(_saved, _grant_starters = true)
 {
     inventory_initialize();
     // Keep every slot from an existing save; new inventories start with two rows.
@@ -826,7 +854,7 @@ function inventory_restore(_saved)
     global.inventory_slots = array_create(count, undefined);
     if (!is_array(_saved))
     {
-        inventory_grant_starter_tools();
+        if(_grant_starters)inventory_grant_starter_tools();
         return;
     }
     for (var i = 0; i < array_length(_saved); i++)
@@ -896,7 +924,7 @@ function inventory_restore(_saved)
                 global.inventory_slots[i] = undefined;
         }
     }
-    inventory_grant_starter_tools();
+    if(_grant_starters)inventory_grant_starter_tools();
 }
 
 function market_stock_catalog()

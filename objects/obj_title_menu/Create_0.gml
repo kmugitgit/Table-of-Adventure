@@ -454,6 +454,7 @@ write_progress = function(_name, _files, _previous)
         inventory: inventory_snapshot(),
         terrain_changes: global.terrain_changes,
         planted_crops: global.planted_crops,
+        ground_items: item_drops_snapshot(),
         cooking_state: cooking_snapshot()
     };
 

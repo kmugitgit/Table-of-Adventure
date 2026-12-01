@@ -12,16 +12,18 @@ hovered_button = -1;
 menu_error = "";
 
 if (room == rm_title) global.windmill_return = undefined;
-if (!is_struct(pending_load)) exit;
+if (!is_struct(pending_load)){item_drops_sync();exit;}
 
 var data = pending_load;
 pending_load = undefined;
 game_clock_restore(variable_struct_get(data, "game_minutes"));
 codex_restore_history(variable_struct_get(data, "codex_discovered"));
-inventory_restore(variable_struct_get(data, "inventory"));
+// Modern saves can intentionally have starter tools on the ground.
+inventory_restore(variable_struct_get(data, "inventory"),!is_array(variable_struct_get(data,"ground_items")));
 cooking_restore(variable_struct_get(data,"cooking_state"));
 terrain_restore_changes(variable_struct_get(data, "terrain_changes"));
 terrain_restore_crops(variable_struct_get(data, "planted_crops"));
+item_drops_restore(variable_struct_get(data,"ground_items"));
 with (obj_market)
 {
     market_catalog = market_stock_catalog();

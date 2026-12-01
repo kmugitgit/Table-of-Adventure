@@ -107,10 +107,7 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
             {
                 inventory_drag_mode = "left";
                 inventory_drag_slots = [pointer_slot];
-                inventory_drag_baseline = {
-                    id: inventory_held_stack.id,
-                    quantity: inventory_held_stack.quantity
-                };
+                inventory_drag_baseline = inventory_copy_stack(inventory_held_stack,inventory_held_stack.quantity);
                 inventory_drag_snapshots = [inventory_drag_snapshot(pointer_slot)];
                 inventory_last_click_time = -1000;
             }
@@ -148,6 +145,12 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
 
     if (inventory_drag_mode != "" && pointer_slot >= 0)
         inventory_drag_add_slot(id, pointer_slot);
+
+    // Discard only outside the whole inventory panel, never in padding or slot gaps.
+    if(left_released&&room==rm_main&&is_struct(inventory_held_stack)
+        &&!point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
+            layout.x,layout.y,layout.x+layout.width*layout.scale,layout.y+layout.height*layout.scale))
+        inventory_drop_held(id);
 
     if (left_released && inventory_drag_mode == "left")
     {

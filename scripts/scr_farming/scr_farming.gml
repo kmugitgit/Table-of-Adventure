@@ -162,9 +162,12 @@ function farming_harvest(_crop_index)
     var definition = farming_definition(crop.seed_id);
     var quality = global.farming_rules.qualities[farming_quality_rank(crop.quality_roll)];
     var item_id = "crop_" + definition.product_id + "_" + quality.id;
-    // Adding one item is atomic: a full bag leaves the crop, age and quality intact.
-    if (inventory_stack_add(item_id, 1) != 0) return false;
-    inventory_notify_gain(item_id, 1);
+    var hero=instance_find(obj_main_chr_girl,0);
+    if(room!=rm_main||hero==noone||hero.terrain_tilemap==-1)return false;
+    var map=hero.terrain_tilemap;
+    var drop_x=tilemap_get_x(map)+(crop.column+0.5)*tilemap_get_tile_width(map);
+    var drop_y=tilemap_get_y(map)+(crop.row+0.5)*tilemap_get_tile_height(map);
+    if(!item_drop_create(item_id,1,drop_x,drop_y,room_get_name(room)))return false;
     array_delete(global.planted_crops, _crop_index, 1);
     return true;
 }
