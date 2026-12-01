@@ -124,11 +124,8 @@ for (var i = 0; i < array_length(volume_groups); i++)
 }
 // A single voice belongs to this persistent controller and survives room changes.
 bgm_voice=-1;
-<<<<<<< HEAD
-=======
 bgm_active_sound=-1;
 bgm_saved_positions={};
->>>>>>> 695f36b1b98705d244f25b07d6a6e31bc6656583
 audio_group_load(audiogroup_music);
 if (os_type == os_windows) window_enable_borderless_fullscreen(true);
 if (window_get_fullscreen() != start_fullscreen)

@@ -570,23 +570,13 @@ function inventory_copy_stack(_slot,_quantity)
     if(variable_struct_exists(_slot,"area_level"))result.area_level=_slot.area_level;
     return result;
 }
-<<<<<<< HEAD
-<<<<<<< Updated upstream
 function inventory_drop_held(_player,_quantity=undefined)
-=======
-// _count: 버릴 개수. 기본(-1)은 들고 있는 묶음 전체, 1이면 한 개만 버립니다.
-function inventory_drop_held(_player, _count = -1)
->>>>>>> Stashed changes
-=======
-function inventory_drop_held(_player,_quantity=undefined)
->>>>>>> 695f36b1b98705d244f25b07d6a6e31bc6656583
 {
     if(room!=rm_main||!_player.inventory_open||!is_struct(_player.inventory_held_stack))return false;
     if(instance_exists(obj_title_menu)&&obj_title_menu.gameplay_input_blocked)return false;
     // Undo only uncommitted distribution previews before transferring the held stack.
     if(_player.inventory_drag_mode=="left"&&is_struct(_player.inventory_drag_baseline))inventory_drag_restore_preview(_player);
     var held=_player.inventory_held_stack;if(is_undefined(inventory_get_item(held.id)))return false;
-    var drop_count=_count<0?held.quantity:clamp(floor(_count),1,held.quantity);
     var feet=item_drop_hero_point(_player);var throw_angle=point_direction(feet.x,feet.y,mouse_x,mouse_y);
     var landing_x=clamp(feet.x+lengthdir_x(22,throw_angle),4,room_width-4);
     var landing_y=clamp(feet.y+lengthdir_y(22,throw_angle),4,room_height-4);
@@ -596,31 +586,12 @@ function inventory_drop_held(_player,_quantity=undefined)
         ||cooking_building_blocks(landing_x-2,landing_y-2,landing_x+2,landing_y+2)){
         landing_x=feet.x;landing_y=feet.y;
     }
-<<<<<<< HEAD
-<<<<<<< Updated upstream
-=======
->>>>>>> 695f36b1b98705d244f25b07d6a6e31bc6656583
     var discard_quantity=is_undefined(_quantity)?held.quantity:clamp(floor(_quantity),1,held.quantity);
     if(!item_drop_create(held.id,discard_quantity,landing_x,landing_y,room_get_name(room),held))return false;
     var drop=global.item_drops[array_length(global.item_drops)-1];
     drop.start_x=feet.x;drop.start_y=feet.y-6;drop.x=drop.start_x;drop.y=drop.start_y;
     held.quantity-=discard_quantity;
     if(held.quantity<=0){_player.inventory_held_stack=undefined;_player.inventory_held_source=-1;}
-<<<<<<< HEAD
-=======
-    if(!item_drop_create(held.id,drop_count,landing_x,landing_y,room_get_name(room),held))return false;
-    var drop=global.item_drops[array_length(global.item_drops)-1];
-    drop.start_x=feet.x;drop.start_y=feet.y-6;drop.x=drop.start_x;drop.y=drop.start_y;
-    if(drop_count<held.quantity)
-    {
-        // 일부만 버리면 나머지는 계속 들고 있습니다.
-        held.quantity-=drop_count;
-        return true;
-    }
-    _player.inventory_held_stack=undefined;_player.inventory_held_source=-1;
->>>>>>> Stashed changes
-=======
->>>>>>> 695f36b1b98705d244f25b07d6a6e31bc6656583
     _player.inventory_drag_mode="";_player.inventory_drag_slots=[];_player.inventory_drag_baseline=undefined;_player.inventory_drag_snapshots=[];
     _player.inventory_last_click_slot=-1;_player.inventory_last_click_time=-1000;
     return true;
