@@ -110,7 +110,36 @@ function farming_advance(_minutes)
         var crop = global.planted_crops[i];
         if (!crop.watered) continue;
         var definition = farming_definition(crop.seed_id);
+        var was_ready = farming_ready(crop);
         crop.growth_minutes = min(definition.growth_minutes, crop.growth_minutes + _minutes);
+        // 작물이 다 자란 순간에만 경작지가 마릅니다.
+        if (!was_ready && farming_ready(crop)) farming_dry_cell(crop);
+    }
+}
+
+/// 젖은 경작지(5번 계열)를 마른 경작지(4번 계열)로 되돌리고 작물을 "물 안 줌" 상태로 만듭니다.
+/// 농장에 있으면 타일을 바로 바꾸고, 다른 방에 있으면 저장된 지형 변경만 고쳐 둡니다
+/// (농장에 들어올 때 terrain_apply_changes가 주변 모양까지 다시 맞춥니다).
+function farming_dry_cell(_crop)
+{
+    _crop.watered = false;
+    var hero = instance_find(obj_main_chr_girl, 0);
+    if (room == rm_main && hero != noone && variable_instance_exists(hero, "terrain_tilemap") && hero.terrain_tilemap != -1)
+    {
+        var map = hero.terrain_tilemap;
+        var index = tile_get_index(tilemap_get(map, _crop.column, _crop.row));
+        if (terrain_family(index) == 5) terrain_change_cell(map, _crop.column, _crop.row, index - 48);
+        return;
+    }
+    if (!variable_global_exists("terrain_changes")) return;
+    for (var i = 0; i < array_length(global.terrain_changes); i++)
+    {
+        var cell = global.terrain_changes[i];
+        if (cell.column == _crop.column && cell.row == _crop.row)
+        {
+            if (terrain_family(cell.index) == 5) cell.index -= 48;
+            return;
+        }
     }
 }
 

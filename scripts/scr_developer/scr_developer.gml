@@ -104,7 +104,8 @@ function developer_rows()
                 ["입력한 좌표로 이동","teleport","action"],["충돌 무시: "+(d.noclip?"켜짐":"꺼짐"),"noclip","action"],
                 ["메인 필드로","main","action"],["상점으로","market","action"],
                 ["식당으로 (시간 무시)","restaurant","action"],["주방으로 (주문 수락)","kitchen","action"],
-                ["18:00으로 설정","evening","action"],["개발자 배속·이속·충돌 초기화","defaults","action"] ];break;
+                ["18:00으로 설정","evening","action"],["개발자 배속·이속·충돌 초기화","defaults","action"],
+                ["야생 (시작의 숲)으로","survival","action"] ];break;
         case 2:
             rows=[["전체 작물 물주기","water_crops","action"],["전체 작물 즉시 성장","grow","action"],
                 ["성장한 작물 모두 수확","harvest","action"],["게임 시간 +4시간 (성장 포함)","advance","action"],
@@ -156,6 +157,7 @@ function developer_action(_key)
         case "evening":developer_set_number("hour",18);developer_set_number("minute",0);break;
         case "teleport":if(room==rm_main&&h!=noone){h.x=clamp(d.teleport_x,16,room_width-16);h.y=clamp(d.teleport_y,32,room_height-16);if(!d.noclip)terrain_keep_on_land(h);h.depth=-round(h.y+(sprite_get_bbox_bottom(h.sprite_index)-sprite_get_yoffset(h.sprite_index))*h.image_yscale);}else d.message="좌표 이동은 메인 필드에서 가능합니다.";break;
         case "main":developer_room(rm_main);break;case "market":developer_room(rm_market);break;
+        case "survival":developer_room(rm_survival);break;
         case "restaurant":developer_room(rm_restaurant);break;case "kitchen":developer_room(rm_kitchen);break;
         case "grow":for(var i=0;i<array_length(global.planted_crops);i++){var crop=global.planted_crops[i];crop.watered=true;crop.growth_minutes=farming_definition(crop.seed_id).growth_minutes;}break;
         case "water_crops":for(var i=0;i<array_length(global.planted_crops);i++)global.planted_crops[i].watered=true;break;

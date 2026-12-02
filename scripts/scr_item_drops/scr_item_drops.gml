@@ -10,12 +10,13 @@ function item_drops_reset(){
 function item_drop_hero_point(_hero){
  return {x:_hero.x,y:_hero.y+(sprite_get_bbox_bottom(_hero.sprite_index)-sprite_get_yoffset(_hero.sprite_index))*_hero.image_yscale};
 }
-function item_drop_create(_item_id,_quantity,_px,_py,_room_name,_slot_data=undefined){
+// Drops are picked up as soon as the hero is near; inventory_drop_held disarms player-thrown stacks.
+function item_drop_create(_item_id,_quantity,_px,_py,_room_name,_slot_data=undefined,_armed=true){
  item_drops_initialize();var definition=inventory_get_item(_item_id);
  if(is_undefined(definition)||!is_numeric(_quantity)||_quantity<1||!is_numeric(_px)||!is_numeric(_py)||!room_exists(asset_get_index(_room_name)))return false;
  var drop={uid:global.item_drop_next_uid,item_id:_item_id,quantity:floor(_quantity),room_name:_room_name,
   home_x:_px+random_range(-3,3),home_y:_py+random_range(-2,2),start_x:_px,start_y:_py,x:_px,y:_py,
-  phase:"launch",armed:false,age:0,z:0,speed:0,retry:0,
+  phase:"launch",armed:_armed,age:0,z:0,speed:0,retry:0,
   stack_data:is_struct(_slot_data)?inventory_copy_stack(_slot_data,floor(_quantity)):inventory_make_slot(_item_id,floor(_quantity))};
  global.item_drop_next_uid++;array_push(global.item_drops,drop);
  if(room_get_name(room)==_room_name)instance_create_depth(drop.x,drop.y,-round(drop.home_y),obj_item_drop,{drop_data:drop});
@@ -23,7 +24,7 @@ function item_drop_create(_item_id,_quantity,_px,_py,_room_name,_slot_data=undef
 }
 function item_drops_sync(){
  item_drops_initialize();with(obj_item_drop)instance_destroy();
- if(room!=rm_main)return;
+ if(room!=rm_main&&room!=rm_survival)return;
  for(var i=0;i<array_length(global.item_drops);i++){
   var drop=global.item_drops[i];if(drop.room_name!=room_get_name(room))continue;
   drop.phase="ground";drop.x=drop.home_x;drop.y=drop.home_y;drop.z=0;drop.speed=0;drop.retry=0;
@@ -125,4 +126,19 @@ function item_drops_restore(_saved){
   global.item_drop_next_uid++;array_push(global.item_drops,drop);
  }
  item_drops_sync();
+}
+/// Tiny 3x5 pixel digits for ground stacks.
+function item_drop_draw_small_number(_right, _bottom, _value, _colour, _outline){
+ static glyphs=["111101101101111","010110010010111","111001111100111","111001111001111","101101111001001","111100111001111","111100111101111","111001001010010","111101111101111","111101111001111"];
+ var text=string(_value);var count=string_length(text);var left=_right-count*4+1;var top=_bottom-4;
+ // No outline or background: the bright digits read on their own.
+ draw_set_color(_colour);
+ for(var i=0;i<count;i++){
+  var digit=ord(string_char_at(text,i+1))-ord("0");if(digit<0||digit>9)continue;
+  var glyph=glyphs[digit];var gx=left+i*4;
+  for(var cell=0;cell<15;cell++){
+   if(string_char_at(glyph,cell+1)!="1")continue;
+   draw_rectangle(gx+(cell mod 3),top+(cell div 3),gx+(cell mod 3),top+(cell div 3),false);
+  }
+ }
 }

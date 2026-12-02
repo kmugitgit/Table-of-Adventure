@@ -1,0 +1,24 @@
+/// Parent of obj_tree_object and obj_stone_object. The generator passes resource_kind,
+/// cell_col, cell_row, cell_key, hp and stump when it creates the instance.
+if (!variable_instance_exists(id, "resource_kind"))
+{
+    resource_kind = "tree";
+    if (object_index == obj_stone_object) resource_kind = "stone";
+    else if (object_index == obj_apple_tree_object) resource_kind = "apple_tree";
+    else if (object_index == obj_berry_bush_object) resource_kind = "berry_bush";
+}
+var def = wild_resource_kind(resource_kind);
+max_hp = def.hp;
+if (!variable_instance_exists(id, "hp")) hp = max_hp;
+if (!variable_instance_exists(id, "stump")) stump = false;
+if (!variable_instance_exists(id, "cell_col")) cell_col = floor(x / 16);
+if (!variable_instance_exists(id, "cell_row")) cell_row = floor(y / 16);
+if (!variable_instance_exists(id, "cell_key")) cell_key = string(cell_col) + "_" + string(cell_row);
+removed = false;
+shake_time = 0;
+flash = 0;
+hp_bar_timer = 0;
+since_hit = 0;
+particles = [];   // chips and leaves drawn on this resource's own layer   // seconds since the last hit (trees heal after 10 s)
+image_speed = 0;
+wild_resource_refresh_frame(id);

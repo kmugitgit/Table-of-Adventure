@@ -66,12 +66,12 @@ function controls_draw(_menu)
                     {
                         switch (lesson)
                         {
-                            case "hoe": message = "괭이  ·  가까운 땅을 왼쪽 클릭해 밭을 일구세요"; break;
-                            case "can": message = "물뿌리개  ·  밭을 왼쪽 클릭해 물을 주세요"; break;
-                            case "shovel": message = "삽  ·  가까운 땅을 왼쪽 클릭해 사용하세요"; break;
-                            case "sickle": message = "낫  ·  다 자란 작물을 왼쪽 클릭해 수확하세요"; break;
+                            case "hoe": message = "괭이  ·  가까운 땅을 오른쪽 클릭해 밭을 일구세요"; break;
+                            case "can": message = "물뿌리개  ·  밭을 오른쪽 클릭해 물을 주세요"; break;
+                            case "shovel": message = ""; break; // 삽은 지금 기능이 없습니다.
+                            case "sickle": message = "낫  ·  다 자란 작물을 오른쪽 클릭해 수확하세요"; break;
                             case "rod": message = "낚싯대  ·  가까운 물을 왼쪽 클릭해 낚시를 시작하세요"; break;
-                            case "seed": message = "씨앗  ·  일군 밭을 왼쪽 클릭해 심어보세요"; break;
+                            case "seed": message = "씨앗  ·  일군 밭을 오른쪽 클릭해 심어보세요"; break;
                         }
                     }
                 }
@@ -146,4 +146,79 @@ function controls_reset()
     ini_close();
     global.controls.text = ""; global.controls.candidate = "";
     global.controls.alpha = 0; global.controls.dwell = 0;
+}
+
+/// 화면 왼쪽의 단축키 안내: 지도(M)와 가방(Tab) 아이콘을 세로로 놓고, 아래 테두리에 키 모양 칸을 걸쳐 그립니다.
+/// 아이콘은 16x16 스프라이트를 정수 배율로만 키워 픽셀이 깨지지 않게 합니다.
+function controls_draw_shortcuts(_menu)
+{
+    var hero = instance_find(obj_main_chr_girl, 0);
+    if (hero == noone || room == rm_title || room == rm_market || room == rm_kitchen) return;
+    if (_menu.gameplay_input_blocked || _menu.item_book_open || global.minimap.expanded || global.developer.open) return;
+    if (!sprite_exists(spr_map_UI) || !sprite_exists(spr_inventory_UI)) return;
+
+    var gui_w = display_get_gui_width();
+    var gui_h = display_get_gui_height();
+    var scale = min(gui_w / 960, gui_h / 540);
+    var icon_scale = max(3, floor(3 * scale));
+    var text_scale = max(1, floor(scale));
+    var pad = 3 * icon_scale;
+    var box = 16 * icon_scale + pad * 2;
+    var left = round(14 * scale);
+
+    // 지도가 있는 방에서는 미니맵(과 야생의 지역 리본) 아래에서 시작합니다.
+    var top = round(10 * scale);
+    var show_map = minimap_room_supported();
+    if (show_map)
+    {
+        var view = minimap_layout();
+        var map_bottom = view.top + view.size;
+        // 나무 틀 지도는 틀 두께와 아래 리본(지역 이름)만큼 더 내려갑니다.
+        if (variable_struct_exists(view, "frame")) map_bottom += view.frame + round(30 * scale);
+        top = map_bottom + round(6 * scale) - pad;
+    }
+
+    var sprites = [];
+    var keys = [];
+    if (show_map) { array_push(sprites, spr_map_UI); array_push(keys, "M"); }
+    array_push(sprites, spr_inventory_UI);
+    array_push(keys, "Tab");
+
+    var old_font = draw_get_font(); var old_colour = draw_get_color(); var old_alpha = draw_get_alpha();
+    var old_h = draw_get_halign(); var old_v = draw_get_valign(); var old_filter = gpu_get_texfilter();
+    gpu_set_texfilter(false);
+    draw_set_font(_menu.panel_font);
+    var pal = wild_map_palette();
+    // 키 칸 높이를 기준으로, 한 글자 키(M)는 정사각형, 긴 키(Tab)는 가로로 늘립니다.
+    var key_h = (string_height("M") + 6) * text_scale;
+    // 이미지 사이 간격(키 칸 포함)은 예전의 절반 정도입니다.
+    var row_step = 16 * icon_scale + (pad + key_h div 2 + round(16 * scale)) div 2;
+
+    for (var i = 0; i < array_length(sprites); i++)
+    {
+        var bx1 = left;
+        var by1 = top + i * row_step;
+
+        // 아이콘 (원점이 가운데인 16x16 스프라이트)
+        var cx = bx1 + box div 2;
+        var cy = by1 + box div 2;
+        draw_sprite_ext(sprites[i], 0, cx, cy, icon_scale, icon_scale, 0, c_white, 1);
+        var icon_bottom = cy + 8 * icon_scale;
+
+        // 아래쪽 키 칸: 가로 중심선이 아이콘 이미지의 아래 라인에 걸치도록 반쯤 겹칩니다.
+        var key_w = max(key_h, (string_width(keys[i]) + 8) * text_scale);
+        var kx1 = round(cx - key_w / 2);
+        var ky1 = icon_bottom - key_h div 2;
+        draw_set_color(pal.ink);
+        draw_rectangle(kx1, ky1, kx1 + key_w, ky1 + key_h, false);
+        draw_set_color(pal.wood_light);
+        draw_rectangle(kx1 + text_scale, ky1 + text_scale, kx1 + key_w - text_scale, ky1 + key_h - text_scale * 2, false);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        draw_set_color(pal.cream);
+        draw_text_transformed(kx1 + key_w / 2, ky1 + (key_h - text_scale) / 2, keys[i], text_scale, text_scale, 0);
+    }
+
+    gpu_set_texfilter(old_filter); draw_set_font(old_font); draw_set_color(old_colour);
+    draw_set_alpha(old_alpha); draw_set_halign(old_h); draw_set_valign(old_v);
 }

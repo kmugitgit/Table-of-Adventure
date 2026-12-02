@@ -166,18 +166,8 @@ function terrain_use_tool_cell(_player, _target, _refill)
     }
     else if (item.tool_kind == "hoe")
     {
-        if (!((index >= 1 && index <= 47) || (index >= 49 && index <= 95))) return false;
-        terrain_change_cell(map, _target.column, _target.row, 198);
-    }
-    else if (item.tool_kind == "can")
-    {
-        var water = inventory_water_amount(slot);
-        if (water <= 0 || index < 193 || index > 239) return false;
-        terrain_change_cell(map, _target.column, _target.row, index + 48);
-        farming_water_crop(_target.column, _target.row);
-    }
-    else if (item.tool_kind == "shovel")
-    {
+        // 괭이가 예전 삽의 기능까지 맡습니다.
+        // 작물 → 뽑아서 씨앗 돌려받기, 밭 → 흙, 젖은 흙 → 풀, 풀·흙 → 밭.
         var crop_index = terrain_crop_index(_target.column, _target.row);
         if (crop_index != -1)
         {
@@ -189,11 +179,20 @@ function terrain_use_tool_cell(_player, _target, _refill)
         else
         {
             var family = terrain_family(index);
-            if (family == 4 || family == 5) terrain_change_cell(map, _target.column, _target.row, 54);
-            else if (family == 1 || family == 2) terrain_change_cell(map, _target.column, _target.row, 6);
+            if (family == 0 || family == 1) terrain_change_cell(map, _target.column, _target.row, 198);
+            else if (family == 4 || family == 5) terrain_change_cell(map, _target.column, _target.row, 54);
+            else if (family == 2) terrain_change_cell(map, _target.column, _target.row, 6);
             else return false;
         }
     }
+    else if (item.tool_kind == "can")
+    {
+        var water = inventory_water_amount(slot);
+        if (water <= 0 || index < 193 || index > 239) return false;
+        terrain_change_cell(map, _target.column, _target.row, index + 48);
+        farming_water_crop(_target.column, _target.row);
+    }
+    // 삽은 지금은 아무 기능이 없습니다.
     else return false;
     _player.tool_use_duration = max(1, round(game_get_speed(gamespeed_fps)
         * (item.tool_kind == "can" ? 0.5 : 0.38)));
@@ -203,20 +202,57 @@ function terrain_use_tool_cell(_player, _target, _refill)
 }
 
 // Keep the grip fixed while the tool head swings down, then eases back to rest.
+/// Which hand holds the item, Core Keeper style: the right hand when facing front, back or
+/// right, the left hand when facing left. Facing front, the right hand is on the screen's left.
+/// The hand position follows the character sprite frame by frame (measured from the art), so
+/// the item moves with the walk cycle and with the attack pose.
+function terrain_held_hand(_player)
+{
+    // Holding hand offset from the sprite origin at 1x, for each of the 13 frames of a
+    // direction block (6 idle, 6 walk, 1 attack). Blocks: front, back, left, right.
+    // Back is the front mirrored. Facing left the item is in the character's left hand
+    // (12 px to the right of the near hand); facing right, in the right hand (12 px left).
+    static hand_x = [
+        [-5, -5, -5, -5, -5, -5, -5, -5, -5, -5, -5, -5, -2],
+        [ 5,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5,  2],
+        [ 4,  4,  4,  4,  4,  4,  4,  4,  4,  4,  4,  4, -7],   // attack: 11 px toward the facing side
+        [-4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4,  7]
+    ];
+    static hand_y = [
+        [6, 6, 6, 7, 7, 7, 6, 5, 6, 6, 5, 6, 9],
+        [6, 6, 6, 7, 7, 7, 6, 5, 6, 6, 5, 6, 9],
+        [6, 6, 6, 7, 7, 7, 6, 5, 6, 6, 5, 6, 4],
+        [6, 6, 6, 7, 7, 7, 6, 5, 6, 6, 5, 6, 4]
+    ];
+    var frame = max(0, floor(_player.image_index));
+    var block = clamp(frame div 13, 0, 3);
+    var step = frame mod 13;
+    var side = (block == 0 || block == 2) ? -1 : 1;   // screen side of the hand
+    return {
+        x: _player.x + hand_x[block][step] * abs(_player.image_xscale),
+        y: _player.y + hand_y[block][step] * abs(_player.image_yscale),
+        side: side, mirror: side
+    };
+}
+
 function terrain_held_tool_pose(_player, _item)
 {
-    var tool_scale = abs(_player.image_yscale) * 0.65;
-    var left_hand = _player.facing == HeroFacing.Left;
-    var mirror = left_hand ? -1 : 1;
-    var hand_x = _player.x + (left_hand ? -8 : 8) * abs(_player.image_xscale);
-    var hand_y = _player.y + 9 * abs(_player.image_yscale);
+    // Same scale as the character, so tool pixels match the character's pixels.
+    var tool_scale = abs(_player.image_yscale);
+    var hand = terrain_held_hand(_player);
+    // Held items are drawn mirrored left-right compared with the hand side.
+    var mirror = -hand.mirror;
+    var hand_x = hand.x;
+    var hand_y = hand.y;
     var is_shovel = _item.tool_kind == "shovel";
     var is_can = _item.tool_kind == "can";
     var is_rod = _item.tool_kind == "rod";
     var handle_x = is_rod ? 5 : (is_shovel ? 24 : (is_can ? 11 : 8));
     var handle_y = is_rod ? 27 : (is_shovel ? 8 : (is_can ? 15 : 24));
     var swing = 0;
-    if (_player.tool_use_timer > 0 && _player.tool_use_item_id == _item.id)
+    // Tools no longer swing when used; only the watering can tilts to pour.
+    // 사용 동작은 야생의 공격 자세를 따르므로 물뿌리개도 더 이상 기울이지 않습니다.
+    if (false && is_can && _player.tool_use_timer > 0 && _player.tool_use_item_id == _item.id)
     {
         var progress = clamp(1 - _player.tool_use_timer / max(1, _player.tool_use_duration), 0, 1);
         if (is_can)
@@ -227,31 +263,8 @@ function terrain_held_tool_pose(_player, _item)
             amount = clamp(amount, 0, 1);
             swing = -45 * amount * amount * (3 - 2 * amount);
         }
-        else
-        {
-            // Short wind-up, a decisive downstroke, and a slower recovery.
-            var start_angle = 0;
-            var end_angle = 12;
-            var amount = progress / 0.18;
-            if (progress >= 0.18 && progress < 0.48)
-            {
-                start_angle = 12; end_angle = -85;
-                amount = (progress - 0.18) / 0.3;
-            }
-            else if (progress >= 0.48 && progress < 0.6)
-            {
-                start_angle = -85; end_angle = -85; amount = 1;
-            }
-            else if (progress >= 0.6)
-            {
-                start_angle = -85; end_angle = 0;
-                amount = (progress - 0.6) / 0.4;
-            }
-            amount = clamp(amount, 0, 1);
-            swing = lerp(start_angle, end_angle, amount * amount * (3 - 2 * amount));
-        }
     }
-    // The shovel source points opposite to the hoe. Mirror the swing with the hand.
+    // The shovel source points opposite to the hoe. Mirror the tilt with the hand.
     var tool_angle = (is_shovel ? 180 : 0) + swing * mirror;
     if (is_rod && fishing_busy(_player))
     {
@@ -286,13 +299,19 @@ function terrain_draw_held_tool(_player, _behind)
     if (item.kind != "tool")
     {
         // Show the selected hotbar item in the character's hand, like equipped tools.
-        var mirror = _player.facing == HeroFacing.Left ? -1 : 1;
-        var hand_x = _player.x + mirror * 8 * abs(_player.image_xscale);
-        var hand_y = _player.y + 9 * abs(_player.image_yscale);
-        var held_scale = abs(_player.image_yscale) * 0.65;
-        var held_frame = variable_struct_exists(item, "sprite_frame") ? item.sprite_frame : 0;
+        var hand = terrain_held_hand(_player);
+        // Held items are drawn mirrored left-right compared with the hand side.
+        var mirror = -hand.mirror;
+        var hand_x = hand.x;
+        var hand_y = hand.y;
+        var held_scale = abs(_player.image_yscale);
+        // Items with a separate world frame (wild materials) show it in the hand; the icon frame stays for the bag.
+        var held_frame = variable_struct_exists(item, "world_frame") ? item.world_frame
+            : (variable_struct_exists(item, "sprite_frame") ? item.sprite_frame : 0);
         held_frame = clamp(held_frame, 0, sprite_get_number(item.sprite) - 1);
-        draw_sprite_ext(item.sprite, held_frame, hand_x + mirror * 3, hand_y - 2,
+        // Same subpixel position as the character, so the item doesn't shake while walking.
+        // The item sits in the hand: its lower part rests on the hand pixel.
+        draw_sprite_ext(item.sprite, held_frame, hand_x, hand_y - 4 * abs(_player.image_yscale),
             held_scale * mirror, held_scale, 0, c_white, _player.image_alpha);
         return;
     }
@@ -447,7 +466,8 @@ function terrain_tool_targets(_player, _target, _refill)
     var item = is_struct(slot) ? inventory_get_item(slot.id) : undefined;
     var shape = _refill ? { width: 1, height: 1 } : inventory_tool_area_shape(slot);
     var shovel_mode = -1;
-    if (!_refill && !is_undefined(item) && item.kind == "tool" && item.tool_kind == "shovel")
+    // 괭이는 겨눈 칸에 맞춰 한 가지 작업만 범위 전체에 합니다 (예전 삽 방식).
+    if (!_refill && !is_undefined(item) && item.kind == "tool" && item.tool_kind == "hoe")
     {
         var anchor_crop = terrain_crop_index(anchor.column, anchor.row);
         if (anchor_crop != -1) shovel_mode = 0; // Recover planted seeds.
@@ -455,8 +475,9 @@ function terrain_tool_targets(_player, _target, _refill)
         {
             var anchor_family = terrain_family(tile_get_index(tilemap_get(
                 _player.terrain_tilemap, anchor.column, anchor.row)));
-            if (anchor_family == 4 || anchor_family == 5) shovel_mode = 1; // Dirt farmland to dirt.
-            else if (anchor_family == 1 || anchor_family == 2) shovel_mode = 2; // Dirt to grass.
+            if (anchor_family == 4 || anchor_family == 5) shovel_mode = 1; // Farmland to dirt.
+            else if (anchor_family == 2) shovel_mode = 2; // Wet dirt to grass.
+            else if (anchor_family == 0 || anchor_family == 1) shovel_mode = 3; // Grass or dirt to farmland.
         }
     }
     var feet_y = _player.y + (sprite_get_bbox_bottom(_player.sprite_index)
@@ -482,14 +503,15 @@ function terrain_tool_targets(_player, _target, _refill)
                 anchor.y + (row - anchor.row + 0.5) * anchor.height);
             if (is_undefined(cell)) continue;
             cell.can_interact = anchor.can_interact && cell.can_interact;
-            if (!_refill && !is_undefined(item) && item.kind == "tool" && item.tool_kind == "shovel")
+            if (!_refill && !is_undefined(item) && item.kind == "tool" && item.tool_kind == "hoe")
             {
                 var cell_crop = terrain_crop_index(cell.column, cell.row);
                 var cell_family = terrain_family(tile_get_index(tilemap_get(
                     _player.terrain_tilemap, cell.column, cell.row)));
                 var same_shovel_mode = shovel_mode == 0 ? cell_crop != -1
                     : (shovel_mode == 1 ? (cell_crop == -1 && (cell_family == 4 || cell_family == 5))
-                    : (shovel_mode == 2 && cell_crop == -1 && (cell_family == 1 || cell_family == 2)));
+                    : (shovel_mode == 2 ? (cell_crop == -1 && cell_family == 2)
+                    : (shovel_mode == 3 && cell_crop == -1 && (cell_family == 0 || cell_family == 1))));
                 cell.shovel_mode_mismatch = !same_shovel_mode;
                 if (!same_shovel_mode) cell.can_interact = false;
             }

@@ -1,4 +1,7 @@
-if (room == rm_market || (instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked))
+// Keep the field camera matched to the window (also fixes the first frames of a room).
+camera_zoom_watch();
+if (room == rm_market || (instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked)
+    || (room == rm_survival && wild_world_loading()))
 {
     walk_phase = 0;
     image_index = idle_frame(facing);
@@ -24,6 +27,12 @@ if (keyboard_check_pressed(vk_tab))
 }
 
 var wheel_direction = mouse_wheel_down() - mouse_wheel_up();
+// Ctrl + wheel zooms the camera instead of changing the hotbar slot.
+if (wheel_direction != 0 && keyboard_check(vk_control))
+{
+    if (fishing.state == "idle") camera_zoom_step(-wheel_direction);
+    wheel_direction = 0;
+}
 if (wheel_direction != 0)
 {
     var wheel_slot = global.inventory_slots[inventory_selected_slot];
@@ -149,7 +158,7 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
     // Discard only outside the whole inventory panel, never in padding or slot gaps.
     var outside_inventory=!point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
         layout.x,layout.y,layout.x+layout.width*layout.scale,layout.y+layout.height*layout.scale);
-    if(room==rm_main&&outside_inventory&&is_struct(inventory_held_stack)){
+    if((room==rm_main||room==rm_survival)&&outside_inventory&&is_struct(inventory_held_stack)){
         // Press outside to discard a carried stack; releasing an actual drag works too.
         // Clearing drag_mode after a right-button press prevents a second drop on release.
         if(right_pressed||(right_released&&inventory_drag_mode=="right"))inventory_drop_held(id,1);
@@ -192,31 +201,65 @@ if (room == rm_kitchen || room == rm_restaurant)
 }
 
 if (tool_use_timer > 0) tool_use_timer--;
-if (mouse_check_button_pressed(mb_left) || mouse_check_button_pressed(mb_right))
+// 농장 클릭
+// - 왼쪽 버튼: 야생(obj_wild_controller)과 같은 공격. 누르고 있으면 일정 간격으로 계속 휘두르고,
+//   휘두를 때 마우스 쪽을 바라봅니다. 낚싯대만 왼쪽 클릭으로 던집니다.
+// - 오른쪽 버튼: 농사 동작(괭이로 갈기·되돌리기·작물 뽑기, 물 주기·채우기, 씨앗 심기, 수확).
+//   사용할 때는 야생의 공격과 같은 휘두르기 동작을 씁니다.
+var selector = room == rm_main ? instance_find(obj_tile_select, 0) : noone;
+if (selector != noone && !selector.pointer_over_hotbar(id))
 {
-    var layout = inventory_layout();
-    var over_hotbar = point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
-        layout.x, layout.y, layout.x + layout.width * layout.scale, layout.y + layout.height * layout.scale);
-    var selector = instance_find(obj_tile_select, 0);
     var active_action_slot = global.inventory_slots[inventory_selected_slot];
     var active_action_item = is_struct(active_action_slot)
         ? inventory_get_item(active_action_slot.id) : undefined;
-    var cooldown_ready = is_undefined(active_action_item)
-        || active_action_item.kind != "tool" || tool_cooldown_timer <= 0;
-    if (!over_hotbar && selector != noone && cooldown_ready)
+    var holding_tool = !is_undefined(active_action_item) && active_action_item.kind == "tool";
+    var holding_rod = holding_tool && active_action_item.tool_kind == "rod";
+    var holding_can = holding_tool && active_action_item.tool_kind == "can";
+    var farming_item = (holding_tool && !holding_rod)
+        || (!is_undefined(active_action_item) && active_action_item.kind == "seed");
+
+    // 휘두를 때 마우스 쪽을 바라봅니다 (wild_hero_attack과 같은 규칙).
+    var face_pointer = false;
+    if (holding_rod)
     {
-        var action_succeeded = terrain_use_tool(id, selector.pointer_target(id),
-            mouse_check_button_pressed(mb_right));
-        if (action_succeeded && !mouse_check_button_pressed(mb_right) && !is_undefined(active_action_item))
+        if (mouse_check_button_pressed(mb_left) && tool_cooldown_timer <= 0
+            && terrain_use_tool(id, selector.pointer_target(id), false))
         {
-            var lesson = active_action_item.kind == "tool" ? active_action_item.tool_kind : active_action_item.kind;
-            controls_complete("use_" + lesson);
+            controls_complete("use_rod");
+            tool_cooldown_timer = max(1, round(game_get_speed(gamespeed_fps) * 0.5));
         }
-        if (action_succeeded && !is_undefined(active_action_item)
-            && active_action_item.kind == "tool")
+    }
+    else if (mouse_check_button(mb_left) && tool_cooldown_timer <= 0)
+    {
+        face_pointer = true;
+        start_attack();
+        tool_cooldown_timer = max(1, round(game_get_speed(gamespeed_fps) * wild_harvest_rules().swing_seconds));
+    }
+    else if (farming_item && mouse_check_button_pressed(mb_right) && tool_cooldown_timer <= 0)
+    {
+        var farm_target = selector.pointer_target(id);
+        // 물뿌리개: 물가를 가리키면 채우고, 아니면 밭에 물을 줍니다.
+        var refilled = holding_can && terrain_use_tool(id, farm_target, true);
+        var action_succeeded = refilled || terrain_use_tool(id, farm_target, false);
+        if (action_succeeded)
         {
-            var cooldown_seconds = max(0.1, 0.8 - clamp(floor(active_action_item.tier), 0, 4) * 0.1);
+            if (!refilled) controls_complete("use_" + (holding_tool ? active_action_item.tool_kind : active_action_item.kind));
+            face_pointer = true;
+            start_attack();
+            var cooldown_seconds = wild_harvest_rules().swing_seconds;
+            if (holding_tool) cooldown_seconds = max(cooldown_seconds, 0.8 - clamp(floor(active_action_item.tier), 0, 4) * 0.1);
             tool_cooldown_timer = max(1, round(game_get_speed(gamespeed_fps) * cooldown_seconds));
+        }
+    }
+    if (face_pointer)
+    {
+        var aim = selector.cursor_target(id);
+        if (!is_undefined(aim))
+        {
+            var aim_dx = aim.point.x - x;
+            var aim_dy = aim.point.y - y;
+            if (abs(aim_dx) >= abs(aim_dy)) facing = aim_dx >= 0 ? HeroFacing.Right : HeroFacing.Left;
+            else facing = aim_dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
         }
     }
 }
@@ -240,6 +283,14 @@ if (keyboard_check_pressed(ord("F")))
     }
 }
 
+// Hold the attack pose in place for a moment.
+if (attack_timer > 0)
+{
+    attack_timer = max(0, attack_timer - delta_time / 1000000);
+    image_index = attack_frames[facing];
+    exit;
+}
+
 var move_x = (keyboard_check(vk_right) || keyboard_check(ord("D")))
     - (keyboard_check(vk_left) || keyboard_check(ord("A")));
 var move_y = (keyboard_check(vk_down) || keyboard_check(ord("S")))
@@ -253,16 +304,16 @@ if (move_length > 0)
     move_y /= move_length;
 }
 
+// Always look toward the mouse, standing or walking, independently of the walking direction.
+var pointer_dx = mouse_x - x;
+var pointer_dy = mouse_y - y;
+if (abs(pointer_dx) >= abs(pointer_dy))
+    facing = pointer_dx >= 0 ? HeroFacing.Right : HeroFacing.Left;
+else
+    facing = pointer_dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
+
 if (move_x != 0 || move_y != 0)
 {
-    // Aim the four-way sprite toward the mouse while moving, independently
-    // of the direction the player is walking.
-    var pointer_dx = mouse_x - x;
-    var pointer_dy = mouse_y - y;
-    if (abs(pointer_dx) >= abs(pointer_dy))
-        facing = pointer_dx >= 0 ? HeroFacing.Right : HeroFacing.Left;
-    else
-        facing = pointer_dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
 
     // Keep the visible sprite inside the room, including its head and feet.
     var origin_x = sprite_get_xoffset(sprite_index);
@@ -285,7 +336,8 @@ if (move_x != 0 || move_y != 0)
     if ((next_x != x || next_y != y) && (global.developer.noclip || (!crosses_water && collision_rectangle(
         next_x - feet_half_width, feet_y - 4 * abs(image_yscale),
         next_x + feet_half_width, feet_y, obj_windmill, false, true) == noone
-        && !cooking_building_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y))))
+        && !cooking_building_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
+        && !wild_resource_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y))))
     {
         controls_complete("move");
         x = next_x;

@@ -102,6 +102,10 @@ hovered_button = -1;
 dragged_slider = -1;
 
 volume_groups = [audiogroup_sfx, audiogroup_music];
+// The settings slider at 100 plays at 30% of the raw level (the audio was too loud).
+volume_output_scale = 0.3;
+// New game: frames left showing the loading screen before going to the wild.
+wild_loading_goto = 0;
 ui_scale_min = 80;
 ui_scale_max = 120;
 settings_file = "settings.ini";
@@ -116,11 +120,12 @@ var old_size = clamp(round(ini_read_real("display", "ui_size", 1)), 0, 2);
 ui_percent = clamp(round(ini_read_real("display", "ui_scale_percent", 80 + old_size * 20)),
     ui_scale_min, ui_scale_max);
 var start_fullscreen = ini_read_real("display", "fullscreen", 0) != 0;
+global.ui_daylight_enabled = ini_read_real("display", "daylight", 1) != 0;
 ini_close();
 
 for (var i = 0; i < array_length(volume_groups); i++)
 {
-    audio_group_set_gain(volume_groups[i], volumes[i], 0);
+    audio_group_set_gain(volume_groups[i], volumes[i] * volume_output_scale, 0);
 }
 // A single voice belongs to this persistent controller and survives room changes.
 bgm_voice=-1;
@@ -140,6 +145,7 @@ save_settings = function()
     ini_write_real("audio", "music", volumes[1]);
     ini_write_real("display", "ui_scale_percent", ui_percent);
     ini_write_real("display", "fullscreen", window_get_fullscreen());
+    ini_write_real("display", "daylight", global.ui_daylight_enabled ? 1 : 0);
     ini_close();
 
     var scale = ui_percent / 100;
@@ -170,16 +176,33 @@ panel_scale = function()
 };
 slider_left = 192;
 slider_right = 345;
-slider_y = [67, 105, 183];
-slider_labels = ["효과음 크기", "배경음 크기", "인터페이스 크기"];
-windowed_bounds = [178, 130, 270, 156];
-fullscreen_bounds = [278, 130, 386, 156];
+// 설정 화면: "소리"와 "화면" 두 묶음으로 나눠 배치합니다.
+slider_y = [76, 98, 140];
+slider_labels = ["효과음", "배경음", "인터페이스 크기"];
+windowed_bounds = [192, 154, 266, 174];
+fullscreen_bounds = [272, 154, 346, 174];
+daylight_on_bounds = [192, 182, 266, 202];
+daylight_off_bounds = [272, 182, 346, 202];
 back_bounds = [166, 216, 258, 242];
-pause_continue_bounds = [109, 57, 315, 91];
-pause_controls_bounds = [109, 99, 315, 133];
+// 일시정지: 왼쪽은 오늘의 기록 카드, 오른쪽은 메뉴 버튼입니다.
+pause_continue_bounds = [186, 58, 400, 92];
+pause_controls_bounds = [186, 100, 400, 134];
 controls_reset_bounds = [30, 216, 157, 242];
-pause_settings_bounds = [109, 141, 315, 175];
-pause_exit_bounds = [109, 183, 315, 217];
+pause_settings_bounds = [186, 142, 400, 176];
+pause_exit_bounds = [186, 184, 400, 218];
+pause_button_labels = ["계속하기", "모험가 수첩", "설정", "나가기"];
+pause_button_hints = ["게임으로 돌아가기", "조작법 다시 보기", "소리와 화면", "저장하고 타이틀로"];
+pause_focus = 0;
+pause_button_bounds = function(_index)
+{
+    switch (_index)
+    {
+        case 0: return pause_continue_bounds;
+        case 1: return pause_controls_bounds;
+        case 2: return pause_settings_bounds;
+    }
+    return pause_exit_bounds;
+};
 exit_save_bounds = [96, 70, 328, 108];
 exit_discard_bounds = [96, 122, 328, 160];
 save_name_bounds = [33, 86, 391, 124];
@@ -232,7 +255,7 @@ over_slider = function(_index)
 {
     var row_y = slider_y[_index];
     return point_in_rectangle(panel_mouse_x(), panel_mouse_y(),
-        slider_left - 7, row_y - 12, slider_right + 7, row_y + 12);
+        slider_left - 7, row_y - 9, slider_right + 7, row_y + 9);
 };
 
 wood = make_color_rgb(47, 34, 26);
@@ -241,6 +264,16 @@ bronze = make_color_rgb(159, 106, 57);
 gold = make_color_rgb(231, 185, 111);
 parchment = make_color_rgb(249, 222, 168);
 moss = make_color_rgb(94, 109, 52);
+// 야생 지도(scr_wild_minimap)의 나무 틀 · 금색 테두리 · 리본과 같은 색입니다.
+ink = make_color_rgb(20, 15, 12);
+wood_dark = make_color_rgb(38, 26, 19);
+wood_mid = make_color_rgb(70, 48, 33);
+wood_light = make_color_rgb(102, 72, 47);
+gold_dark = make_color_rgb(132, 93, 47);
+ribbon = make_color_rgb(132, 50, 40);
+ribbon_dark = make_color_rgb(82, 28, 24);
+cream = make_color_rgb(255, 238, 200);
+muted = make_color_rgb(190, 157, 119);
 
 // Stepped corners match the edges of the title button sprites.
 draw_bevel = function(_left, _top, _right, _bottom, _step, _colour)
@@ -258,15 +291,288 @@ draw_control = function(_bounds, _label, _selected)
     var bottom = _bounds[3];
     var hover = over_control(_bounds);
 
-    draw_bevel(left, top + 2, right, bottom + 2, 3, shadow);
-    draw_bevel(left, top, right, bottom, 3, hover || _selected ? gold : bronze);
+    // 마우스를 올리면 버튼이 1픽셀 떠오르고 그림자가 길어집니다.
+    var lift = hover && !_selected ? 1 : 0;
+    draw_bevel(left, top + 2, right, bottom + 2, 3, ink);
+    draw_bevel(left, top - lift, right, bottom - lift, 3, hover || _selected ? gold : bronze);
     var fill = make_color_rgb(66, 46, 32);
     if (_selected) fill = moss;
     else if (hover) fill = make_color_rgb(99, 65, 39);
-    draw_bevel(left + 2, top + 2, right - 2, bottom - 2, 2, fill);
-    draw_set_color(parchment);
+    draw_bevel(left + 2, top + 2 - lift, right - 2, bottom - 2 - lift, 2, fill);
+    // 윗면 하이라이트와 아랫면 그늘로 나무판 입체감을 줍니다.
+    draw_set_color(merge_colour(fill, parchment, 0.18));
+    draw_rectangle(left + 4, top + 2 - lift, right - 4, top + 2 - lift, false);
+    draw_set_color(merge_colour(fill, ink, 0.35));
+    draw_rectangle(left + 4, bottom - 2 - lift, right - 4, bottom - 2 - lift, false);
+    draw_set_color(_selected || hover ? cream : parchment);
     draw_set_halign(fa_center);
-    draw_text((left + right) * 0.5, (top + bottom) * 0.5 + panel_text_offset_y, _label);
+    draw_text((left + right) * 0.5, (top + bottom) * 0.5 + panel_text_offset_y - lift, _label);
+};
+
+/// 패널 전체 틀: 야생 지도와 같은 나무판 + 이중 금테 + 모서리 징.
+draw_panel_frame = function()
+{
+    var w = panel_width - 1;
+    var h = panel_height - 6;
+    draw_bevel(2, 5, w, h + 5, 12, ink);
+    draw_bevel(0, 0, w, h, 12, ink);
+    draw_bevel(1, 1, w - 1, h - 1, 11, wood_dark);
+    draw_bevel(2, 2, w - 2, h - 2, 10, wood_mid);
+    draw_set_color(wood_light);
+    draw_rectangle(12, 3, w - 12, 4, false);
+    // 금테 두 줄
+    draw_set_color(gold_dark);
+    draw_rectangle(6, 6, w - 6, h - 6, true);
+    draw_set_color(gold);
+    draw_rectangle(7, 7, w - 7, h - 7, true);
+    draw_set_color(ink);
+    draw_rectangle(9, 9, w - 9, h - 9, true);
+    // 안쪽 나무판과 은은한 나뭇결
+    draw_set_color(wood);
+    draw_rectangle(10, 10, w - 10, h - 10, false);
+    draw_set_alpha(0.22);
+    draw_set_color(wood_mid);
+    for (var grain_y = 22; grain_y < h - 12; grain_y += 19)
+    {
+        var grain_shift = (grain_y * 37) mod 60;
+        draw_rectangle(14 + grain_shift, grain_y, w - 74 + grain_shift div 2, grain_y, false);
+    }
+    draw_set_alpha(1);
+    // 모서리 징
+    var stud_x = [7, w - 7, 7, w - 7];
+    var stud_y = [7, 7, h - 7, h - 7];
+    for (var s = 0; s < 4; s++)
+    {
+        draw_set_color(ink);
+        draw_rectangle(stud_x[s] - 4, stud_y[s] - 4, stud_x[s] + 4, stud_y[s] + 4, false);
+        draw_set_color(gold);
+        draw_rectangle(stud_x[s] - 3, stud_y[s] - 3, stud_x[s] + 3, stud_y[s] + 3, false);
+        draw_set_color(gold_dark);
+        draw_rectangle(stud_x[s] - 1, stud_y[s] - 1, stud_x[s] + 1, stud_y[s] + 1, false);
+    }
+    // 제목 아래 구분선
+    draw_set_color(gold_dark);
+    draw_rectangle(24, 47, w - 24, 47, false);
+    draw_set_color(wood_dark);
+    draw_rectangle(24, 48, w - 24, 48, false);
+};
+
+/// 빨간 리본 제목. 글자는 정수 배율(2배)로만 그립니다.
+draw_panel_ribbon = function(_cx, _cy, _text)
+{
+    var text_w = string_width(_text) * 2;
+    var text_h = string_height(_text) * 2;
+    var half_w = round(text_w * 0.5 + 18);
+    var half_h = min(17, round(text_h * 0.5));
+    var tail = 13;
+    draw_set_color(ribbon_dark);
+    draw_rectangle(_cx - half_w - tail, _cy - half_h + 4, _cx - half_w + 2, _cy + half_h + 4, false);
+    draw_rectangle(_cx + half_w - 2, _cy - half_h + 4, _cx + half_w + tail, _cy + half_h + 4, false);
+    draw_set_color(wood);
+    draw_triangle(_cx - half_w - tail - 1, _cy - half_h + 4, _cx - half_w - tail - 1, _cy + half_h + 4,
+        _cx - half_w - tail + 7, _cy + 4, false);
+    draw_triangle(_cx + half_w + tail + 1, _cy - half_h + 4, _cx + half_w + tail + 1, _cy + half_h + 4,
+        _cx + half_w + tail - 7, _cy + 4, false);
+    draw_set_color(ink);
+    draw_rectangle(_cx - half_w - 1, _cy - half_h - 1, _cx + half_w + 1, _cy + half_h + 1, false);
+    draw_set_color(ribbon);
+    draw_rectangle(_cx - half_w, _cy - half_h, _cx + half_w, _cy + half_h, false);
+    draw_set_color(gold);
+    draw_rectangle(_cx - half_w + 2, _cy - half_h + 2, _cx + half_w - 2, _cy - half_h + 2, false);
+    draw_rectangle(_cx - half_w + 2, _cy + half_h - 2, _cx + half_w - 2, _cy + half_h - 2, false);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color(ink);
+    draw_text_transformed(_cx + 2, _cy + 2 + panel_text_offset_y, _text, 2, 2, 0);
+    draw_set_color(cream);
+    draw_text_transformed(_cx, _cy + panel_text_offset_y, _text, 2, 2, 0);
+};
+
+/// 금색 작은 제목과 그 오른쪽으로 이어지는 선 (설정 화면의 묶음 제목).
+draw_section_title = function(_x, _y, _text, _right)
+{
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_middle);
+    draw_set_color(gold);
+    draw_rectangle(_x, _y - 2, _x + 3, _y + 1, false);
+    draw_text(_x + 9, _y + panel_text_offset_y, _text);
+    var line_left = _x + 17 + string_width(_text);
+    draw_set_color(gold_dark);
+    draw_rectangle(line_left, _y, _right, _y, false);
+};
+
+/// 일시정지 버튼 아이콘 (16x16 안에 픽셀로 그림).
+draw_pause_icon = function(_index, _cx, _cy, _colour)
+{
+    draw_set_color(_colour);
+    switch (_index)
+    {
+        case 0: // 재생
+            draw_triangle(_cx - 4, _cy - 6, _cx - 4, _cy + 6, _cx + 6, _cy, false);
+            break;
+        case 1: // 수첩
+            draw_rectangle(_cx - 6, _cy - 7, _cx + 5, _cy + 7, false);
+            draw_set_color(wood);
+            draw_rectangle(_cx - 3, _cy - 4, _cx + 3, _cy - 4, false);
+            draw_rectangle(_cx - 3, _cy - 1, _cx + 3, _cy - 1, false);
+            draw_rectangle(_cx - 3, _cy + 2, _cx + 1, _cy + 2, false);
+            draw_set_color(ribbon);
+            draw_rectangle(_cx + 2, _cy - 7, _cx + 3, _cy + 5, false);
+            break;
+        case 2: // 톱니바퀴
+            draw_rectangle(_cx - 1, _cy - 7, _cx + 1, _cy + 7, false);
+            draw_rectangle(_cx - 7, _cy - 1, _cx + 7, _cy + 1, false);
+            draw_rectangle(_cx - 5, _cy - 5, _cx + 5, _cy + 5, false);
+            draw_set_color(wood);
+            draw_rectangle(_cx - 2, _cy - 2, _cx + 2, _cy + 2, false);
+            break;
+        default: // 문
+            draw_rectangle(_cx - 5, _cy - 7, _cx + 4, _cy + 7, true);
+            draw_rectangle(_cx - 4, _cy - 6, _cx + 3, _cy + 6, true);
+            draw_rectangle(_cx + 1, _cy, _cx + 2, _cy + 1, false);
+            break;
+    }
+};
+
+/// 일시정지 메뉴 버튼: 아이콘 칸 + 제목 + 작은 설명, 마우스를 올리면 오른쪽으로 살짝 밀립니다.
+draw_pause_button = function(_index, _amount)
+{
+    var bounds = pause_button_bounds(_index);
+    var left = bounds[0];
+    var top = bounds[1];
+    var right = bounds[2];
+    var bottom = bounds[3];
+    var exit_button = _index == 3;
+    var accent = exit_button ? make_color_rgb(214, 96, 74) : gold;
+    var slide = round(4 * _amount);
+    draw_bevel(left, top + 2, right, bottom + 2, 3, ink);
+    draw_bevel(left, top, right, bottom, 3, merge_colour(bronze, accent, _amount));
+    var fill = merge_colour(make_color_rgb(66, 46, 32),
+        exit_button ? make_color_rgb(104, 46, 36) : make_color_rgb(99, 65, 39), _amount);
+    draw_bevel(left + 2, top + 2, right - 2, bottom - 2, 2, fill);
+    draw_set_color(merge_colour(fill, parchment, 0.18));
+    draw_rectangle(left + 4, top + 2, right - 4, top + 2, false);
+    // 왼쪽 아이콘 칸
+    var box_left = left + 5;
+    var box_right = box_left + 24;
+    draw_bevel(box_left, top + 5, box_right, bottom - 5, 2, ink);
+    draw_bevel(box_left + 1, top + 6, box_right - 1, bottom - 6, 2, wood_dark);
+    draw_pause_icon(_index, (box_left + box_right) div 2, (top + bottom) div 2,
+        merge_colour(muted, accent, _amount));
+    // 글자
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_middle);
+    draw_set_color(merge_colour(parchment, cream, _amount));
+    draw_text(box_right + 9 + slide, top + 11 + panel_text_offset_y, pause_button_labels[_index]);
+    draw_set_color(merge_colour(muted, accent, _amount * 0.5));
+    draw_text(box_right + 9 + slide, top + 24 + panel_text_offset_y, pause_button_hints[_index]);
+    // 오른쪽 화살표
+    if (_amount > 0.05)
+    {
+        draw_set_alpha(_amount);
+        draw_set_color(accent);
+        var arrow_x = right - 14 + slide;
+        var mid_y = (top + bottom) div 2;
+        draw_triangle(arrow_x - 3, mid_y - 5, arrow_x - 3, mid_y + 5, arrow_x + 3, mid_y, false);
+        draw_set_alpha(1);
+    }
+};
+
+/// 일시정지 왼쪽의 "오늘의 기록" 카드.
+draw_pause_summary = function()
+{
+    var left = 24;
+    var top = 58;
+    var right = 172;
+    var bottom = 218;
+    draw_bevel(left, top + 2, right, bottom + 2, 3, ink);
+    draw_bevel(left, top, right, bottom, 3, gold_dark);
+    draw_bevel(left + 2, top + 2, right - 2, bottom - 2, 2, wood_dark);
+    var clock = game_clock_read();
+    var hour = clock.hours;
+    var phase = hour < 5 ? "밤" : (hour < 9 ? "아침" : (hour < 17 ? "낮" : (hour < 20 ? "저녁" : "밤")));
+    var cx = (left + right) div 2;
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color(muted);
+    draw_text(cx, top + 14 + panel_text_offset_y, "오늘의 기록");
+    draw_set_color(ink);
+    draw_text_transformed(cx + 2, top + 40 + panel_text_offset_y, string(clock.day) + "일차", 2, 2, 0);
+    draw_set_color(cream);
+    draw_text_transformed(cx, top + 38 + panel_text_offset_y, string(clock.day) + "일차", 2, 2, 0);
+    draw_set_color(gold_dark);
+    draw_rectangle(left + 12, top + 58, right - 12, top + 58, false);
+
+    var total_minutes = floor(play_time_ms / 60000);
+    var play_text = total_minutes >= 60
+        ? string(total_minutes div 60) + "시간 " + string(total_minutes mod 60) + "분"
+        : string(total_minutes) + "분";
+    var place = "모험 중";
+    switch (room_get_name(room))
+    {
+        case "rm_main": place = "농장"; break;
+        case "rm_survival": place = "야생"; break;
+        case "rm_restaurant": place = "식당"; break;
+        case "rm_kitchen": place = "주방"; break;
+        case "rm_market": place = "상점"; break;
+    }
+    var labels = ["시각", "골드", "장소", "플레이"];
+    var values = [phase + " " + clock.time_text, string(global.player_gold) + " G", place, play_text];
+    for (var r = 0; r < array_length(labels); r++)
+    {
+        var row_y = top + 74 + r * 21;
+        draw_set_halign(fa_left);
+        draw_set_color(muted);
+        draw_text(left + 11, row_y + panel_text_offset_y, labels[r]);
+        draw_set_halign(fa_right);
+        draw_set_color(r == 1 ? gold : parchment);
+        var value_text = values[r];
+        var value_scale = min(1, 82 / max(1, string_width(value_text)));
+        if (value_scale < 1) draw_text_transformed(right - 11, row_y + panel_text_offset_y, value_text, value_scale, 1, 0);
+        else draw_text(right - 11, row_y + panel_text_offset_y, value_text);
+    }
+};
+
+/// 설정 슬라이더 한 줄.
+draw_settings_slider = function(_index, _position, _percent)
+{
+    var row_y = slider_y[_index];
+    var active = over_slider(_index) || dragged_slider == _index;
+    var knob = round(lerp(slider_left, slider_right, _position));
+    draw_set_color(active ? cream : parchment);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_middle);
+    draw_text(40, row_y + panel_text_offset_y, slider_labels[_index]);
+    // 홈과 눈금
+    draw_bevel(slider_left - 3, row_y - 5, slider_right + 3, row_y + 5, 2, active ? gold_dark : bronze);
+    draw_bevel(slider_left - 2, row_y - 4, slider_right + 2, row_y + 4, 2, ink);
+    draw_set_color(wood_dark);
+    for (var tick = 1; tick < 4; tick++)
+    {
+        var tick_x = round(lerp(slider_left, slider_right, tick / 4));
+        draw_rectangle(tick_x, row_y - 2, tick_x, row_y + 2, false);
+    }
+    // 채워진 부분: 아래는 이끼색, 윗줄은 밝게
+    if (knob > slider_left)
+    {
+        draw_set_color(moss);
+        draw_rectangle(slider_left, row_y - 3, knob, row_y + 3, false);
+        draw_set_color(merge_colour(moss, parchment, 0.35));
+        draw_rectangle(slider_left, row_y - 3, knob, row_y - 2, false);
+    }
+    // 손잡이: 마우스를 올리거나 끌면 커지고 밝아집니다.
+    var grow = active ? 1 : 0;
+    draw_bevel(knob - 5 - grow, row_y - 8 - grow + 2, knob + 5 + grow, row_y + 8 + grow + 2, 2, ink);
+    draw_bevel(knob - 5 - grow, row_y - 8 - grow, knob + 5 + grow, row_y + 8 + grow, 2, gold);
+    draw_bevel(knob - 3, row_y - 6, knob + 3, row_y + 6, 1, active ? cream : bronze);
+    // 오른쪽 수치 배지
+    var badge_left = 356;
+    var badge_right = 398;
+    draw_bevel(badge_left, row_y - 8, badge_right, row_y + 8, 2, ink);
+    draw_bevel(badge_left + 1, row_y - 7, badge_right - 1, row_y + 7, 2, wood_dark);
+    draw_set_halign(fa_center);
+    draw_set_color(active ? cream : gold);
+    draw_text((badge_left + badge_right) div 2, row_y + panel_text_offset_y, string(_percent) + "%");
 };
 read_progress_file = function(_filename)
 {
@@ -627,3 +933,6 @@ ui_book_grid_key = "";
 ui_book_grid_time = 0;
 ui_book_last_selected = -1;
 ui_book_select_time = 0;
+ui_pause_hover = array_create(4, 0);
+pause_pointer_last_x = -1;
+pause_pointer_last_y = -1;

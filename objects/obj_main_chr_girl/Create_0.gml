@@ -1,10 +1,19 @@
 enum HeroFacing { Down, Up, Right, Left }
 
-// Animation groups are six frames each: front idle/walk, back idle/walk,
-// left idle/walk, then right idle/walk.
-walk_start_frames = [6, 18, 42, 30];
-idle_frames = [0, 12, 36, 24];
+// Each direction has 13 frames: 6 idle, 6 walk, then 1 attack pose.
+// Directions are stored front, back, left, right (indexed here by HeroFacing).
+walk_start_frames = [6, 19, 45, 32];
+idle_frames = [0, 13, 39, 26];
+attack_frames = [12, 25, 51, 38];
 walk_frame_count = 6;
+// Attack pose: shown for a moment while the hero stands still.
+attack_timer = 0;
+attack_seconds = 0.22;
+start_attack = function()
+{
+    attack_timer = attack_seconds;
+    image_index = attack_frames[facing];
+};
 // Advance the six-frame walk cycle at 10 frames per second.
 walk_frames_per_step = 10 / game_get_speed(gamespeed_fps);
 walk_phase = 0;
@@ -61,7 +70,7 @@ depth = -round(y + (sprite_get_bbox_bottom(sprite_index)
 // Keep the camera and the drawn sprite on the same subpixel position.
 follow_camera = -1;
 previous_camera_update = -1;
-if (room == rm_main && view_enabled && view_camera[0] != -1)
+if ((room == rm_main || room == rm_survival) && view_enabled && view_camera[0] != -1)
 {
     follow_camera = view_camera[0];
     previous_camera_update = camera_get_update_script(follow_camera);
@@ -74,6 +83,7 @@ if (room == rm_main && view_enabled && view_camera[0] != -1)
         camera_set_view_pos(follow_camera, camera_x, camera_y);
     });
 }
+camera_zoom_apply();
 
 inventory_initialize();
 inventory_open = false;
@@ -94,7 +104,7 @@ inventory_slot_size = 48;
 inventory_slot_step = 52;
 inventory_padding = 12;
 inventory_row_gap = 8;
-inventory_grid_top = 47;
+inventory_grid_top = inventory_padding; // 제목 줄 없이 바로 칸이 시작합니다.
 
 inventory_close = function()
 {

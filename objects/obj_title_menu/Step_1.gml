@@ -15,6 +15,15 @@ if(audio_group_is_loaded(audiogroup_music)
         audio_sound_set_track_position(bgm_voice,resume_position);
 }
 
+// New game: the loading screen is on screen, now enter the wild.
+if (wild_loading_goto > 0)
+{
+    gameplay_input_blocked = true;
+    wild_loading_goto--;
+    if (wild_loading_goto == 0) room_goto(rm_survival);
+    exit;
+}
+
 if (developer_step(id)) exit;
 if (minimap_step(id)) exit;
 
@@ -122,22 +131,32 @@ switch (menu_page)
         exit;
 
     case TitleMenuPage.Pause:
-        if (escape_pressed || (click && over_control(pause_continue_bounds)))
+        // W/S(방향키)로 고르고 Enter/Space로 결정할 수도 있습니다.
+        var pause_move = (keyboard_check_pressed(vk_down) || keyboard_check_pressed(ord("S")))
+            - (keyboard_check_pressed(vk_up) || keyboard_check_pressed(ord("W")));
+        if (pause_move != 0) pause_focus = (pause_focus + pause_move + 4) mod 4;
+        var pause_choice = -1;
+        if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space)) pause_choice = pause_focus;
+        if (click)
         {
-            menu_page = TitleMenuPage.Playing;
+            for (var b = 0; b < 4; b++)
+            {
+                if (over_control(pause_button_bounds(b))) { pause_choice = b; break; }
+            }
         }
-        else if (click && over_control(pause_controls_bounds))
+        if (escape_pressed) pause_choice = 0;
+        switch (pause_choice)
         {
-            menu_page = TitleMenuPage.Controls;
-        }
-        else if (click && over_control(pause_settings_bounds))
-        {
-            menu_page = TitleMenuPage.Settings;
-        }
-        else if (click && over_control(pause_exit_bounds))
-        {
-            menu_error = "";
-            menu_page = TitleMenuPage.ExitConfirm;
+            case 0:
+                pause_focus = 0;
+                menu_page = TitleMenuPage.Playing;
+                break;
+            case 1: menu_page = TitleMenuPage.Controls; break;
+            case 2: menu_page = TitleMenuPage.Settings; break;
+            case 3:
+                menu_error = "";
+                menu_page = TitleMenuPage.ExitConfirm;
+                break;
         }
         exit;
 
@@ -304,8 +323,12 @@ switch (menu_page)
                     play_time_ms = 0;
                     game_minutes = 6 * 60;
                     inventory_reset();
+                    // A new game starts in the wild with an empty bag (no farm starter tools).
+                    global.inventory_slots = array_create(array_length(global.inventory_slots), undefined);
+                    wild_world_reset();
                     global.windmill_return = undefined;
-                    room_goto(rm_main);
+                    // Show the loading screen for a frame first; loading the big wild room takes a moment.
+                    wild_loading_goto = 2;
                     break;
                 case TitleMenuButton.Load:
                     refresh_load_entries();
@@ -341,6 +364,16 @@ if (click)
         }
     }
 
+    if (over_control(daylight_on_bounds) || over_control(daylight_off_bounds))
+    {
+        var daylight = over_control(daylight_on_bounds);
+        if (global.ui_daylight_enabled != daylight)
+        {
+            global.ui_daylight_enabled = daylight;
+            save_settings();
+        }
+    }
+
     if (over_control(windowed_bounds) || over_control(fullscreen_bounds))
     {
         var fullscreen = over_control(fullscreen_bounds);
@@ -368,7 +401,7 @@ if (dragged_slider != -1)
             if (volumes[dragged_slider] != gain)
             {
                 volumes[dragged_slider] = gain;
-                audio_group_set_gain(volume_groups[dragged_slider], gain, 0);
+                audio_group_set_gain(volume_groups[dragged_slider], gain * volume_output_scale, 0);
             }
         }
     }

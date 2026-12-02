@@ -8,6 +8,13 @@ function minimap_initialize(){
   // Dominant terrain coverage of each tile in spr_tiles; transparent pixels do not vote.
   materials:[-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,-1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,-1,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,-1,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,-1,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5]};
 }
+// The wild has no map until its loading screen is done.
+function minimap_room_supported(){return room==rm_main||(room==rm_survival&&!wild_world_loading());}
+// The survival room colours each tile from its own map data and hides unexplored cells.
+function minimap_cell_colour(_map,_col,_row){
+ if(room==rm_survival)return wild_minimap_colour(_col,_row);
+ return minimap_tile_colour(tilemap_get(_map,_col,_row));
+}
 function minimap_invalidate(){minimap_initialize();global.minimap.rebuild=true;}
 function minimap_tile_changed(_map,_col,_row){
  if(!variable_global_exists("minimap"))return;var m=global.minimap;
@@ -36,18 +43,20 @@ function minimap_update(_map){
  if(m.rebuild){
   draw_clear_alpha(m.blank,1);
   for(var row=0;row<mh;row++)for(var col=0;col<mw;col++){
-   draw_set_color(minimap_tile_colour(tilemap_get(_map,col,row)));draw_point(col+0.5,row+0.5);m.pixels_updated++;
+   draw_set_color(minimap_cell_colour(_map,col,row));draw_point(col+0.5,row+0.5);m.pixels_updated++;
   }
   m.marked=array_create(mw*mh,false);m.rebuild=false;
  }else{
   for(var i=0;i<array_length(m.pending);i++){
    var cell=m.pending[i];var col=cell mod mw;var row=cell div mw;
-   draw_set_color(minimap_tile_colour(tilemap_get(_map,col,row)));draw_point(col+0.5,row+0.5);m.marked[cell]=false;m.pixels_updated++;
+   draw_set_color(minimap_cell_colour(_map,col,row));draw_point(col+0.5,row+0.5);m.marked[cell]=false;m.pixels_updated++;
   }
  }
  m.pending=[];surface_reset_target();gpu_set_scissor(scissor);draw_set_color(colour);draw_set_alpha(alpha);return true;
 }
 function minimap_layout(){
+ // 농장과 야생 모두 나무 틀 지도(scr_wild_minimap)를 씁니다.
+ if(room==rm_survival||room==rm_main)return wild_map_layout();
  var m=global.minimap;var scale=min(display_get_gui_width()/960,display_get_gui_height()/540);
  var size=64*max(1,floor(2*scale));var dot=size/64;
  var left=round(20*scale);var top=round(20*scale);
@@ -60,15 +69,18 @@ function minimap_layout(){
  return {left:left,top:top,size:size,dot:dot,scale:scale,radius:size/2,cx:left+size/2,cy:top+size/2};
 }
 function minimap_pointer(){return {x:device_mouse_x_to_gui(0),y:device_mouse_y_to_gui(0)};}
-function minimap_inside(_point,_view){return point_distance(_point.x,_point.y,_view.cx,_view.cy)<=_view.radius;}
+function minimap_inside(_point,_view){
+ if(variable_struct_exists(_view,"rect"))return point_in_rectangle(_point.x,_point.y,_view.left,_view.top,_view.left+_view.w,_view.top+_view.h);
+ return point_distance(_point.x,_point.y,_view.cx,_view.cy)<=_view.radius;}
 function minimap_step(_controller){
  minimap_initialize();var m=global.minimap;
- if(room!=rm_main||global.developer.open||_controller.item_book_open||_controller.menu_page!=TitleMenuPage.Playing){m.expanded=false;m.dragging=false;return false;}
+ if(!minimap_room_supported()||global.developer.open||_controller.item_book_open||_controller.menu_page!=TitleMenuPage.Playing){m.expanded=false;m.dragging=false;return false;}
  if(keyboard_check_pressed(ord("M"))){
   m.expanded=!m.expanded;m.dragging=false;
   if(m.expanded){
    m.zoom=0;var hero=instance_find(obj_main_chr_girl,0);
    m.centre_col=tilemap_get_width(hero.terrain_tilemap)/2;m.centre_row=tilemap_get_height(hero.terrain_tilemap)/2;
+   if(room==rm_survival){var open_cell=wild_map_hero_cell(hero);m.centre_col=open_cell.col;m.centre_row=open_cell.row;}
   }
   _controller.gameplay_input_blocked=true;return true;
  }
@@ -120,6 +132,7 @@ function minimap_landmarks(){
   var building=instance_find(obj_restaurant,i);var door=building.restaurant_point(53,203);
   array_push(result,{col:(door.x-tilemap_get_x(map))/tw,row:(door.y-tilemap_get_y(map))/th,kind:"restaurant",name:"식당",colour:make_color_rgb(224,105,78)});
  }
+ if(room==rm_survival){var wild_marks=wild_minimap_landmarks(map);for(var i=0;i<array_length(wild_marks);i++)array_push(result,wild_marks[i]);}
  return result;
 }
 // Only visible markers can be hovered; choose the nearest if their hit boxes overlap.
@@ -196,15 +209,19 @@ function minimap_present(_view){
  }
 }
 function minimap_draw(_controller){
- minimap_initialize();if(room!=rm_main)return;
- var hero=instance_find(obj_main_chr_girl,0);if(hero==noone||!minimap_update(hero.terrain_tilemap))return;
+ minimap_initialize();if(!minimap_room_supported())return;
+ var hero=instance_find(obj_main_chr_girl,0);if(hero==noone)return;
+ wild_minimap_reveal(hero);if(!minimap_update(hero.terrain_tilemap))return;
  var old_colour=draw_get_color();var old_alpha=draw_get_alpha();var old_font=draw_get_font();var old_h=draw_get_halign();var old_v=draw_get_valign();var old_filter=gpu_get_texfilter();var old_shader=shader_current();
- shader_reset();var view=minimap_layout();
+ shader_reset();
+ // The survival room has its own framed map UI (scr_wild_minimap).
+ if(room==rm_survival||room==rm_main)wild_map_draw(_controller,hero);
+ else{var view=minimap_layout();
  if(minimap_render_view(_controller,hero,view)){
   if(global.minimap.expanded){draw_set_color(c_black);draw_set_alpha(0.7);draw_rectangle(0,0,display_get_gui_width(),display_get_gui_height(),false);}
   draw_set_color(c_white);draw_set_alpha(1);gpu_set_texfilter(false);minimap_present(view);
   minimap_draw_tooltip(_controller,view);
- }
+ }}
  if(old_shader==-1)shader_reset();else shader_set(old_shader);
  draw_set_color(old_colour);draw_set_alpha(old_alpha);draw_set_font(old_font);draw_set_halign(old_h);draw_set_valign(old_v);gpu_set_texfilter(old_filter);
 }

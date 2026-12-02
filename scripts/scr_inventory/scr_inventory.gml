@@ -87,6 +87,7 @@ function inventory_initialize()
         cooking_register_items();
     }
     if (!variable_struct_exists(global.inventory_definitions, "crop_HeartBeet_normal")) farming_register_items();
+    if (!variable_struct_exists(global.inventory_definitions, "obj_ShadowBerry")) wild_register_items();
     if (!variable_global_exists("inventory_objects_bound"))
     {
         inventory_bind_objects();
@@ -95,7 +96,8 @@ function inventory_initialize()
     if (!variable_global_exists("inventory_slots"))
     {
         global.inventory_slots = array_create(18, undefined);
-        inventory_grant_starter_tools();
+        // Starting straight in the wild gives an empty bag; the farm tools belong to the farm.
+        if (room != rm_survival) inventory_grant_starter_tools();
     }
     if (!variable_global_exists("player_gold")) global.player_gold = 10000;
 }
@@ -190,6 +192,7 @@ function inventory_hovered_item_data(_hero)
             if (is_undefined(item)) return undefined;
             return {
                 item: item,
+                slot: slot,
                 bounds: [screen_left, screen_top, screen_right, screen_bottom],
                 scale: layout.scale,
                 font: _hero.inventory_font,
@@ -198,6 +201,25 @@ function inventory_hovered_item_data(_hero)
         }
     }
     return undefined;
+}
+
+/// 아이템 종류를 한글로 (툴팁의 작은 분류 표시용).
+function inventory_kind_label(_item)
+{
+    var kind = variable_struct_exists(_item, "kind") ? _item.kind : "";
+    switch (kind)
+    {
+        case "seed": return "씨앗";
+        case "tool": return "도구";
+        case "crop": return "작물";
+        case "fish": return "물고기";
+        case "food": return "요리";
+        case "prepared": return "손질한 재료";
+        case "bag": return "가방 확장";
+        case "structure": return "설치물";
+    }
+    if (variable_struct_exists(_item, "material") && _item.material) return "재료";
+    return "아이템";
 }
 
 function inventory_draw_hover_tooltip(_data)
@@ -222,51 +244,123 @@ function inventory_draw_hover_tooltip(_data)
     var old_halign = draw_get_halign();
     var old_valign = draw_get_valign();
     draw_set_font(_data.font);
-    var text_width = string_width(item.name);
+
+    // 모든 크기는 원본 픽셀 단위로 잡고 마지막에 scale을 곱합니다.
+    var ink = make_color_rgb(20, 15, 12);
+    var gold_dark = make_color_rgb(132, 93, 47);
+    var line_h = 16;
+    var icon_box = 26;
+    var kind_text = inventory_kind_label(item);
+    var head_w = icon_box + 8 + max(string_width(item.name), string_width(kind_text));
+    var effect_lines = [];
     for (var i = 0; i < effect_count; i++)
     {
         var level = i < array_length(levels) && is_numeric(levels[i]) ? levels[i] : 1;
-        var line = codex_effect_name(effects[i]) + ": Lv." + string(level);
-        text_width = max(text_width, string_width(line));
+        array_push(effect_lines, codex_effect_name(effects[i]) + "  Lv." + string(level));
     }
-    var tip_width = min(display_get_gui_width() - 8, max(112, text_width + 16) * scale);
-    var tip_height = effect_count > 0
-        ? (44 + (effect_count - 1) * 18) * scale
-        : (12 + (effect_count + 1) * 15) * scale;
+    var extra_line = "";
+    var slot = variable_struct_exists(_data, "slot") ? _data.slot : undefined;
+    if (is_struct(slot) && item.kind == "tool" && variable_struct_exists(item, "tool_kind") && item.tool_kind == "can")
+        extra_line = "물 " + string(inventory_water_amount(slot)) + " / " + string(inventory_water_capacity(slot));
+    else if (is_struct(slot) && variable_struct_exists(slot, "quantity") && slot.quantity > 1)
+        extra_line = "보유 " + string(slot.quantity) + "개";
+    // The tooltip shows name, kind, effects and counts only; long descriptions stay in the item book.
+    var description = "";
+
+    var body_w = head_w;
+    for (var i = 0; i < array_length(effect_lines); i++) body_w = max(body_w, string_width(effect_lines[i]) + 12);
+    if (extra_line != "") body_w = max(body_w, string_width(extra_line));
+    var wrap_w = clamp(body_w, 140, 190);
+    if (description != "") body_w = max(body_w, min(string_width(description), wrap_w));
+    body_w = clamp(body_w, 112, 200);
+    var desc_h = description != "" ? string_height_ext(description, line_h, body_w) : 0;
+    var pad = 9;
+    var src_w = body_w + pad * 2;
+    var src_h = pad + icon_box + 6;
+    var has_body = description != "" || array_length(effect_lines) > 0 || extra_line != "";
+    if (has_body) src_h += 6;
+    if (description != "") src_h += desc_h + 4;
+    src_h += array_length(effect_lines) * line_h;
+    if (extra_line != "") src_h += line_h;
+    src_h += pad - 4;
+
+    var tip_width = min(display_get_gui_width() - 8, src_w * scale);
+    var tip_height = src_h * scale;
     var tip_x = bounds[2] + 8 * scale;
     if (tip_x + tip_width > display_get_gui_width() - 4)
         tip_x = bounds[0] - tip_width - 8 * scale;
     tip_x = clamp(tip_x, 4, display_get_gui_width() - tip_width - 4);
     var tip_y = (bounds[1] + bounds[3] - tip_height) * 0.5;
     tip_y = clamp(tip_y, 4, display_get_gui_height() - tip_height - 4);
+    tip_x = round(tip_x);
+    tip_y = round(tip_y);
+    var px = function(_value, _scale) { return round(_value * _scale); };
 
+    // 그림자, 진한 테두리, 나무판, 금테 (야생 지도 틀과 같은 색)
+    draw_set_alpha(0.45);
+    draw_set_color(c_black);
+    draw_rectangle(tip_x + 3 * scale, tip_y + 3 * scale, tip_x + tip_width + 3 * scale, tip_y + tip_height + 3 * scale, false);
     draw_set_alpha(1);
-    draw_set_color(palette.gold);
+    draw_set_color(ink);
     draw_rectangle(tip_x, tip_y, tip_x + tip_width, tip_y + tip_height, false);
-    draw_set_color(palette.shadow);
-    draw_rectangle(tip_x + scale, tip_y + scale,
-        tip_x + tip_width - scale, tip_y + tip_height - scale, false);
-    draw_set_color(palette.selected_well);
+    draw_set_color(palette.wood);
+    draw_rectangle(tip_x + scale, tip_y + scale, tip_x + tip_width - scale, tip_y + tip_height - scale, false);
+    draw_set_color(palette.gold);
     draw_rectangle(tip_x + 3 * scale, tip_y + 3 * scale,
-        tip_x + tip_width - 3 * scale, tip_y + tip_height - 3 * scale, false);
-    draw_set_color(palette.parchment);
+        tip_x + tip_width - 3 * scale, tip_y + tip_height - 3 * scale, true);
+
+    // 아이콘 칸
+    var icon_left = tip_x + px(pad, scale);
+    var icon_top = tip_y + px(pad, scale);
+    var icon_size = px(icon_box, scale);
+    draw_set_color(ink);
+    draw_rectangle(icon_left, icon_top, icon_left + icon_size, icon_top + icon_size, false);
+    draw_set_color(palette.well);
+    draw_rectangle(icon_left + scale, icon_top + scale, icon_left + icon_size - scale, icon_top + icon_size - scale, false);
+    ui_draw_item_icon(item, icon_left + icon_size * 0.5, icon_top + icon_size * 0.5, icon_size - 4 * scale, 1);
+
+    // 이름과 분류
+    var text_left = icon_left + icon_size + px(8, scale);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-    ui_draw_text_smooth(tip_x + 8 * scale, tip_y + 6 * scale,
-        item.name, scale, scale, 0);
-    if (effect_count > 0)
+    draw_set_color(ink);
+    ui_draw_text_smooth(text_left + scale, icon_top + scale, item.name, scale, scale, 0);
+    draw_set_color(palette.parchment);
+    ui_draw_text_smooth(text_left, icon_top, item.name, scale, scale, 0);
+    draw_set_color(palette.gold);
+    ui_draw_text_smooth(text_left, icon_top + px(14, scale), kind_text, scale, scale, 0);
+
+    var cursor_y = icon_top + icon_size + px(6, scale);
+    if (has_body)
+    {
+        draw_set_color(gold_dark);
+        draw_rectangle(icon_left, cursor_y, tip_x + tip_width - px(pad, scale), cursor_y + max(1, floor(scale)) - 1, false);
+        cursor_y += px(6, scale);
+    }
+    if (description != "")
     {
         draw_set_color(palette.muted);
-        draw_line(tip_x + 8 * scale, tip_y + 23 * scale,
-            tip_x + tip_width - 8 * scale, tip_y + 23 * scale);
-        draw_set_color(palette.parchment);
+        var desc_smooth = ui_smooth_begin(scale);
+        draw_text_ext_transformed(icon_left, cursor_y, description, line_h, body_w, scale, scale, 0);
+        ui_smooth_end(desc_smooth);
+        cursor_y += px(desc_h + 4, scale);
     }
-    for (var i = 0; i < effect_count; i++)
+    for (var i = 0; i < array_length(effect_lines); i++)
     {
-        var level = i < array_length(levels) && is_numeric(levels[i]) ? levels[i] : 1;
-        var line = codex_effect_name(effects[i]) + ": Lv." + string(level);
-        ui_draw_text_smooth(tip_x + 8 * scale, tip_y + (26 + i * 18) * scale,
-            line, scale, scale, 0);
+        // 효과 앞에 작은 금색 마름모를 찍습니다.
+        var mark_x = icon_left + px(3, scale);
+        var mark_y = cursor_y + px(7, scale);
+        draw_set_color(palette.gold);
+        draw_rectangle(mark_x - scale, mark_y - scale, mark_x + scale, mark_y + scale, false);
+        draw_set_color(palette.parchment);
+        ui_draw_text_smooth(icon_left + px(12, scale), cursor_y, effect_lines[i], scale, scale, 0);
+        cursor_y += px(line_h, scale);
+    }
+    if (extra_line != "")
+    {
+        draw_set_color(make_color_rgb(120, 190, 235));
+        if (item.kind != "tool") draw_set_color(palette.muted);
+        ui_draw_text_smooth(icon_left, cursor_y, extra_line, scale, scale, 0);
     }
     draw_set_color(old_colour);
     draw_set_alpha(old_alpha);
@@ -308,7 +402,7 @@ function inventory_bind_objects()
     {
         var item = global.inventory_definitions[$ keys[i]];
         item.object_id = inventory_object_for_item(item.id);
-        item.sprite = noone;
+        item.sprite = variable_struct_exists(item, "fixed_sprite") ? item.fixed_sprite : noone;
         if (object_exists(item.object_id))
         {
             var object_sprite = object_get_sprite(item.object_id);
@@ -572,7 +666,7 @@ function inventory_copy_stack(_slot,_quantity)
 }
 function inventory_drop_held(_player,_quantity=undefined)
 {
-    if(room!=rm_main||!_player.inventory_open||!is_struct(_player.inventory_held_stack))return false;
+    if((room!=rm_main&&room!=rm_survival)||!_player.inventory_open||!is_struct(_player.inventory_held_stack))return false;
     if(instance_exists(obj_title_menu)&&obj_title_menu.gameplay_input_blocked)return false;
     // Undo only uncommitted distribution previews before transferring the held stack.
     if(_player.inventory_drag_mode=="left"&&is_struct(_player.inventory_drag_baseline))inventory_drag_restore_preview(_player);
@@ -583,13 +677,16 @@ function inventory_drop_held(_player,_quantity=undefined)
     var map=_player.terrain_tilemap;
     if(terrain_water_rectangle(map,landing_x-2,landing_y-2,landing_x+2,landing_y+2)
         ||collision_rectangle(landing_x-2,landing_y-2,landing_x+2,landing_y+2,obj_windmill,false,true)!=noone
-        ||cooking_building_blocks(landing_x-2,landing_y-2,landing_x+2,landing_y+2)){
+        ||cooking_building_blocks(landing_x-2,landing_y-2,landing_x+2,landing_y+2)
+        ||wild_resource_blocks(landing_x-2,landing_y-2,landing_x+2,landing_y+2)){
         landing_x=feet.x;landing_y=feet.y;
     }
     var discard_quantity=is_undefined(_quantity)?held.quantity:clamp(floor(_quantity),1,held.quantity);
     if(!item_drop_create(held.id,discard_quantity,landing_x,landing_y,room_get_name(room),held))return false;
     var drop=global.item_drops[array_length(global.item_drops)-1];
     drop.start_x=feet.x;drop.start_y=feet.y-6;drop.x=drop.start_x;drop.y=drop.start_y;
+    // Only stacks the player throws away must leave the pickup circle before they can return.
+    drop.armed=false;
     held.quantity-=discard_quantity;
     if(held.quantity<=0){_player.inventory_held_stack=undefined;_player.inventory_held_source=-1;}
     _player.inventory_drag_mode="";_player.inventory_drag_slots=[];_player.inventory_drag_baseline=undefined;_player.inventory_drag_snapshots=[];

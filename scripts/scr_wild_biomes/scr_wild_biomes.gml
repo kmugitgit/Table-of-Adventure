@@ -1,0 +1,123 @@
+/// Wild biome data for rm_survival.
+/// To add a biome, add one wild_biome_define({...}) call in wild_biomes_initialize()
+/// with ring 1 (inner ring) or ring 2 (outer ring) and its own prepare/paint functions.
+/// The generator in scr_wild_world places it on a random wedge of that ring by itself.
+
+// Terrain families of ts_all (see terrain_family in scr_terrain).
+#macro WILD_GRASS 0
+#macro WILD_DIRT 1
+#macro WILD_WATER 3
+
+function wild_biomes_initialize()
+{
+    if (variable_global_exists("wild_biomes")) return;
+    global.wild_biomes = [];
+
+    // Fills ring wedges that no biome claims yet, and the world edge. Water blocks the hero,
+    // so the start forest is an island until the next biomes are registered.
+    wild_biome_define({
+        id: "uncharted",
+        name: "미개척 지역",
+        ring: -1,
+        weight: 1,
+        minimap_colour: make_color_rgb(46, 92, 140),
+        prepare: function(_world) { return {}; },
+        paint: function(_world, _data, _col, _row, _dist, _edge) { return WILD_WATER; },
+        spawns: [],
+        boss: undefined
+    });
+
+    // Ring 0 holds exactly one biome: the start area at the map centre.
+    wild_biome_define({
+        id: "start_forest",
+        name: "시작의 숲",
+        ring: 0,
+        weight: 1,
+        minimap_colour: make_color_rgb(92, 150, 72),
+        prepare: wild_prepare_start_forest,
+        paint: wild_paint_start_forest,
+        // Harvestables placed by wild_world_spawn_resources (scr_wild_resources).
+        // density: chance per tile, cluster: thicker groves where noise is high,
+        // gap: free tiles kept around each one, min_dist: tiles kept clear around the camp.
+        spawns: [
+            { kind: "stone", density: 0.010, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9 },
+            { kind: "tree", density: 0.085, cluster: true, on: [WILD_GRASS], gap: 1, min_dist: 9,
+              // Of the tree spots: 5% become apple trees and 10% berry bushes.
+              variants: [{ kind: "apple_tree", chance: 0.05 }, { kind: "berry_bush", chance: 0.10 }] }
+        ],
+        boss: undefined
+    });
+
+    // Next biomes go here, for example:
+    // wild_biome_define({ id: "ember_canyon", name: "잿불 협곡", ring: 1, weight: 1, ... });
+}
+
+function wild_biome_define(_biome)
+{
+    _biome.index = array_length(global.wild_biomes);
+    array_push(global.wild_biomes, _biome);
+    return _biome;
+}
+
+function wild_biome_find(_id)
+{
+    wild_biomes_initialize();
+    for (var i = 0; i < array_length(global.wild_biomes); i++)
+        if (global.wild_biomes[i].id == _id) return global.wild_biomes[i];
+    return undefined;
+}
+
+function wild_biomes_in_ring(_ring)
+{
+    wild_biomes_initialize();
+    var result = [];
+    for (var i = 0; i < array_length(global.wild_biomes); i++)
+        if (global.wild_biomes[i].ring == _ring) array_push(result, global.wild_biomes[i]);
+    return result;
+}
+
+// ---- 시작의 숲 -------------------------------------------------------------
+
+function wild_prepare_start_forest(_world)
+{
+    var data = {
+        camp_radius: 3.2,      // dirt camp square where the hero starts
+        clearing_radius: 7,    // open grass around the camp, kept free of ponds
+        shore_width: 5,        // grass band inside the forest border, kept free of ponds
+        ponds: wild_noise_create(_world, 13, 101),
+        pond_detail: wild_noise_create(_world, 5, 102),
+        dirt: wild_noise_create(_world, 7, 103),
+        trail_angles: [],
+        trail_phases: []
+    };
+    // Three winding dirt trails lead from the camp towards the outer rings.
+    random_set_seed(_world.seed + 104);
+    var start_angle = random(360);
+    for (var i = 0; i < 3; i++)
+    {
+        array_push(data.trail_angles, start_angle + i * 120 + random_range(-25, 25));
+        array_push(data.trail_phases, random(2 * pi));
+    }
+    return data;
+}
+
+function wild_paint_start_forest(_world, _data, _col, _row, _dist, _edge)
+{
+    if (_dist < _data.camp_radius) return WILD_DIRT;
+    if (_dist < _data.clearing_radius) return WILD_GRASS;
+
+    var angle = point_direction(_world.center_col, _world.center_row, _col + 0.5, _row + 0.5);
+    for (var i = 0; i < array_length(_data.trail_angles); i++)
+    {
+        var trail = _data.trail_angles[i] + sin(_dist * 0.09 + _data.trail_phases[i]) * 14;
+        var arc = abs(angle_difference(angle, trail)) * pi / 180 * _dist;
+        if (arc < 1.1) return WILD_DIRT;
+    }
+
+    var pond = wild_noise_sample(_data.ponds, _col, _row) * 0.8
+        + wild_noise_sample(_data.pond_detail, _col, _row) * 0.2;
+    // Ponds stay away from the camp and from the ring border, so they never join the outside water.
+    if (_dist > _data.clearing_radius + 4 && _edge > _data.shore_width && pond > 0.72) return WILD_WATER;
+    if (wild_noise_sample(_data.dirt, _col, _row) > 0.74) return WILD_DIRT;
+    return WILD_GRASS;
+}

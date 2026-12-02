@@ -198,7 +198,7 @@ function scr_item_book_catalog()
     return [seeds, tools];
 }
 
-function codex_draw_item(_item, _bounds, _found, _fit_slot = false, _pixel_snap = true)
+function codex_draw_item(_item, _bounds, _found, _fit_slot = false, _pixel_snap = true, _alpha = 1)
 {
     var item_sprite = _item.sprite;
     var centre_x = (_bounds[0] + _bounds[2]) * 0.5;
@@ -226,7 +226,7 @@ function codex_draw_item(_item, _bounds, _found, _fit_slot = false, _pixel_snap 
             sprite_frame = codex_was_high_quality(_item.id) ? 1 : 0;
         sprite_frame = clamp(sprite_frame, 0, sprite_get_number(item_sprite) - 1);
         draw_sprite_stretched_ext(item_sprite, sprite_frame, round(centre_x - icon_width * 0.5),
-            round(centre_y - icon_height * 0.5), icon_width, icon_height, _item.colour, 1);
+            round(centre_y - icon_height * 0.5), icon_width, icon_height, _item.colour, _alpha);
         if (previous_shader == -1) shader_reset();
         else shader_set(previous_shader);
     }

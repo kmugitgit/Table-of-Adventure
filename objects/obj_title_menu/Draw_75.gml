@@ -1,3 +1,14 @@
+// New game: cover the title with the loading screen until the wild room takes over.
+if (wild_loading_goto > 0) { wild_loading_draw(0, 1); exit; }
+// While the wild map builds, show its progress here (this menu is always drawn) and hide the HUD.
+if (room == rm_survival && wild_world_loading())
+{
+    var wild_progress = 0;
+    with (obj_wild_controller) if (!is_undefined(wild_job)) wild_progress = wild_job.progress;
+    wild_loading_draw(wild_progress, 1);
+    exit;
+}
+
 // 메뉴 페이지가 바뀌면 패널 등장 애니메이션을 다시 시작합니다.
 if (menu_page != ui_panel_last_page)
 {
@@ -30,7 +41,11 @@ if (room != rm_market && item_book_open)
     exit;
 }
 ui_book_anim = 0;
-if (menu_page == TitleMenuPage.Playing) controls_draw(id);
+if (menu_page == TitleMenuPage.Playing)
+{
+    controls_draw(id);
+    controls_draw_shortcuts(id);
+}
 if (menu_page == TitleMenuPage.Title || menu_page == TitleMenuPage.Playing) exit;
 
 var previous_filter = gpu_get_texfilter();
@@ -50,21 +65,8 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
     draw_set_font(panel_font);
     draw_set_valign(fa_middle);
 
-    draw_bevel(0, 5, 423, 259, 12, shadow);
-    draw_bevel(0, 0, 423, 254, 12, bronze);
-    draw_bevel(3, 3, 420, 249, 10, gold);
-    draw_bevel(5, 5, 418, 247, 8, shadow);
-    draw_bevel(9, 9, 414, 243, 6, wood);
-    draw_bevel(11, 11, 412, 46, 5, make_color_rgb(74, 48, 32));
-
-    // Small leaf-green inlays echo the title buttons.
-    draw_set_color(moss);
-    draw_rectangle(23, 26, 27, 30, false);
-    draw_rectangle(28, 23, 32, 27, false);
-    draw_rectangle(396, 26, 400, 30, false);
-    draw_rectangle(391, 23, 395, 27, false);
-    draw_set_color(parchment);
-    draw_set_halign(fa_center);
+    // 야생 지도와 같은 나무 틀 + 이중 금테 + 모서리 징, 제목은 빨간 리본에 올립니다.
+    draw_panel_frame();
     var heading;
     switch (menu_page)
     {
@@ -77,8 +79,8 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
         case TitleMenuPage.DeleteSave: heading = "저장 삭제"; break;
         default: heading = "불러오기"; break;
     }
-    ui_draw_text_smooth(212, 32, heading,
-        2, 2, 0);
+    draw_panel_ribbon(212, 26, heading);
+    draw_set_valign(fa_middle);
 
     if (menu_page == TitleMenuPage.Codex)
     {
@@ -153,9 +155,10 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
     }
     else if (menu_page == TitleMenuPage.Settings)
     {
+        draw_section_title(28, 57, "소리", 398);
+        draw_section_title(28, 120, "화면", 398);
         for (var i = 0; i < array_length(slider_y); i++)
         {
-            var row_y = slider_y[i];
             var position;
             var percent;
             if (i == SettingsSlider.InterfaceSize)
@@ -168,38 +171,26 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
                 position = volumes[i];
                 percent = round(position * 100);
             }
-            var knob = round(lerp(slider_left, slider_right, position));
-
-            draw_set_color(parchment);
-            draw_set_halign(fa_left);
-            draw_text(31, row_y + panel_text_offset_y, slider_labels[i]);
-            draw_set_halign(fa_right);
-            draw_text(397, row_y + panel_text_offset_y, string(percent) + "%");
-            draw_bevel(slider_left - 3, row_y - 5, slider_right + 3, row_y + 5, 2, bronze);
-            draw_bevel(slider_left - 2, row_y - 4, slider_right + 2, row_y + 4, 2, shadow);
-            draw_set_color(moss);
-            draw_rectangle(slider_left, row_y - 3, knob, row_y + 3, false);
-            draw_bevel(knob - 5, row_y - 8, knob + 5, row_y + 8, 2, gold);
-            draw_bevel(knob - 3, row_y - 6, knob + 3, row_y + 6, 1,
-                over_slider(i) || dragged_slider == i ? parchment : bronze);
+            draw_settings_slider(i, position, percent);
         }
 
         draw_set_color(parchment);
         draw_set_halign(fa_left);
-        draw_text(31, 143 + panel_text_offset_y, "화면 모드");
+        draw_set_valign(fa_middle);
+        draw_text(40, 164 + panel_text_offset_y, "화면 모드");
+        draw_text(40, 192 + panel_text_offset_y, "시간대 연출");
 
         var fullscreen = window_get_fullscreen();
         draw_control(windowed_bounds, "창 모드", !fullscreen);
         draw_control(fullscreen_bounds, "전체 화면", fullscreen);
-
-        draw_set_color(bronze);
-        draw_line(31, 206, 392, 206);
+        draw_control(daylight_on_bounds, "켜기", global.ui_daylight_enabled);
+        draw_control(daylight_off_bounds, "끄기", !global.ui_daylight_enabled);
     }
     else if (menu_page == TitleMenuPage.Controls)
     {
         draw_control(controls_reset_bounds, "안내 다시 보기", false);
-        var keys = ["WASD / 방향키", "F", "왼쪽 클릭", "1~9 / 휠", "Tab", "Shift + 휠", "R / M", "요리"];
-        var actions = ["이동", "문 앞에서 들어가기", "선택한 도구 사용 · 씨앗 심기", "퀵슬롯 선택", "가방 열기 / 닫기", "선택한 농기구의 작업 범위 조절", "도감 / 지도 열기", "재료를 작업대나 조리기구로 드래그"];
+        var keys = ["WASD / 방향키", "F", "왼 / 오른 클릭", "1~9 / 휠", "Tab", "Shift + 휠", "R / M", "요리"];
+        var actions = ["이동", "문 앞에서 들어가기", "공격 / 농사 (갈기·물·심기·수확)", "퀵슬롯 선택", "가방 열기 / 닫기", "선택한 농기구의 작업 범위 조절", "도감 / 지도 열기", "재료를 작업대나 조리기구로 드래그"];
         draw_set_halign(fa_left);
         for (var row = 0; row < array_length(keys); row++)
         {
@@ -214,10 +205,28 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
     }
     else if (menu_page == TitleMenuPage.Pause)
     {
-        draw_control(pause_continue_bounds, "계속하기", false);
-        draw_control(pause_controls_bounds, "모험가 수첩", false);
-        draw_control(pause_settings_bounds, "설정", false);
-        draw_control(pause_exit_bounds, "나가기", false);
+        draw_pause_summary();
+        // 마우스가 움직였을 때만 마우스 위치로 선택을 옮겨, 키보드 선택을 덮어쓰지 않습니다.
+        var pointer_x = device_mouse_x_to_gui(0);
+        var pointer_y = device_mouse_y_to_gui(0);
+        if (pointer_x != pause_pointer_last_x || pointer_y != pause_pointer_last_y)
+        {
+            pause_pointer_last_x = pointer_x;
+            pause_pointer_last_y = pointer_y;
+            for (var b = 0; b < 4; b++)
+            {
+                if (over_control(pause_button_bounds(b))) pause_focus = b;
+            }
+        }
+        for (var b = 0; b < 4; b++)
+        {
+            ui_pause_hover[b] = ui_approach(ui_pause_hover[b], pause_focus == b ? 1 : 0, 16);
+            draw_pause_button(b, ui_pause_hover[b]);
+        }
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        draw_set_color(muted);
+        draw_text(212, 233 + panel_text_offset_y, "ESC 계속하기 · W/S 선택 · Enter 결정");
     }
     else if (menu_page == TitleMenuPage.ExitConfirm)
     {
