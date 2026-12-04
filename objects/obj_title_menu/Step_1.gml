@@ -167,6 +167,16 @@ switch (menu_page)
         }
         else if (click && over_control(exit_save_bounds))
         {
+            // A continued game goes straight back into its own save file.
+            if (current_save_name != "")
+            {
+                var own_files = named_save_files(save_name_key(current_save_name));
+                if (write_progress(current_save_name, own_files, latest_progress(own_files, 2)))
+                    return_to_title();
+                else
+                    menu_error = "저장하지 못했습니다. 다시 시도해 주세요.";
+                exit;
+            }
             save_name = "";
             overwrite_name = "";
             menu_error = "";
@@ -289,8 +299,14 @@ switch (menu_page)
                 if (over_control(load_row_bounds(i)))
                 {
                     pending_load = load_entries[index].data;
+                    // Legacy saves have no name: they ask for one the first time they are saved.
+                    current_save_name = pending_load.version == 2 ? pending_load.name : "";
+                    // Before entering the room: rm_survival builds its map from this seed at once.
+                    wild_world_restore(variable_struct_get(pending_load, "wild"));
                     terrain_restore_changes(variable_struct_get(pending_load, "terrain_changes"));
                     global.planted_crops = [];
+                    // 설치된 건축 구역: 방에 들어가면 주인공 Create에서 다시 만듭니다.
+                    building_restore(variable_struct_get(pending_load, "build_areas"));
                     room_goto(asset_get_index(pending_load.room_name));
                     break;
                 }
@@ -320,11 +336,16 @@ switch (menu_page)
             switch (hovered_button)
             {
                 case TitleMenuButton.New:
+                    current_save_name = "";
                     play_time_ms = 0;
                     game_minutes = 6 * 60;
+                    player_stats_reset();
                     inventory_reset();
                     // A new game starts in the wild with an empty bag (no farm starter tools).
                     global.inventory_slots = array_create(array_length(global.inventory_slots), undefined);
+                    // 새 게임 지급품: 식당 설계도 1장 (scr_building).
+                    building_reset();
+                    building_grant_starter_blueprints();
                     wild_world_reset();
                     global.windmill_return = undefined;
                     // Show the loading screen for a frame first; loading the big wild room takes a moment.
@@ -374,6 +395,16 @@ if (click)
         }
     }
 
+    if (over_control(facing_mouse_bounds) || over_control(facing_move_bounds))
+    {
+        var face_move = over_control(facing_move_bounds);
+        if (global.face_move_direction != face_move)
+        {
+            global.face_move_direction = face_move;
+            save_settings();
+        }
+    }
+
     if (over_control(windowed_bounds) || over_control(fullscreen_bounds))
     {
         var fullscreen = over_control(fullscreen_bounds);
@@ -401,7 +432,7 @@ if (dragged_slider != -1)
             if (volumes[dragged_slider] != gain)
             {
                 volumes[dragged_slider] = gain;
-                audio_group_set_gain(volume_groups[dragged_slider], gain * volume_output_scale, 0);
+                audio_group_set_gain(volume_groups[dragged_slider], gain * volume_output_scale[dragged_slider], 0);
             }
         }
     }

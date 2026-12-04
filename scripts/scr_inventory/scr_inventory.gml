@@ -88,6 +88,7 @@ function inventory_initialize()
     }
     if (!variable_struct_exists(global.inventory_definitions, "crop_HeartBeet_normal")) farming_register_items();
     if (!variable_struct_exists(global.inventory_definitions, "obj_ShadowBerry")) wild_register_items();
+    if (!variable_struct_exists(global.inventory_definitions, building_item_id("restaurant"))) building_register_items();
     if (!variable_global_exists("inventory_objects_bound"))
     {
         inventory_bind_objects();
@@ -140,7 +141,17 @@ function inventory_reset()
     global.planted_crops = [];
     item_drops_reset();
     cooking_reset();
+    building_reset();
     inventory_grant_starter_tools();
+}
+
+// 가방 확장으로 늘릴 수 있는 인벤토리 최대 칸 수(9열 x 4줄).
+#macro INVENTORY_MAX_SLOTS 36
+#macro INVENTORY_MAX_MESSAGE "가방은 최대 36칸까지만 확장할 수 있습니다."
+
+function inventory_bag_maxed()
+{
+    return array_length(global.inventory_slots) >= INVENTORY_MAX_SLOTS;
 }
 
 function inventory_grant_starter_tools()
@@ -153,6 +164,7 @@ function inventory_grant_starter_tools()
         if (target == -1)
         {
             target = array_length(global.inventory_slots);
+            if (target + 9 > INVENTORY_MAX_SLOTS) continue;
             array_resize(global.inventory_slots, target + 9);
             for (var slot = target; slot < target + 9; slot++) global.inventory_slots[slot] = undefined;
         }
@@ -217,6 +229,7 @@ function inventory_kind_label(_item)
         case "prepared": return "손질한 재료";
         case "bag": return "가방 확장";
         case "structure": return "설치물";
+        case "blueprint": return "설계도";
     }
     if (variable_struct_exists(_item, "material") && _item.material) return "재료";
     return "아이템";
@@ -379,6 +392,8 @@ function inventory_object_for_item(_item_id)
     if (string_copy(_item_id, 1, 7) == "shovel_") return obj_shovel;
     if (string_copy(_item_id, 1, 7) == "sickle_") return obj_sickle;
     if (string_copy(_item_id, 1, 4) == "rod_") return obj_fishing_rod;
+    // 설계도는 obj_blueprint 하나로 여러 종류를 씁니다 ("blueprint_restaurant" 등, scr_building).
+    if (string_copy(_item_id, 1, 10) == "blueprint_") return obj_blueprint;
     var object_name = "obj_" + _item_id;
     if (string_copy(_item_id, 1, 5) == "crop_")
     {
@@ -477,8 +492,7 @@ function inventory_purchase_error(_id)
     if (global.player_gold < item.price) return "골드가 부족합니다.";
     if (item.kind == "bag")
     {
-        if (array_length(global.inventory_slots) >= 45)
-            return "가방 확장은 최대 3회까지 구매할 수 있습니다.";
+        if (inventory_bag_maxed()) return INVENTORY_MAX_MESSAGE;
         return "";
     }
     if (inventory_item_stackable(item)) target = inventory_stack_slot(item.id);
@@ -497,9 +511,10 @@ function inventory_buy(_id)
     if (item.kind == "bag")
     {
         var old_size = array_length(global.inventory_slots);
-        if (old_size >= 45) return "가방 확장은 최대 3회까지 구매할 수 있습니다.";
-        array_resize(global.inventory_slots, old_size + 9);
-        for (var i = old_size; i < old_size + 9; i++) global.inventory_slots[i] = undefined;
+        var new_size = min(old_size + 9, INVENTORY_MAX_SLOTS);
+        if (new_size <= old_size) return INVENTORY_MAX_MESSAGE;
+        array_resize(global.inventory_slots, new_size);
+        for (var i = old_size; i < new_size; i++) global.inventory_slots[i] = undefined;
     }
     else
     {
@@ -947,9 +962,9 @@ function inventory_snapshot()
 function inventory_restore(_saved, _grant_starters = true)
 {
     inventory_initialize();
-    // Keep every slot from an existing save; new inventories start with two rows.
+    // Keep every slot from an existing save (up to 36); new inventories start with two rows.
     var count = is_array(_saved)
-        ? max(18, ceil(array_length(_saved) / 9) * 9) : 18;
+        ? clamp(ceil(array_length(_saved) / 9) * 9, 18, INVENTORY_MAX_SLOTS) : 18;
     global.inventory_slots = array_create(count, undefined);
     if (!is_array(_saved))
     {

@@ -78,7 +78,7 @@ function scr_market_catalog()
             market_item(
                 "가방 확장",
                 obj_inventory_expansion,
-                "가방의 인벤토리 칸을\n한 줄 늘리는 업그레이드입니다.",
+                "가방의 인벤토리 칸을\n한 줄 늘리는 업그레이드입니다.\n(최대 36칸)",
                 450,
                 "bag",
                 make_color_rgb(201, 151, 88)

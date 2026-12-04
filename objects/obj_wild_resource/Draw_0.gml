@@ -1,5 +1,7 @@
 // A short sideways wobble on each hit, and a white flash that fades quickly.
 var wobble = 0;
+// Ground shadow at the base; it stays put while the sprite wobbles.
+draw_resource_shadow(id);
 if (shake_time > 0) wobble = round(sin(shake_time * 70) * 2 * (shake_time / 0.2));
 // The resource the hero can act on gets a 1 px white outline around its silhouette.
 var targeted = instance_exists(obj_wild_controller) && !is_undefined(obj_wild_controller.hover)

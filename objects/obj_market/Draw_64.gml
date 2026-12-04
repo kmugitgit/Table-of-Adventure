@@ -135,7 +135,11 @@ market_button(market_buy_bounds, buy_label, false, can_buy);
 
 draw_set_color(market_text);
 draw_set_halign(fa_center);
-draw_text(320, 350, market_message);
+var shown_message = market_message;
+// 가방이 이미 36칸이면 누르기 전에도 더 확장할 수 없다고 알려 줍니다.
+if (shown_message == "" && !is_undefined(selected_item) && selected_item.kind == "bag" && inventory_bag_maxed())
+    shown_message = INVENTORY_MAX_MESSAGE;
+draw_text(320, 350, shown_message);
 
 surface_reset_target();
 draw_set_alpha(1);

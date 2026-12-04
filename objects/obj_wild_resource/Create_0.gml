@@ -3,9 +3,9 @@
 if (!variable_instance_exists(id, "resource_kind"))
 {
     resource_kind = "tree";
-    if (object_index == obj_stone_object) resource_kind = "stone";
-    else if (object_index == obj_apple_tree_object) resource_kind = "apple_tree";
-    else if (object_index == obj_berry_bush_object) resource_kind = "berry_bush";
+    if (object_index == obj_rock) resource_kind = "stone";
+    else if (object_index == obj_apple_tree) resource_kind = "apple_tree";
+    else if (object_index == obj_berry_bush) resource_kind = "berry_bush";
 }
 var def = wild_resource_kind(resource_kind);
 max_hp = def.hp;

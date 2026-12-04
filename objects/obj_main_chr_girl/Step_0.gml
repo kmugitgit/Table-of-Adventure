@@ -22,7 +22,11 @@ inventory_rows = array_length(global.inventory_slots) div inventory_columns;
 if (keyboard_check_pressed(vk_tab))
 {
     if (inventory_open) inventory_close();
-    else inventory_open = true;
+    else
+    {
+        inventory_open = true;
+        sfx_play(snd_inventory_open);
+    }
     controls_complete("inventory");
 }
 
@@ -229,7 +233,8 @@ if (selector != noone && !selector.pointer_over_hotbar(id))
             tool_cooldown_timer = max(1, round(game_get_speed(gamespeed_fps) * 0.5));
         }
     }
-    else if (mouse_check_button(mb_left) && tool_cooldown_timer <= 0)
+    // 설계도를 들고 있으면 왼쪽 클릭은 건축(obj_build_area)이 씁니다.
+    else if (mouse_check_button(mb_left) && tool_cooldown_timer <= 0 && !building_blocks_attack(id))
     {
         face_pointer = true;
         start_attack();
@@ -304,13 +309,24 @@ if (move_length > 0)
     move_y /= move_length;
 }
 
-// Always look toward the mouse, standing or walking, independently of the walking direction.
-var pointer_dx = mouse_x - x;
-var pointer_dy = mouse_y - y;
-if (abs(pointer_dx) >= abs(pointer_dy))
-    facing = pointer_dx >= 0 ? HeroFacing.Right : HeroFacing.Left;
+// 설정 "바라보는 방향"
+// - 마우스: 서 있을 때도 걸을 때도 마우스 쪽을 봅니다.
+// - 이동 방향(기본): WASD로 가는 쪽을 봅니다. 대각선이면 좌우를 보고, 입력이 없으면 마지막 방향을 유지합니다.
+//   휘두르기·농사·낚시는 마우스로 고른 대상 쪽으로 돌아서 하고, 그 방향이 다음 이동까지 유지됩니다.
+if (!variable_global_exists("face_move_direction") || global.face_move_direction)
+{
+    if (move_x != 0) facing = move_x > 0 ? HeroFacing.Right : HeroFacing.Left;
+    else if (move_y != 0) facing = move_y > 0 ? HeroFacing.Down : HeroFacing.Up;
+}
 else
-    facing = pointer_dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
+{
+    var pointer_dx = mouse_x - x;
+    var pointer_dy = mouse_y - y;
+    if (abs(pointer_dx) >= abs(pointer_dy))
+        facing = pointer_dx >= 0 ? HeroFacing.Right : HeroFacing.Left;
+    else
+        facing = pointer_dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
+}
 
 if (move_x != 0 || move_y != 0)
 {
@@ -337,12 +353,16 @@ if (move_x != 0 || move_y != 0)
         next_x - feet_half_width, feet_y - 4 * abs(image_yscale),
         next_x + feet_half_width, feet_y, obj_windmill, false, true) == noone
         && !cooking_building_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
-        && !wild_resource_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y))))
+        && !wild_resource_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
+        && !wild_wall_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
+        && !building_blocks_rect(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y))))
     {
         controls_complete("move");
         x = next_x;
         y = next_y;
         var feet_depth = -round(feet_y);
+        // Beside a wall, also stay behind the wall cell diagonally behind (wild map only).
+        feet_depth = wild_hero_wall_depth(id, feet_y, feet_depth);
         if (depth != feet_depth) depth = feet_depth;
         image_index = walk_frame(facing);
         var available_walk_frames = max(1, min(walk_frame_count,

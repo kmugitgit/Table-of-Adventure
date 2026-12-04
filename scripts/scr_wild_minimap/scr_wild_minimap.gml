@@ -4,6 +4,8 @@
 /// with a checker dither, and unexplored tiles stay dark until the hero walks near them.
 
 #macro WILD_MAP_REVEAL_RADIUS 13
+// Developer "reveal whole map": cells filled per frame, so the 464x464 map never stalls one frame.
+#macro WILD_MAP_REVEAL_ALL_CHUNK 8192
 
 /// Most common opaque colour of each ts_all tile (index 0..287), measured from spr_tiles. -1 = empty.
 function wild_minimap_tile_colours()
@@ -73,6 +75,7 @@ function wild_minimap_height(_family)
     {
         case WILD_WATER: return 0;
         case WILD_GRASS: return 2;
+        case WILD_WALL_STONE: case WILD_WALL_DIRT: case WILD_WALL_GRASS: return 4;
         default: return 1;
     }
 }
@@ -86,6 +89,17 @@ function wild_minimap_refresh_cell(_world, _col, _row)
     if (base == -1) base = wild_minimap_unexplored();
 
     var family = _world.family_map[i];
+    // Stone floor and walls are drawn from the material tilesets, not from the ts_all tile under them.
+    switch (family)
+    {
+        case WILD_STONE: base = make_color_rgb(128, 126, 134); break;
+        case WILD_WALL_STONE: base = make_color_rgb(92, 88, 102); break;
+        case WILD_WALL_DIRT: base = make_color_rgb(96, 62, 34); break;
+        case WILD_WALL_GRASS: base = make_color_rgb(34, 84, 40); break;
+    }
+    // The bottom wall cell of a column shows the wall side: darker on the map too.
+    if (_world.wall_map[i] == WILD_EDGE_WALL && _row < _world.rows - 1
+        && _world.wall_map[i + _world.columns] != WILD_EDGE_WALL) base = wild_minimap_shade(base, 0.6);
     var factor = 1;
     if (family == WILD_WATER)
     {
@@ -126,7 +140,9 @@ function wild_minimap_prepare_exploration(_world)
     }
     else
     {
-        _world.explored = array_create(_world.columns * _world.rows, false);
+        // Developer asked to reveal everything before this wild had explored cells: start fully explored.
+        var reveal_all = variable_global_exists("wild_reveal_all_seed") && global.wild_reveal_all_seed == _world.seed;
+        _world.explored = array_create(_world.columns * _world.rows, reveal_all);
         global.wild_explored = { seed: _world.seed, cells: _world.explored };
     }
     _world.explored_count = 0;
@@ -136,6 +152,65 @@ function wild_minimap_prepare_exploration(_world)
     }
     _world.reveal_col = -1;
     _world.reveal_row = -1;
+    global.wild_reveal_all_seed = undefined;
+}
+
+// ---- Developer: reveal the whole wild map -----------------------------------
+// The explored cells live in global.wild_explored.cells (shared with world.explored and saved by
+// wild_world_snapshot as run lengths), so revealing them there also survives room changes and saves.
+
+/// Starts revealing the whole wild map. Returns the message for the developer panel.
+function wild_minimap_reveal_all_begin()
+{
+    if (!variable_global_exists("wild_seed") || is_undefined(global.wild_seed))
+        return "아직 야생 지도가 없습니다. 야생에 한 번 들어간 뒤 사용하세요.";
+    var seed = global.wild_seed;
+    if (variable_global_exists("wild_explored") && is_struct(global.wild_explored)
+        && global.wild_explored.seed == seed && is_array(global.wild_explored.cells))
+    {
+        global.wild_reveal_all = { seed: seed, cells: global.wild_explored.cells, index: 0 };
+        return "야생 지도를 밝히는 중...";
+    }
+    // No explored cells yet for this seed: the next build of this wild starts fully explored.
+    global.wild_reveal_all_seed = seed;
+    return "다음에 야생에 들어가면 지도 전체가 밝혀집니다.";
+}
+
+/// Runs one slice of the reveal each frame. Returns a message when it finishes, else "".
+function wild_minimap_reveal_all_step()
+{
+    if (!variable_global_exists("wild_reveal_all") || !is_struct(global.wild_reveal_all)) return "";
+    var job = global.wild_reveal_all;
+    // A new game or a loaded save replaced the explored cells: stop.
+    if (!variable_global_exists("wild_explored") || !is_struct(global.wild_explored)
+        || global.wild_explored.seed != job.seed || global.wild_explored.cells != job.cells)
+    {
+        global.wild_reveal_all = undefined;
+        return "";
+    }
+    var cells = job.cells;
+    var total = array_length(cells);
+    // In the wild itself, also count the cells and redraw them on the minimap as they open.
+    var world = undefined;
+    if (room == rm_survival && !wild_world_loading() && variable_global_exists("wild_world")
+        && is_struct(global.wild_world) && global.wild_world.seed == job.seed && global.wild_world.explored == cells)
+        world = global.wild_world;
+    var last = min(total, job.index + WILD_MAP_REVEAL_ALL_CHUNK);
+    for (var i = job.index; i < last; i++)
+    {
+        if (cells[i]) continue;
+        cells[i] = true;
+        if (!is_undefined(world))
+        {
+            world.explored_count++;
+            minimap_tile_changed(world.tilemap, i mod world.columns, i div world.columns);
+        }
+    }
+    job.index = last;
+    if (job.index < total) return "";
+    global.wild_reveal_all = undefined;
+    if (!is_undefined(world)) world.explored_count = total;
+    return "야생 지도를 모두 밝혔습니다.";
 }
 
 /// Reveals a circle around the hero's feet. Cheap: only runs when the hero changes tile.
@@ -204,11 +279,14 @@ function wild_map_layout()
     if (!m.expanded)
     {
         // Small map: 60x60 tiles around the hero, whole screen pixels per tile.
+        // 오른쪽 위에 둡니다 (왼쪽 위는 상태 바 HUD). 농장에선 시계·골드 패널 바로 아래.
         var dot = max(1, floor(2 * scale));
         var size = 60 * dot;
         var frame = max(4, round(6 * scale));
-        var left = round(14 * scale) + frame;
+        var left = gui_w - round(14 * scale) - frame - size;
         var top = round(14 * scale) + frame;
+        var clock_bottom = ui_clock_hud_bottom();
+        if (clock_bottom > 0) top = clock_bottom + round(8 * scale) + frame;
         return { left: left, top: top, size: size, w: size, h: size, dot: dot, scale: scale, frame: frame,
             radius: size / 2, cx: left + size / 2, cy: top + size / 2, rect: true };
     }

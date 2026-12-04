@@ -93,7 +93,13 @@ function item_drop_advance(_drop,_hero,_seconds){
   _drop.z=0;
   if(remaining<=max(2,move)){
    var quantity=_drop.quantity;var uncollected=item_drop_store(_drop);var added=quantity-uncollected;
-   if(added>0)inventory_notify_gain(_drop.item_id,added);
+   if(added>0){
+    inventory_notify_gain(_drop.item_id,added);
+    // Several drops can land in the same frame: play one pickup sound per 60 ms.
+    if(!variable_global_exists("item_pickup_sfx_time")||current_time-global.item_pickup_sfx_time>=60){
+     global.item_pickup_sfx_time=current_time;sfx_play(snd_pickup_item,0.06);
+    }
+   }
    _drop.quantity=uncollected;
    if(uncollected==0){item_drop_remove(_drop.uid);return true;}
    // A bag that fills during flight cannot destroy the uncollected portion.

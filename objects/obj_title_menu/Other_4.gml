@@ -32,11 +32,15 @@ with (obj_market)
 var saved_gold = variable_struct_get(data, "gold");
 global.player_gold = is_numeric(saved_gold) && saved_gold >= 0 ? floor(saved_gold) : 100;
 ui_hud_gold_shown = global.player_gold;
+// 예전 저장에는 상태값이 없으므로 그때는 처음 값(가득 찬 상태)으로 시작합니다.
+player_stats_restore(variable_struct_get(data, "player_stats"));
 var player = instance_find(obj_main_chr_girl, 0);
 if (player == noone) exit;
 
 player.x = clamp(data.x, 0, room_width - 1);
 player.y = clamp(data.y, 0, room_height - 1);
+// The wild map is still building: wild_world_place_player puts the hero here when it is done.
+if (room == rm_survival) global.wild_place_at = { x: player.x, y: player.y };
 player.facing = clamp(round(data.facing), 0, array_length(player.idle_frames) - 1);
 player.image_index = player.idle_frame(player.facing);
 player.inventory_selected_slot = clamp(round(data.selected_slot), 0, player.inventory_columns - 1);

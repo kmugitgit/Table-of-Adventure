@@ -5,6 +5,8 @@ var rotor_angle = image_angle - frac(clock / turn_duration_ms) * 360;
 
 var previous_filter = gpu_get_texfilter();
 gpu_set_texfilter(false);
+// Ground shadow under the tower base.
+draw_ground_shadow((bbox_left + bbox_right) * 0.5, bbox_bottom, max(6, (bbox_right - bbox_left) * 0.35), 3);
 draw_self();
 var rotor_scale = abs(image_yscale);
 draw_sprite_ext(spr_windmill_rotor, 0, axle.x, axle.y,

@@ -105,7 +105,7 @@ function developer_rows()
                 ["메인 필드로","main","action"],["상점으로","market","action"],
                 ["식당으로 (시간 무시)","restaurant","action"],["주방으로 (주문 수락)","kitchen","action"],
                 ["18:00으로 설정","evening","action"],["개발자 배속·이속·충돌 초기화","defaults","action"],
-                ["야생 (시작의 숲)으로","survival","action"] ];break;
+                ["야생 (시작의 숲)으로","survival","action"],["야생 지도 전체 밝히기","reveal_map","action"] ];break;
         case 2:
             rows=[["전체 작물 물주기","water_crops","action"],["전체 작물 즉시 성장","grow","action"],
                 ["성장한 작물 모두 수확","harvest","action"],["게임 시간 +4시간 (성장 포함)","advance","action"],
@@ -158,6 +158,7 @@ function developer_action(_key)
         case "teleport":if(room==rm_main&&h!=noone){h.x=clamp(d.teleport_x,16,room_width-16);h.y=clamp(d.teleport_y,32,room_height-16);if(!d.noclip)terrain_keep_on_land(h);h.depth=-round(h.y+(sprite_get_bbox_bottom(h.sprite_index)-sprite_get_yoffset(h.sprite_index))*h.image_yscale);}else d.message="좌표 이동은 메인 필드에서 가능합니다.";break;
         case "main":developer_room(rm_main);break;case "market":developer_room(rm_market);break;
         case "survival":developer_room(rm_survival);break;
+        case "reveal_map":d.message=wild_minimap_reveal_all_begin();break;
         case "restaurant":developer_room(rm_restaurant);break;case "kitchen":developer_room(rm_kitchen);break;
         case "grow":for(var i=0;i<array_length(global.planted_crops);i++){var crop=global.planted_crops[i];crop.watered=true;crop.growth_minutes=farming_definition(crop.seed_id).growth_minutes;}break;
         case "water_crops":for(var i=0;i<array_length(global.planted_crops);i++)global.planted_crops[i].watered=true;break;
@@ -201,7 +202,7 @@ function developer_action(_key)
         case "cancel_fish":if(h!=noone)fishing_result(h,"낚시를 취소했습니다.",false);break;
         case "rod":developer_give("rod_wood",1);break;case "rod_max":developer_give("rod_titanium",1);break;
         case "give":developer_give(d.item_id,d.quantity);break;
-        case "bag":var old=array_length(global.inventory_slots);if(old<45){array_resize(global.inventory_slots,45);for(var i=old;i<45;i++)global.inventory_slots[i]=undefined;}developer_refresh_shop();break;
+        case "bag":var old=array_length(global.inventory_slots);if(old<INVENTORY_MAX_SLOTS){array_resize(global.inventory_slots,INVENTORY_MAX_SLOTS);for(var i=old;i<INVENTORY_MAX_SLOTS;i++)global.inventory_slots[i]=undefined;}developer_refresh_shop();break;
         case "delete_slot":global.inventory_slots[d.slot]=undefined;developer_refresh_shop();break;
         case "select_slot":if(h!=noone)h.inventory_selected_slot=d.slot;break;
         case "tools":var tiers=["wood","copper","iron","gold","titanium"];var kinds=["hoe","can","shovel","sickle","rod"];for(var i=0;i<5;i++)developer_give(kinds[i]+"_"+tiers[d.tool_tier],1);break;
@@ -220,6 +221,8 @@ function developer_commit()
 function developer_step(_controller)
 {
     developer_initialize();var d=global.developer;
+    // "야생 지도 전체 밝히기" fills the explored cells a slice per frame (runs while the panel is open too).
+    var reveal_done=wild_minimap_reveal_all_step();if(reveal_done!="")d.message=reveal_done;
     if(keyboard_check_pressed(vk_f5)){
         if(d.open){developer_commit();d.open=false;}else{
             d.open=true;d.message="숫자 클릭 → 입력 → Enter 적용 / Esc 취소 / F5 닫기";

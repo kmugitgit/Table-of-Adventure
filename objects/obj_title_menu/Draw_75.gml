@@ -21,6 +21,7 @@ ui_panel_anim = ui_tween_toward(ui_panel_anim, 1, 0.24);
 
 if (global.developer.open) { developer_draw(); exit; }
 draw_game_hud();
+player_stats_draw_hud(id);
 minimap_draw(id);
 if(global.minimap.expanded)exit;
 if (room != rm_market && item_book_open)
@@ -156,7 +157,7 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
     else if (menu_page == TitleMenuPage.Settings)
     {
         draw_section_title(28, 57, "소리", 398);
-        draw_section_title(28, 120, "화면", 398);
+        draw_section_title(28, 114, "화면", 398);
         for (var i = 0; i < array_length(slider_y); i++)
         {
             var position;
@@ -177,14 +178,17 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
         draw_set_color(parchment);
         draw_set_halign(fa_left);
         draw_set_valign(fa_middle);
-        draw_text(40, 164 + panel_text_offset_y, "화면 모드");
-        draw_text(40, 192 + panel_text_offset_y, "시간대 연출");
+        draw_text(40, 155 + panel_text_offset_y, "화면 모드");
+        draw_text(40, 177 + panel_text_offset_y, "시간대 연출");
+        draw_text(40, 199 + panel_text_offset_y, "바라보는 방향");
 
         var fullscreen = window_get_fullscreen();
         draw_control(windowed_bounds, "창 모드", !fullscreen);
         draw_control(fullscreen_bounds, "전체 화면", fullscreen);
         draw_control(daylight_on_bounds, "켜기", global.ui_daylight_enabled);
         draw_control(daylight_off_bounds, "끄기", !global.ui_daylight_enabled);
+        draw_control(facing_mouse_bounds, "마우스", !global.face_move_direction);
+        draw_control(facing_move_bounds, "이동 방향", global.face_move_direction);
     }
     else if (menu_page == TitleMenuPage.Controls)
     {

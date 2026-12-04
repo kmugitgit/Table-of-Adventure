@@ -4,6 +4,7 @@
 /// The generator in scr_wild_world places it on a random wedge of that ring by itself.
 
 // Terrain families of ts_all (see terrain_family in scr_terrain).
+// WILD_STONE and the walls (WILD_WALL_STONE, WILD_WALL_DIRT, WILD_WALL_GRASS) are in scr_wild_walls.
 #macro WILD_GRASS 0
 #macro WILD_DIRT 1
 #macro WILD_WATER 3
@@ -41,6 +42,8 @@ function wild_biomes_initialize()
         // gap: free tiles kept around each one, min_dist: tiles kept clear around the camp.
         spawns: [
             { kind: "stone", density: 0.010, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9 },
+            // Loose stones gather on the stone floor around the stone walls.
+            { kind: "stone", density: 0.040, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9 },
             { kind: "tree", density: 0.085, cluster: true, on: [WILD_GRASS], gap: 1, min_dist: 9,
               // Of the tree spots: 5% become apple trees and 10% berry bushes.
               variants: [{ kind: "apple_tree", chance: 0.05 }, { kind: "berry_bush", chance: 0.10 }] }
@@ -87,6 +90,14 @@ function wild_prepare_start_forest(_world)
         ponds: wild_noise_create(_world, 13, 101),
         pond_detail: wild_noise_create(_world, 5, 102),
         dirt: wild_noise_create(_world, 7, 103),
+        dirt_detail: wild_noise_create(_world, 3, 105),   // ragged edges on the dirt patches
+        // Rock outcrops: stone walls where the rock noise is high, stone floor around them.
+        rocks: wild_noise_create(_world, 11, 106),
+        rock_detail: wild_noise_create(_world, 4, 107),
+        wall_level: 0.76,      // rock noise above this: stone wall
+        stone_level: 0.70,     // rock noise above this: stone floor
+        rock_clearance: 6,     // tiles kept free of rock around the camp clearing
+        trail_clearance: 3.5,  // tiles kept free of walls on each side of a trail
         trail_angles: [],
         trail_phases: []
     };
@@ -107,17 +118,31 @@ function wild_paint_start_forest(_world, _data, _col, _row, _dist, _edge)
     if (_dist < _data.clearing_radius) return WILD_GRASS;
 
     var angle = point_direction(_world.center_col, _world.center_row, _col + 0.5, _row + 0.5);
+    var nearest_trail = 999;
     for (var i = 0; i < array_length(_data.trail_angles); i++)
     {
         var trail = _data.trail_angles[i] + sin(_dist * 0.09 + _data.trail_phases[i]) * 14;
         var arc = abs(angle_difference(angle, trail)) * pi / 180 * _dist;
         if (arc < 1.1) return WILD_DIRT;
+        nearest_trail = min(nearest_trail, arc);
+    }
+
+    // Rock outcrops stay off the camp clearing and the forest border. Trails cut through them
+    // with stone floor on both sides, so the way out of the camp is never walled off.
+    if (_dist > _data.clearing_radius + _data.rock_clearance && _edge > _data.shore_width + 2)
+    {
+        var rock = wild_noise_sample(_data.rocks, _col, _row) * 0.78
+            + wild_noise_sample(_data.rock_detail, _col, _row) * 0.22;
+        if (rock > _data.wall_level && nearest_trail > _data.trail_clearance) return WILD_WALL_STONE;
+        if (rock > _data.stone_level) return WILD_STONE;
     }
 
     var pond = wild_noise_sample(_data.ponds, _col, _row) * 0.8
         + wild_noise_sample(_data.pond_detail, _col, _row) * 0.2;
     // Ponds stay away from the camp and from the ring border, so they never join the outside water.
     if (_dist > _data.clearing_radius + 4 && _edge > _data.shore_width && pond > 0.72) return WILD_WATER;
-    if (wild_noise_sample(_data.dirt, _col, _row) > 0.74) return WILD_DIRT;
+    var dirt = wild_noise_sample(_data.dirt, _col, _row) * 0.85
+        + wild_noise_sample(_data.dirt_detail, _col, _row) * 0.15;
+    if (dirt > 0.72) return WILD_DIRT;
     return WILD_GRASS;
 }

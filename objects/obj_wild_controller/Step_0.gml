@@ -1,8 +1,9 @@
-// While the map is being built, do ~12 ms of work per step and nothing else.
+// While the map is being built, do ~30 ms of work per step and nothing else (the loading
+// screen runs at a lower frame rate, but the map is ready sooner).
 if (!is_undefined(wild_job))
 {
     if (loading_wait > 0) { loading_wait--; exit; }
-    if (wild_world_build_step(wild_job, 12000)) wild_job = undefined;
+    if (wild_world_build_step(wild_job, 30000)) wild_job = undefined;
     exit;
 }
 if (loading_fade > 0) loading_fade = max(0, loading_fade - delta_time / 1000000 / 0.35);
@@ -18,6 +19,8 @@ if (hero == noone || hero.inventory_open) exit;
 if (instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked) exit;
 if (variable_global_exists("developer") && global.developer.open) exit;
 if (variable_global_exists("minimap") && global.minimap.expanded) exit;
+// 설계도를 들고 있으면 왼쪽 클릭은 건축(obj_build_area)이 쓰고, 타일 커서도 숨깁니다.
+if (building_blocks_attack(hero)) exit;
 
 // Ignore the pointer while it is over the hotbar.
 var over_hotbar = false;

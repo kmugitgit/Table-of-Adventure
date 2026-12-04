@@ -1,5 +1,6 @@
 if (surface_exists(panel_surface)) surface_free(panel_surface);
 if (panel_font != -1) font_delete(panel_font);
+if (variable_instance_exists(id, "hud_stat_font") && hud_stat_font != -1) font_delete(hud_stat_font);
 
 if (surface_exists(game_hud_surface)) surface_free(game_hud_surface);
 

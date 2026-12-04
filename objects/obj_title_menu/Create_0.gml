@@ -41,6 +41,9 @@ save_name_limit = 24;
 restore_fullscreen_after_save_name = false;
 save_name = "";
 overwrite_name = "";
+// Name of the save this game came from (or was first saved as). Empty for a new game:
+// only then does "저장하고 나가기" ask for a name; otherwise it overwrites that save.
+current_save_name = "";
 load_entries = [];
 load_page = 0;
 load_page_size = 4;
@@ -98,12 +101,15 @@ codex_set_page = function(_page)
 
 if (!variable_global_exists("windmill_return")) global.windmill_return = undefined;
 if (!variable_global_exists("player_gold")) global.player_gold = 100;
+// 체력·허기·마나·경험치 (scr_ui_anim 아래쪽)
+player_stats_initialize();
 hovered_button = -1;
 dragged_slider = -1;
 
 volume_groups = [audiogroup_sfx, audiogroup_music];
-// The settings slider at 100 plays at 30% of the raw level (the audio was too loud).
-volume_output_scale = 0.3;
+// The settings slider at 100 plays at this share of the raw level (the audio was too loud).
+// Index matches volume_groups: sound effects at 60% of the original, music at 30%.
+volume_output_scale = [0.6, 0.3];
 // New game: frames left showing the loading screen before going to the wild.
 wild_loading_goto = 0;
 ui_scale_min = 80;
@@ -121,17 +127,22 @@ ui_percent = clamp(round(ini_read_real("display", "ui_scale_percent", 80 + old_s
     ui_scale_min, ui_scale_max);
 var start_fullscreen = ini_read_real("display", "fullscreen", 0) != 0;
 global.ui_daylight_enabled = ini_read_real("display", "daylight", 1) != 0;
+// 캐릭터가 바라보는 방향: 기본은 WASD 이동 방향, "face_mouse" = 1 이면 마우스 쪽.
+// (예전 키 face_move_direction은 기본값이 마우스였을 때 저장된 값이라 읽지 않습니다.)
+global.face_move_direction = ini_read_real("controls", "face_mouse", 0) == 0;
 ini_close();
 
 for (var i = 0; i < array_length(volume_groups); i++)
 {
-    audio_group_set_gain(volume_groups[i], volumes[i] * volume_output_scale, 0);
+    audio_group_set_gain(volume_groups[i], volumes[i] * volume_output_scale[i], 0);
 }
 // A single voice belongs to this persistent controller and survives room changes.
 bgm_voice=-1;
 bgm_active_sound=-1;
 bgm_saved_positions={};
 audio_group_load(audiogroup_music);
+// Sound effects live in their own group so the settings slider controls them.
+audio_group_load(audiogroup_sfx);
 if (os_type == os_windows) window_enable_borderless_fullscreen(true);
 if (window_get_fullscreen() != start_fullscreen)
 {
@@ -146,6 +157,7 @@ save_settings = function()
     ini_write_real("display", "ui_scale_percent", ui_percent);
     ini_write_real("display", "fullscreen", window_get_fullscreen());
     ini_write_real("display", "daylight", global.ui_daylight_enabled ? 1 : 0);
+    ini_write_real("controls", "face_mouse", global.face_move_direction ? 0 : 1);
     ini_close();
 
     var scale = ui_percent / 100;
@@ -161,6 +173,8 @@ button_y = function(_index)
 };
 
 panel_font = ui_font_add(11);
+// 오른쪽 위 상태 바의 숫자용 작은 픽셀 글꼴 (핫바 수량 글꼴과 같은 크기)
+hud_stat_font = ui_font_add(7, false);
 
 // Panel controls are drawn and hit-tested in the same low-resolution coordinates.
 panel_width = 424;
@@ -177,12 +191,15 @@ panel_scale = function()
 slider_left = 192;
 slider_right = 345;
 // 설정 화면: "소리"와 "화면" 두 묶음으로 나눠 배치합니다.
-slider_y = [76, 98, 140];
+slider_y = [76, 98, 134];
 slider_labels = ["효과음", "배경음", "인터페이스 크기"];
-windowed_bounds = [192, 154, 266, 174];
-fullscreen_bounds = [272, 154, 346, 174];
-daylight_on_bounds = [192, 182, 266, 202];
-daylight_off_bounds = [272, 182, 346, 202];
+// 화면 묶음에 줄이 하나 늘어 버튼 높이를 18로 줄이고 22 간격으로 놓습니다.
+windowed_bounds = [192, 146, 266, 164];
+fullscreen_bounds = [272, 146, 346, 164];
+daylight_on_bounds = [192, 168, 266, 186];
+daylight_off_bounds = [272, 168, 346, 186];
+facing_mouse_bounds = [192, 190, 266, 208];
+facing_move_bounds = [272, 190, 346, 208];
 back_bounds = [166, 216, 258, 242];
 // 일시정지: 왼쪽은 오늘의 기록 카드, 오른쪽은 메뉴 버튼입니다.
 pause_continue_bounds = [186, 58, 400, 92];
@@ -761,12 +778,15 @@ write_progress = function(_name, _files, _previous)
         x: player.x, y: player.y, facing: player.facing,
         game_minutes: game_minutes,
         selected_slot: player.inventory_selected_slot, gold: global.player_gold, entrance: entrance,
+        player_stats: player_stats_snapshot(),
         codex_discovered: global.codex_discovered,
         inventory: inventory_snapshot(),
         terrain_changes: global.terrain_changes,
         planted_crops: global.planted_crops,
         ground_items: item_drops_snapshot(),
-        cooking_state: cooking_snapshot()
+        cooking_state: cooking_snapshot(),
+        build_areas: building_snapshot(),
+        wild: wild_world_snapshot()
     };
 
     // Write to the other slot so a failed write leaves the last valid save intact.
@@ -794,6 +814,7 @@ write_progress = function(_name, _files, _previous)
 
 return_to_title = function()
 {
+    current_save_name = "";
     global.windmill_return = undefined;
     room_goto(rm_title);
 };
@@ -803,6 +824,8 @@ return_to_title = function()
 game_clock_advance = function(_seconds)
 {
     if (room == rm_title || menu_page != TitleMenuPage.Playing || gameplay_input_blocked || item_book_open) return;
+    // 허기는 실제 플레이 시간 기준으로 줄어듭니다 (개발자 시계 배속과 무관).
+    player_stats_tick(max(0, _seconds));
     _seconds *= global.developer.clock_rate;
     game_minutes += max(0, _seconds) * game_minutes_per_second;
     farming_advance(max(0, _seconds) * game_minutes_per_second);
@@ -928,7 +951,14 @@ ui_title_hover = array_create(TitleMenuButton.Count, 0);
 ui_hud_gold_shown = global.player_gold;
 ui_hud_gold_flash = 0;
 ui_hud_gold_rise = true;
+// 상태 바 애니메이션 (scr_ui_anim 아래쪽): 표시 비율, 줄어든 부분 잔상, 레벨업 반짝임
+ui_stats_shown = undefined;
+ui_stats_ghost = undefined;
+ui_stats_hold = undefined;
+ui_stats_level = 1;
+ui_stats_level_flash = 0;
 if (!variable_global_exists("ui_daylight_enabled")) global.ui_daylight_enabled = true;
+if (!variable_global_exists("face_move_direction")) global.face_move_direction = true;
 ui_book_grid_key = "";
 ui_book_grid_time = 0;
 ui_book_last_selected = -1;

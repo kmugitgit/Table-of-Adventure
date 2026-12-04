@@ -4,7 +4,9 @@ var player = instance_find(obj_main_chr_girl, 0);
 
 // 야생과 같은 타일 커서: 손이 닿는 범위 안에 고정된 한 칸에 spr_tile_select를 그립니다.
 // 커서를 먼저 그리고 작물을 그 위에 그려서, 야생처럼 작물·건물·주인공이 커서를 덮습니다.
-if (room == rm_main && view_camera[view_current] != -1 && player != noone && !pointer_over_hotbar(player))
+// 설계도를 들고 있으면 건축 구역 미리보기(obj_build_area)가 커서를 대신합니다.
+if (room == rm_main && view_camera[view_current] != -1 && player != noone && !pointer_over_hotbar(player)
+    && is_undefined(building_held_blueprint(player)) && !building_hides_tile_cursor())
 {
     var aim = cursor_target(player);
     if (!is_undefined(aim))

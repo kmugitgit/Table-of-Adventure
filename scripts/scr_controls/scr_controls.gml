@@ -166,17 +166,11 @@ function controls_draw_shortcuts(_menu)
     var box = 16 * icon_scale + pad * 2;
     var left = round(14 * scale);
 
-    // 지도가 있는 방에서는 미니맵(과 야생의 지역 리본) 아래에서 시작합니다.
+    // 왼쪽 위 상태 바 HUD가 보이면 그 아래에서 시작합니다 (지도는 오른쪽 위로 옮겼습니다).
     var top = round(10 * scale);
     var show_map = minimap_room_supported();
-    if (show_map)
-    {
-        var view = minimap_layout();
-        var map_bottom = view.top + view.size;
-        // 나무 틀 지도는 틀 두께와 아래 리본(지역 이름)만큼 더 내려갑니다.
-        if (variable_struct_exists(view, "frame")) map_bottom += view.frame + round(30 * scale);
-        top = map_bottom + round(6 * scale) - pad;
-    }
+    if (player_stats_hud_visible(_menu))
+        top = player_stats_hud_layout(_menu).bottom + round(6 * scale) - pad;
 
     var sprites = [];
     var keys = [];

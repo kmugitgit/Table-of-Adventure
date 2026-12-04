@@ -29,7 +29,8 @@ walk_frame = function(_direction)
     var available = max(1, min(walk_frame_count, sprite_get_number(sprite_index) - start));
     return start + (floor(walk_phase) mod available);
 };
-move_speed = 70 / game_get_speed(gamespeed_fps);
+// 이동 속도 (초당 픽셀). 70 → 90 으로 올렸습니다.
+move_speed = 90 / game_get_speed(gamespeed_fps);
 developer_initialize();
 if(global.developer.speed_override>=0)move_speed=global.developer.speed_override/game_get_speed(gamespeed_fps);
 facing = HeroFacing.Down;
@@ -86,6 +87,8 @@ if ((room == rm_main || room == rm_survival) && view_enabled && view_camera[0] !
 camera_zoom_apply();
 
 inventory_initialize();
+// 이 방에 설치된 건축 구역과 설계도 미리보기를 만듭니다 (scr_building).
+building_spawn_room();
 inventory_open = false;
 inventory_held_stack = undefined;
 inventory_held_source = -1;
@@ -108,6 +111,7 @@ inventory_grid_top = inventory_padding; // 제목 줄 없이 바로 칸이 시�
 
 inventory_close = function()
 {
+    if (inventory_open) sfx_play(snd_inventory_close);
     if (is_struct(inventory_drag_baseline)) inventory_drag_restore_preview(id);
     inventory_cancel_hold(id);
     inventory_drag_mode = "";

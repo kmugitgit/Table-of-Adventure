@@ -24,7 +24,7 @@ function wild_resource_kind(_kind)
     static tree_leaves = [make_color_rgb(64, 140, 58), make_color_rgb(44, 108, 46), make_color_rgb(98, 170, 70)];
     static kinds = {
         tree: {
-            family: "tree", object: obj_tree_object, hp: 40, footprint_w: 1, footprint_h: 1,
+            family: "tree", object: obj_tree, hp: 40, footprint_w: 1, footprint_h: 1,
             drop_item: "obj_wood", drop_min: 3, drop_max: 6,
             bonus_item: "obj_wood_sapling", bonus_chance: 0.5,
             fruit_item: "", fruit_min: 0, fruit_max: 0,
@@ -35,7 +35,7 @@ function wild_resource_kind(_kind)
         },
         // Same as a tree, but also drops 1-3 honey apples when chopped down.
         apple_tree: {
-            family: "tree", object: obj_apple_tree_object, hp: 40, footprint_w: 1, footprint_h: 1,
+            family: "tree", object: obj_apple_tree, hp: 40, footprint_w: 1, footprint_h: 1,
             drop_item: "obj_wood", drop_min: 3, drop_max: 6,
             bonus_item: "obj_wood_sapling", bonus_chance: 0.5,
             fruit_item: "obj_HoneyApple", fruit_min: 1, fruit_max: 3,
@@ -46,7 +46,7 @@ function wild_resource_kind(_kind)
         },
         // Click to pick one shadow berry, three times. Frames 0-2 show what is left, frame 3 is empty.
         berry_bush: {
-            family: "bush", object: obj_berry_bush_object, hp: 3, footprint_w: 2, footprint_h: 2,
+            family: "bush", object: obj_berry_bush, hp: 3, footprint_w: 2, footprint_h: 2,
             drop_item: "obj_ShadowBerry", drop_min: 1, drop_max: 1,
             bonus_item: "", bonus_chance: 0,
             fruit_item: "", fruit_min: 0, fruit_max: 0,
@@ -56,7 +56,7 @@ function wild_resource_kind(_kind)
             map_colour: make_color_rgb(48, 104, 52)
         },
         stone: {
-            family: "stone", object: obj_stone_object, hp: 100, footprint_w: 2, footprint_h: 2,
+            family: "stone", object: obj_rock, hp: 100, footprint_w: 2, footprint_h: 2,
             drop_item: "obj_stone", drop_min: 2, drop_max: 3,
             bonus_item: "", bonus_chance: 0,
             fruit_item: "", fruit_min: 0, fruit_max: 0,
@@ -266,10 +266,37 @@ function wild_resources_spawn_rows(_world, _spawn, _row_from, _row_to)
                     hp: is_struct(saved) ? saved.hp : def.hp, stump: is_struct(saved) ? saved.stump : false
                 });
                 wild_resource_paint_map(_world, inst);
+                // Remembered so re-entering the room puts the same resource back without
+                // rolling the whole forest again (wild_resources_restore).
+                if (variable_struct_exists(_world, "spawn_records"))
+                    array_push(_world.spawn_records, { kind: kind, object: def.object, col: col, row: row,
+                        key: key, x: px, y: py, depth: base_depth });
                 break;
             }
         }
     }
+}
+
+/// Re-entry: creates the resources remembered by wild_resources_spawn_rows, from record _from,
+/// at most _count of them, with their current hp / stump state. Removed ones stay gone.
+/// Their minimap colours are still in world.map_colours. Returns the next record index.
+function wild_resources_restore(_world, _from, _count)
+{
+    var records = _world.spawn_records;
+    var cells = wild_resource_state(_world.seed);
+    var last = min(array_length(records), _from + _count);
+    for (var n = _from; n < last; n++)
+    {
+        var rec = records[n];
+        var saved = variable_struct_exists(cells, rec.key) ? cells[$ rec.key] : undefined;
+        if (is_struct(saved) && saved.removed) continue;
+        var def = wild_resource_kind(rec.kind);
+        instance_create_depth(rec.x, rec.y, rec.depth, rec.object, {
+            resource_kind: rec.kind, cell_col: rec.col, cell_row: rec.row, cell_key: rec.key,
+            hp: is_struct(saved) ? saved.hp : def.hp, stump: is_struct(saved) ? saved.stump : false
+        });
+    }
+    return last;
 }
 
 function wild_resource_fits(_world, _occupied, _col, _row, _def, _rule, _biome_index)
@@ -282,6 +309,7 @@ function wild_resource_fits(_world, _occupied, _col, _row, _def, _rule, _biome_i
             if (cx >= _world.columns || cy >= _world.rows) return false;
             var i = cy * _world.columns + cx;
             if (_occupied[i] || _world.biome_map[i] != _biome_index) return false;
+            if (_world.wall_map[i] != WILD_EDGE_NONE) return false;   // nothing on walls, wall sides or floor sides
             if (!array_contains(_rule.on, _world.family_map[i])) return false;
         }
     return true;
@@ -317,6 +345,21 @@ function wild_harvest_hit(_hero, _res, _controller)
     _res.flash = 1;
     _res.hp_bar_timer = rules.hp_bar_seconds;
     _res.since_hit = 0;   // trees start healing again 10 s after the last hit
+    player_stats_on_attack_hit();   // 공격 성공 5번마다 허기 1 감소 (scr_ui_anim)
+
+    // Hit sound by resource type: wood for trees, rock for stones.
+    // The blow that fells a tree or breaks a stone plays the hit and the break sound together.
+    var family = wild_resource_family(_res);
+    if (family == "tree")
+    {
+        sfx_play(snd_attack_tree, 0.08);
+        if (_res.hp <= 0) sfx_play(snd_break_tree, 0.05);
+    }
+    else if (family == "stone")
+    {
+        sfx_play(snd_attack_rock, 0.08);
+        if (_res.hp <= 0) sfx_play(snd_break_rock, 0.05);
+    }
 
     // Stones give a chunk every time hp passes a multiple of chunk_every.
     if (def.chunk_every > 0)
@@ -354,6 +397,7 @@ function wild_bush_pick(_hero, _res)
     var base = wild_resource_base(_res);
     _res.hp -= 1;
     _res.shake_time = 0.15;
+    sfx_play(snd_harvest_berry, 0.06);
     wild_resource_drop(def.drop_item, 1, base);
     wild_particles_leaves(_res, base, def.leaf_colours, 2, 6, 20);
     wild_resource_refresh_frame(_res);
@@ -655,6 +699,8 @@ function wild_draw_tile_cursor()
     if (!instance_exists(obj_wild_controller)) return;
     var hover = obj_wild_controller.hover;
     if (is_undefined(hover)) return;
+    // 건축 구역을 고르면 커서 대신 구역에 흰 테두리가 생깁니다 (scr_building).
+    if (building_hides_tile_cursor()) return;
     var previous_filter = gpu_get_texfilter();
     gpu_set_texfilter(false);
     draw_sprite_stretched(spr_tile_select, 0, hover.x, hover.y, 16, 16);
