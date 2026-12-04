@@ -276,7 +276,7 @@ function player_stats_defaults()
         hunger: 100, hunger_max: 100,
         mana: 50, mana_max: 50,
         level: 1, xp: 0,
-        hit_count: 0    // 공격 성공 횟수 (5번마다 허기 1 감소)
+        hit_count: 0    // 공격 성공 횟수 (3번마다 허기 1 감소)
     };
 }
 
@@ -285,7 +285,10 @@ function player_stats_hunger_rules()
 {
     static rules = {
         seconds_per_point: 10,   // 가만히 있어도 10초마다 허기 1 감소
-        hits_per_point: 5        // 공격을 5번 맞힐 때마다 허기 1 감소
+        hits_per_point: 3,       // 공격을 3번 맞힐 때마다 허기 1 감소
+        starve_hp_per_second: 1, // 허기가 0이면 체력이 초당 1씩 감소
+        regen_hunger_ratio: 0.8, // 허기가 80% 이상이면
+        regen_hp_per_second: 1   // 체력이 초당 1씩 회복
     };
     return rules;
 }
@@ -294,7 +297,53 @@ function player_stats_hunger_rules()
 function player_stats_tick(_seconds)
 {
     if (_seconds <= 0) return;
-    player_stats_change("hunger", -_seconds / player_stats_hunger_rules().seconds_per_point);
+    var rules = player_stats_hunger_rules();
+    player_stats_change("hunger", -_seconds / rules.seconds_per_point);
+    // 굶주림: 허기가 바닥나면 체력이 줄어듭니다.
+    var s = global.player_stats;
+    if (s.hunger <= 0) player_stats_change("hp", -_seconds * rules.starve_hp_per_second);
+    // 배부름: 허기가 80% 이상이면 체력이 차오릅니다.
+    else if (s.hunger >= s.hunger_max * rules.regen_hunger_ratio && s.hp < s.hp_max)
+        player_stats_change("hp", _seconds * rules.regen_hp_per_second);
+}
+
+/// 먹을 수 있는 음식과 채워 주는 양. 새 음식은 여기에 한 줄 추가하면 됩니다.
+function player_stats_food(_item_id)
+{
+    static foods = {
+        obj_ShadowBerry: { hunger: 10, mana: 15 },   // 그림자베리
+        obj_HoneyApple: { hunger: 20, hp: 10 },      // 꿀사과
+        crop_HeartBeet_normal: { hunger: 15, hp: 20 },   // 하트비트 (일반·고품질 같음)
+        crop_HeartBeet_high: { hunger: 15, hp: 20 }
+    };
+    return variable_struct_exists(foods, _item_id) ? foods[$ _item_id] : undefined;
+}
+
+/// 들고 있는(선택된 핫바 칸의) 음식을 하나 먹습니다. 먹었으면 true.
+/// 채울 값이 모두 가득 차 있으면 아깝지 않게 먹지 않습니다.
+function player_stats_try_eat(_hero)
+{
+    player_stats_initialize();
+    var slot_index = _hero.inventory_selected_slot;
+    var slot = global.inventory_slots[slot_index];
+    if (!is_struct(slot)) return false;
+    var food = player_stats_food(slot.id);
+    if (is_undefined(food)) return false;
+
+    var s = global.player_stats;
+    var keys = variable_struct_get_names(food);
+    var useful = false;
+    for (var i = 0; i < array_length(keys); i++)
+    {
+        var limit = variable_struct_get(s, keys[i] + "_max");
+        if (is_numeric(limit) && variable_struct_get(s, keys[i]) < limit) useful = true;
+    }
+    if (!useful) return false;
+
+    for (var i = 0; i < array_length(keys); i++) player_stats_change(keys[i], food[$ keys[i]]);
+    slot.quantity--;
+    if (slot.quantity <= 0) global.inventory_slots[slot_index] = undefined;
+    return true;
 }
 
 /// 공격이 무언가에 맞았을 때 부릅니다 (scr_wild_resources 의 wild_harvest_hit).
@@ -507,7 +556,8 @@ function player_stats_draw_hud(_menu)
     var geo = player_stats_hud_geometry();
 
     // 체력이 깎이면 0.3초 동안 패널이 살짝 흔들립니다.
-    if (s.hp < _menu.ui_stats_prev_hp) _menu.ui_stats_hurt = 1;
+    // (굶주림처럼 매 프레임 조금씩 줄 때는 흔들지 않고, 한 번에 0.5 이상 깎일 때만)
+    if (s.hp < _menu.ui_stats_prev_hp - 0.5) _menu.ui_stats_hurt = 1;
     _menu.ui_stats_prev_hp = s.hp;
     _menu.ui_stats_hurt = max(0, _menu.ui_stats_hurt - dt / 0.3);
     if (_menu.ui_stats_hurt > 0)

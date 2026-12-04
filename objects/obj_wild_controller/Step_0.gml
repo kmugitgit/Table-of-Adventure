@@ -19,7 +19,7 @@ if (hero == noone || hero.inventory_open) exit;
 if (instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked) exit;
 if (variable_global_exists("developer") && global.developer.open) exit;
 if (variable_global_exists("minimap") && global.minimap.expanded) exit;
-// 설계도를 들고 있으면 왼쪽 클릭은 건축(obj_build_area)이 쓰고, 타일 커서도 숨깁니다.
+// 설계도를 들고 있으면 왼쪽 클릭은 건축(obj_blueprint_area)이 쓰고, 타일 커서도 숨깁니다.
 if (building_blocks_attack(hero)) exit;
 
 // Ignore the pointer while it is over the hotbar.
@@ -50,7 +50,19 @@ var on_bush = !is_undefined(hover) && hover.inst != noone && instance_exists(hov
     && wild_resource_family(hover.inst) == "bush";
 if (on_bush)
 {
-    if (!holding_rod && mouse_check_button_pressed(mb_left)) wild_bush_pick(hero, hover.inst);
+    if (!holding_rod && mouse_check_button_pressed(mb_left) && swing_timer <= 0)
+    {
+        // 수확도 공격처럼 베리 쪽을 보고 손을 휘두르며 잠깐 멈춥니다.
+        var bush_dx = point.x - hero.x;
+        var bush_dy = point.y - hero.y;
+        if (abs(bush_dx) >= abs(bush_dy)) hero.facing = bush_dx >= 0 ? HeroFacing.Right : HeroFacing.Left;
+        else hero.facing = bush_dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
+        if (wild_bush_pick(hero, hover.inst))
+        {
+            hero.start_attack();
+            swing_timer = wild_harvest_rules().swing_seconds;
+        }
+    }
 }
 else if (!holding_rod && mouse_check_button(mb_left) && swing_timer <= 0)
 {

@@ -215,6 +215,76 @@ if (room == rm_kitchen)
     exit;
 }
 
+// 획득 알림은 인벤토리를 열었을 때 어두워지는 화면 뒤에 보이도록 어둡게 덮기 전에 그립니다.
+// Gain notices stack from the lower-left. Older fourth-and-beyond lines fade immediately.
+if (variable_global_exists("inventory_gain_notices"))
+{
+    var notices = global.inventory_gain_notices;
+    var notice_delta = delta_time / 1000000;
+    for (var n = array_length(notices) - 1; n >= 0; n--)
+    {
+        notices[n].age += notice_delta;
+        if (notices[n].overflow_age >= 0) notices[n].overflow_age += notice_delta;
+        if (notices[n].age >= 2.5) array_delete(notices, n, 1);
+    }
+    var notice_scale = 3;
+    var notice_spacing = 24 * notice_scale;
+    for (var n = 0; n < array_length(notices); n++)
+    {
+        var notice = notices[n];
+        var alpha = notice.age <= 1 ? 1 : 1 - clamp((notice.age - 1) / 1.5, 0, 1);
+        var notice_y = display_get_gui_height() - 66
+            - (array_length(notices) - 1 - n) * notice_spacing;
+        // During the fade, drift the line upward as it disappears.
+        if (notice.age > 1)
+            notice_y -= clamp((notice.age - 1) / 1.5, 0, 1) * 18 * notice_scale;
+        if (notice.overflow_age >= 0)
+        {
+            alpha = min(alpha, 1 - clamp(notice.overflow_age / 0.4, 0, 1));
+            notice_y -= notice.overflow_age * 18 * notice_scale;
+        }
+        if (alpha <= 0) continue;
+        // 새 알림은 왼쪽에서 미끄러져 들어오고, 수량이 늘면 숫자가 톡 커집니다.
+        if (!variable_struct_exists(notice, "ui_enter"))
+        {
+            notice.ui_enter = 0;
+            notice.ui_last_quantity = notice.quantity;
+            notice.ui_pop = 0;
+        }
+        notice.ui_enter += notice_delta;
+        if (notice.quantity != notice.ui_last_quantity)
+        {
+            notice.ui_last_quantity = notice.quantity;
+            notice.ui_pop = 1;
+        }
+        notice.ui_pop = max(0, notice.ui_pop - notice_delta * 4);
+        var slide_x = (1 - ui_ease_out_back(notice.ui_enter / 0.32, 1.6)) * -90;
+        alpha = min(alpha, ui_ease_out_cubic(notice.ui_enter / 0.18));
+        var text_scale = notice_scale * (1 + 0.15 * ui_bump(1 - notice.ui_pop));
+        var notice_item = inventory_get_item(notice.id);
+        var icon_size = 10 * notice_scale;
+        var text_x = 16 + slide_x;
+        if (!is_undefined(notice_item))
+        {
+            ui_draw_item_icon(notice_item, text_x + icon_size * 0.5, notice_y, icon_size, alpha);
+            text_x += icon_size + 2 * notice_scale;
+        }
+        var label = notice.name + " x " + string(notice.quantity);
+        draw_set_font(inventory_font);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_middle);
+        draw_set_alpha(alpha);
+        draw_set_color(palette.shadow);
+        ui_draw_text_smooth(text_x + 1 + notice_scale, notice_y + notice_scale,
+            label, text_scale, text_scale, 0);
+        draw_set_color(palette.parchment);
+        ui_draw_text_smooth(text_x, notice_y, label, text_scale, text_scale, 0);
+    }
+    draw_set_alpha(1);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
 // 열 때는 배경이 서서히 어두워지고 패널이 아래에서 튀어 오르며,
 // 닫을 때는 핫바가 살짝 눌렸다가 제자리로 돌아옵니다.
 if (inventory_open && room != rm_kitchen)
@@ -291,8 +361,54 @@ for (var i = 0; i < array_length(slot_icons); i++)
         draw_set_valign(fa_top);
     }
 }
-if (inventory_open && hover_enabled && ui_inv_anim >= 1)
-    inventory_draw_hover_tooltip(inventory_hovered_item_data(id));
+
+// 재사용 대기시간: 공격하면 가방 전체의 도구(괭이·도끼·곡괭이 등) 칸에, 음식을 먹으면 모든 음식 칸에
+// 그림자가 가득 찼다가 위에서부터 걷히며 내려갑니다 (코어키퍼·마인크래프트처럼). 맨손·다른 아이템 칸에는 없습니다.
+// 농장의 도구·음식은 tool_cooldown_timer(프레임), 야생의 휘두르기는 obj_wild_controller.swing_timer(초)를 씁니다.
+// 음식을 먹으면 Step에서 cooldown_food_pending을 켭니다.
+if (!variable_instance_exists(id, "ui_cd_last")) { ui_cd_last = 0; ui_cd_max = 1; ui_cd_food = false; }
+if (!variable_instance_exists(id, "cooldown_food_pending")) cooldown_food_pending = false;
+if (tool_cooldown_timer > ui_cd_last)
+{
+    // 새 대기시간이 시작됨: 음식인지 공격·도구인지 기억합니다.
+    ui_cd_max = tool_cooldown_timer;
+    ui_cd_food = cooldown_food_pending;
+}
+cooldown_food_pending = false;
+ui_cd_last = tool_cooldown_timer;
+var timer_left = tool_cooldown_timer > 0 ? clamp(tool_cooldown_timer / max(1, ui_cd_max), 0, 1) : 0;
+var food_cooldown_left = ui_cd_food ? timer_left : 0;
+var tool_cooldown_left = ui_cd_food ? 0 : timer_left;
+if (instance_exists(obj_wild_controller) && obj_wild_controller.swing_timer > 0)
+    tool_cooldown_left = max(tool_cooldown_left, clamp(obj_wild_controller.swing_timer / wild_harvest_rules().swing_seconds, 0, 1));
+if (tool_cooldown_left > 0 || food_cooldown_left > 0)
+{
+    draw_set_color(c_black);
+    for (var cd_slot = 0; cd_slot < min(array_length(global.inventory_slots), layout.rows * inventory_columns); cd_slot++)
+    {
+        var cd_stack = global.inventory_slots[cd_slot];
+        if (!is_struct(cd_stack)) continue;
+        var cd_item = inventory_get_item(cd_stack.id);
+        if (is_undefined(cd_item)) continue;
+        var cd_amount = 0;
+        if (cd_item.kind == "tool" || cd_item.kind == "gear") cd_amount = tool_cooldown_left;
+        else if (!is_undefined(player_stats_food(cd_stack.id))) cd_amount = food_cooldown_left;
+        if (cd_amount <= 0) continue;
+        var cd_row = cd_slot div inventory_columns;
+        var cd_column = cd_slot mod inventory_columns;
+        var cd_lift = cd_slot == inventory_selected_slot ? select_lift : 0;
+        var cd_left = inventory_padding + cd_column * inventory_slot_step + 3;
+        var cd_right = inventory_padding + cd_column * inventory_slot_step + inventory_slot_size - 1 - 3;
+        var cd_top = inventory_row_top(cd_row, layout.first_top) - cd_lift + 4;
+        var cd_bottom = inventory_row_top(cd_row, layout.first_top) - cd_lift + inventory_slot_size - 1 - 3;
+        // 남은 비율만큼 아래쪽에 그림자를 남깁니다 (윗변이 점점 내려감).
+        var cd_shadow_top = cd_bottom - (cd_bottom - cd_top) * cd_amount;
+        draw_set_alpha(0.35 * panel_alpha);
+        draw_rectangle(panel_x + cd_left * panel_scale, panel_y + cd_shadow_top * panel_scale,
+            panel_x + (cd_right + 1) * panel_scale, panel_y + (cd_bottom + 1) * panel_scale, false);
+    }
+    draw_set_alpha(1);
+}
 
 // Show the selected inventory item's name without adding tool-specific stats.
 if (!instance_exists(obj_title_menu) || !obj_title_menu.gameplay_input_blocked)
@@ -328,72 +444,11 @@ if (!instance_exists(obj_title_menu) || !obj_title_menu.gameplay_input_blocked)
     }
 }
 
-// Gain notices stack from the lower-left. Older fourth-and-beyond lines fade immediately.
-if (variable_global_exists("inventory_gain_notices"))
-{
-    var notices = global.inventory_gain_notices;
-    var notice_delta = delta_time / 1000000;
-    for (var n = array_length(notices) - 1; n >= 0; n--)
-    {
-        notices[n].age += notice_delta;
-        if (notices[n].overflow_age >= 0) notices[n].overflow_age += notice_delta;
-        if (notices[n].age >= 2.5) array_delete(notices, n, 1);
-    }
-    var notice_scale = 3;
-    var notice_spacing = 24 * notice_scale;
-    for (var n = 0; n < array_length(notices); n++)
-    {
-        var notice = notices[n];
-        var alpha = notice.age <= 1 ? 1 : 1 - clamp((notice.age - 1) / 1.5, 0, 1);
-        var notice_y = display_get_gui_height() - 66
-            - (array_length(notices) - 1 - n) * notice_spacing;
-        // During the fade, drift the line upward as it disappears.
-        if (notice.age > 1)
-            notice_y -= clamp((notice.age - 1) / 1.5, 0, 1) * 18 * notice_scale;
-        if (notice.overflow_age >= 0)
-        {
-            alpha = min(alpha, 1 - clamp(notice.overflow_age / 0.4, 0, 1));
-            notice_y -= notice.overflow_age * 18 * notice_scale;
-        }
-        if (alpha <= 0) continue;
-        // 새 알림은 왼쪽에서 미끄러져 들어오고, 수량이 늘면 숫자가 톡 커집니다.
-        if (!variable_struct_exists(notice, "ui_enter"))
-        {
-            notice.ui_enter = 0;
-            notice.ui_last_quantity = notice.quantity;
-            notice.ui_pop = 0;
-        }
-        notice.ui_enter += notice_delta;
-        if (notice.quantity != notice.ui_last_quantity)
-        {
-            notice.ui_last_quantity = notice.quantity;
-            notice.ui_pop = 1;
-        }
-        notice.ui_pop = max(0, notice.ui_pop - notice_delta * 4);
-        var slide_x = (1 - ui_ease_out_back(notice.ui_enter / 0.32, 1.6)) * -90;
-        alpha = min(alpha, ui_ease_out_cubic(notice.ui_enter / 0.18));
-        var text_scale = notice_scale * (1 + 0.15 * ui_bump(1 - notice.ui_pop));
-        var notice_item = inventory_get_item(notice.id);
-        var icon_size = 10 * notice_scale;
-        var text_x = 16 + slide_x;
-        if (!is_undefined(notice_item))
-        {
-            ui_draw_item_icon(notice_item, text_x + icon_size * 0.5, notice_y, icon_size, alpha);
-            text_x += icon_size + 2 * notice_scale;
-        }
-        var label = notice.name + " x " + string(notice.quantity);
-        draw_set_font(inventory_font);
-        draw_set_halign(fa_left);
-        draw_set_valign(fa_middle);
-        draw_set_alpha(alpha);
-        draw_set_color(palette.shadow);
-        ui_draw_text_smooth(text_x + 1 + notice_scale, notice_y + notice_scale,
-            label, text_scale, text_scale, 0);
-        draw_set_color(palette.parchment);
-        ui_draw_text_smooth(text_x, notice_y, label, text_scale, text_scale, 0);
-    }
-    draw_set_alpha(1);
-}
+// 아이템 설명창(툴팁)과 기본 조합 패널은 핫바 위 아이템 이름보다 나중에 그려서 이름이 설명창을 가리지 않게 합니다.
+if (inventory_open && hover_enabled && ui_inv_anim >= 1)
+    inventory_draw_hover_tooltip(inventory_hovered_item_data(id));
+// 인벤토리 왼쪽의 기본 조합 패널과 재료 툴팁 (scr_inventory 아래쪽)
+crafting_draw(id, hover_enabled);
 
 // Draw the picked-up item just above and to the right of the pointer.
 if ((inventory_open || room == rm_restaurant) && is_struct(inventory_held_stack))

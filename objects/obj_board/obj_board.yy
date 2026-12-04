@@ -6,8 +6,8 @@
   "name":"obj_board",
   "overriddenProperties":[],
   "parent":{
-    "name":"kitchen",
-    "path":"folders/Objects/kitchen.yy",
+    "name":"object",
+    "path":"folders/Objects/object.yy",
   },
   "parentObjectId":null,
   "persistent":false,

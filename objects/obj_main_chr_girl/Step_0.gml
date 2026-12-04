@@ -30,6 +30,9 @@ if (keyboard_check_pressed(vk_tab))
     controls_complete("inventory");
 }
 
+// 설치된 나무 작업대 근처에서 E: 작업대 제작 창 열기/닫기.
+workbench_step(id);
+
 var wheel_direction = mouse_wheel_down() - mouse_wheel_up();
 // Ctrl + wheel zooms the camera instead of changing the hotbar slot.
 if (wheel_direction != 0 && keyboard_check(vk_control))
@@ -96,6 +99,8 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
     var double_click = left_pressed && pointer_slot == inventory_last_click_slot
         && current_time - inventory_last_click_time <= 400
         && has_held_item && inventory_held_stack.id == inventory_last_click_id;
+    // 기본 조합 패널(scr_inventory 아래쪽): 칸을 왼쪽 클릭하면 제작합니다.
+    var pointer_over_crafting = crafting_handle_input(id, left_pressed);
 
     if (pointer_slot >= 0 && (left_pressed || right_pressed))
     {
@@ -162,7 +167,7 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
     // Discard only outside the whole inventory panel, never in padding or slot gaps.
     var outside_inventory=!point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
         layout.x,layout.y,layout.x+layout.width*layout.scale,layout.y+layout.height*layout.scale);
-    if((room==rm_main||room==rm_survival)&&outside_inventory&&is_struct(inventory_held_stack)){
+    if((room==rm_main||room==rm_survival)&&outside_inventory&&!pointer_over_crafting&&is_struct(inventory_held_stack)){
         // Press outside to discard a carried stack; releasing an actual drag works too.
         // Clearing drag_mode after a right-button press prevents a second drop on release.
         if(right_pressed||(right_released&&inventory_drag_mode=="right"))inventory_drop_held(id,1);
@@ -204,6 +209,25 @@ if (room == rm_kitchen || room == rm_restaurant)
     exit;
 }
 
+// 음식 먹기: 그림자베리·꿀사과 등을 들고 우클릭 (채우는 양은 scr_ui_anim 의 player_stats_food).
+if (mouse_check_button_pressed(mb_right) && tool_cooldown_timer <= 0
+    && !is_undefined(player_stats_food(is_struct(global.inventory_slots[inventory_selected_slot])
+        ? global.inventory_slots[inventory_selected_slot].id : ""))
+    && !(variable_global_exists("minimap") && global.minimap.expanded)
+    && !(variable_global_exists("developer") && global.developer.open))
+{
+    var eat_layout = inventory_layout();
+    var over_hotbar_eat = point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
+        eat_layout.x, eat_layout.y, eat_layout.x + eat_layout.width * eat_layout.scale,
+        eat_layout.y + eat_layout.height * eat_layout.scale);
+    if (!over_hotbar_eat && player_stats_try_eat(id))
+    {
+        start_attack();   // 먹는 동안 잠깐 동작 포즈
+        tool_cooldown_timer = max(1, round(game_get_speed(gamespeed_fps) * 0.4));
+        cooldown_food_pending = true;   // Draw GUI: 이 대기시간은 음식 칸들에 그림자를 그립니다.
+    }
+}
+
 if (tool_use_timer > 0) tool_use_timer--;
 // 농장 클릭
 // - 왼쪽 버튼: 야생(obj_wild_controller)과 같은 공격. 누르고 있으면 일정 간격으로 계속 휘두르고,
@@ -233,7 +257,7 @@ if (selector != noone && !selector.pointer_over_hotbar(id))
             tool_cooldown_timer = max(1, round(game_get_speed(gamespeed_fps) * 0.5));
         }
     }
-    // 설계도를 들고 있으면 왼쪽 클릭은 건축(obj_build_area)이 씁니다.
+    // 설계도를 들고 있으면 왼쪽 클릭은 건축(obj_blueprint_area)이 씁니다.
     else if (mouse_check_button(mb_left) && tool_cooldown_timer <= 0 && !building_blocks_attack(id))
     {
         face_pointer = true;
@@ -338,8 +362,12 @@ if (move_x != 0 || move_y != 0)
     var right_margin = (sprite_get_bbox_right(sprite_index) + 1 - origin_x) * image_xscale;
     var top_margin = (origin_y - sprite_get_bbox_top(sprite_index)) * image_yscale;
     var bottom_margin = (sprite_get_bbox_bottom(sprite_index) + 1 - origin_y) * image_yscale;
-    var next_x = clamp(x + move_x * move_speed, left_margin, room_width - right_margin);
-    var next_y = clamp(y + move_y * move_speed, top_margin, room_height - bottom_margin);
+    // 프레임이 떨어져도 같은 속도로 걷도록 실제로 지난 시간만큼 움직입니다.
+    // move_speed는 "프레임당 px"(60fps 기준)이라 초당 속도로 바꾼 뒤 지난 시간을 곱합니다.
+    // 한 번에 0.05초까지만 반영해서 렉이 걸려도 벽을 뚫고 순간이동하지 않게 합니다.
+    var move_step = move_speed * game_get_speed(gamespeed_fps) * min(delta_time / 1000000, 0.05);
+    var next_x = clamp(x + move_x * move_step, left_margin, room_width - right_margin);
+    var next_y = clamp(y + move_y * move_step, top_margin, room_height - bottom_margin);
 
     // Use only the hero's feet to test the solid tower, not the head or the rotor.
     var feet_y = next_y + (sprite_get_bbox_bottom(sprite_index) - origin_y) * image_yscale;

@@ -1,13 +1,16 @@
-/// 설계도와 건축 구역 (obj_blueprint, obj_build_area).
+/// 설계도와 건축 구역 (obj_blueprint, obj_blueprint_area).
 ///
 /// - 설계도는 obj_blueprint 하나로 여러 종류를 씁니다. 인벤토리 아이템 id가 "blueprint_<종류>"이고,
 ///   종류별 이름·크기·아이콘 프레임은 building_blueprints()에 있습니다. (도구가 obj_hoe 하나로
 ///   "hoe_wood", "hoe_iron"...을 쓰는 것과 같은 방식)
-/// - 설계도를 손에 들면 obj_build_area 미리보기가 마우스를 따라 16px 칸에 맞춰 움직입니다.
-///   설치 가능: 3번째 프레임(index 2, 초록) / 불가능: 2번째 프레임(index 1, 빨강).
-///   왼쪽 클릭으로 설치하면 1번 프레임(index 0, 울타리)으로 남고 설계도 1장을 씁니다.
-/// - spr_build_area는 48x48을 16px씩 3x3(9조각)으로 나눈 나인슬라이스입니다. 모서리는 그대로,
+/// - 설계도를 손에 들면 obj_blueprint_area 미리보기가 마우스를 따라 16px 칸에 맞춰 움직입니다.
+///   구역은 spr_blueprint_area(울타리)로 그리고, 미리보기·이동 중에는 그 위에 spr_build_area를 덮습니다:
+///   설치 불가능: spr_build_area 1번 프레임(index 0, 빨강) / 가능: 2번 프레임(index 1, 초록).
+///   오른쪽 클릭으로 설치하면 울타리만 남고 설계도 1장을 씁니다. 이동한 구역을 놓을 때도 오른쪽 클릭입니다.
+/// - 설치할 수 있는 곳은 주인공 기본 사거리의 2배 안입니다 (building_in_reach, 구역이 조금이라도 걸치면 됨).
+/// - spr_blueprint_area는 48x48을 16px씩 3x3(9조각)으로 나눈 나인슬라이스입니다. 모서리는 그대로,
 ///   변과 가운데는 칸 수만큼 반복해서 그립니다(픽셀이 늘어나지 않게).
+/// - spr_build_area는 테두리 1px + 반투명 채우기라서 칸 크기에 맞춰 늘려 그립니다 (횃불·작업대 설치에도 씀).
 /// - 설치 불가: 물, 벽(절벽 윗면·옆면 포함), 나무·돌·덤불(그루터기 포함), 다른 건축 구역,
 ///   농장의 풍차·식당·작물. 맵 밖이나 빈 타일도 불가입니다.
 /// - 설치된 구역은 global.build_areas에 저장되어 방을 다시 들어오거나 저장/불러오기 해도 유지됩니다.
@@ -18,9 +21,13 @@
 /// - 미리보기 인스턴스(placed = false)가 방마다 하나 있어서 선택·메뉴·이동을 맡고 메뉴도 그립니다.
 
 #macro BUILD_TILE 16
-#macro BUILD_FRAME_PLACED 0    // 1번 프레임: 설치됨
-#macro BUILD_FRAME_BLOCKED 1   // 2번 프레임: 설치 불가
-#macro BUILD_FRAME_OK 2        // 3번 프레임: 설치 가능
+// 구역 인스턴스의 build_state에 담는 상태 (스프라이트 프레임 번호가 아님, building_draw_area 참고).
+// spr_blueprint_area는 1프레임이라 image_index에 담으면 0으로 돌아가므로 따로 둡니다.
+#macro BUILD_FRAME_PLACED 0    // 설치됨: 울타리(spr_blueprint_area)만
+#macro BUILD_FRAME_BLOCKED 1   // 설치 불가: 울타리 + spr_build_area 1번 프레임(빨강)
+#macro BUILD_FRAME_OK 2        // 설치 가능: 울타리 + spr_build_area 2번 프레임(초록)
+#macro BUILD_OVERLAY_BLOCKED 0 // spr_build_area 프레임: 설치 불가
+#macro BUILD_OVERLAY_OK 1      // spr_build_area 프레임: 설치 가능
 
 // ---- 데이터 ---------------------------------------------------------------------
 
@@ -97,6 +104,7 @@ function building_held_blueprint(_hero)
 function building_reset()
 {
     global.build_areas = [];
+    global.placed_objects = [];
     global.build_click_block = false;
     building_ui_reset();
 }
@@ -132,9 +140,15 @@ function building_areas()
     return global.build_areas;
 }
 
+/// 저장: 건축 구역과 설치한 아이템(횃불·작업대, kind: "placeable")을 한 목록으로 돌려줍니다.
 function building_snapshot()
 {
-    return building_areas();
+    var result = [];
+    var areas = building_areas();
+    for (var i = 0; i < array_length(areas); i++) array_push(result, areas[i]);
+    var placed = placeable_records();
+    for (var i = 0; i < array_length(placed); i++) array_push(result, placed[i]);
+    return result;
 }
 
 function building_restore(_saved)
@@ -145,6 +159,11 @@ function building_restore(_saved)
     {
         var area = _saved[i];
         if (!is_struct(area)) continue;
+        if (variable_struct_get(area, "kind") == "placeable")
+        {
+            placeable_restore_record(area);
+            continue;
+        }
         var room_name = variable_struct_get(area, "room_name");
         var blueprint_id = variable_struct_get(area, "blueprint_id");
         var col = variable_struct_get(area, "col");
@@ -165,7 +184,7 @@ function building_restore(_saved)
 /// 방에 들어올 때 (obj_main_chr_girl Create): 이 방의 설치된 구역과 미리보기 하나를 만듭니다.
 function building_spawn_room()
 {
-    with (obj_build_area) instance_destroy();
+    with (obj_blueprint_area) instance_destroy();
     if (!variable_global_exists("build_click_block")) global.build_click_block = false;
     building_ui_reset();
     if (room != rm_main && room != rm_survival) return;
@@ -177,6 +196,7 @@ function building_spawn_room()
         if (area.room_name != room_name) continue;
         building_create_area(area, true);
     }
+    placeable_spawn_room();
     // 미리보기는 설계도를 들었을 때만 보입니다. 설치 전이라 벽·오브젝트보다 앞에 그립니다.
     var preview = building_create_area({ room_name: room_name, blueprint_id: "", col: 0, row: 0, width: 1, height: 1, built: false }, false);
     preview.depth = building_front_depth();
@@ -184,10 +204,10 @@ function building_spawn_room()
 
 function building_create_area(_area, _placed)
 {
-    return instance_create_depth(_area.col * BUILD_TILE, _area.row * BUILD_TILE, building_depth(), obj_build_area, {
+    return instance_create_depth(_area.col * BUILD_TILE, _area.row * BUILD_TILE, building_depth(), obj_blueprint_area, {
         placed: _placed, area: _placed ? _area : undefined, blueprint_id: _area.blueprint_id,
         cell_col: _area.col, cell_row: _area.row, cell_w: _area.width, cell_h: _area.height,
-        image_index: _placed ? BUILD_FRAME_PLACED : BUILD_FRAME_BLOCKED,
+        build_state: _placed ? BUILD_FRAME_PLACED : BUILD_FRAME_BLOCKED,
         preview_shown: false
     });
 }
@@ -222,6 +242,14 @@ function building_area_free(_col, _row, _w, _h, _ignore = undefined)
         if (a.room_name != room_name || a == _ignore) continue;
         if (_col < a.col + a.width && _col + _w > a.col && _row < a.row + a.height && _row + _h > a.row) return false;
     }
+    // 설치한 횃불·작업대가 있는 칸도 불가.
+    var placed = placeable_records();
+    for (var i = 0; i < array_length(placed); i++)
+    {
+        var p = placed[i];
+        if (p.room_name != room_name) continue;
+        if (p.col >= _col && p.col < _col + _w && p.row >= _row && p.row < _row + _h) return false;
+    }
 
     // 주인공이 서 있는 자리(발 상자, 이동 충돌과 같은 크기)에는 설치할 수 없습니다.
     var hero = instance_find(obj_main_chr_girl, 0);
@@ -232,9 +260,22 @@ function building_area_free(_col, _row, _w, _h, _ignore = undefined)
             && feet.y2 > _row * BUILD_TILE && feet.y1 < (_row + _h) * BUILD_TILE) return false;
     }
 
+    // 기본 사거리의 2배 밖에는 설치할 수 없습니다.
+    if (hero != noone && !building_in_reach(hero, _col, _row, _w, _h)) return false;
+
     if (room == rm_survival) return building_area_free_wild(_col, _row, _w, _h);
     if (room == rm_main) return building_area_free_farm(_col, _row, _w, _h);
     return false;
+}
+
+/// 설치 사거리: 기본 사거리(hero_reach_box, 중심에서 24px)의 2배(48px = 1.5칸 더) 안에
+/// 구역의 칸이 하나라도 들어오면 true.
+#macro BUILD_REACH_MULTIPLIER 2
+function building_in_reach(_hero, _col, _row, _w, _h)
+{
+    var extra_tiles = 24 * (BUILD_REACH_MULTIPLIER - 1) / BUILD_TILE;
+    var box = hero_reach_box(_hero.x, wild_hero_feet(_hero), extra_tiles);
+    return _col <= box.c2 && _col + _w - 1 >= box.c1 && _row <= box.r2 && _row + _h - 1 >= box.r1;
 }
 
 /// 주인공 이동 충돌에 쓰는 발 상자 (obj_main_chr_girl Step과 같은 크기).
@@ -250,13 +291,14 @@ function building_blocks_rect(_x1, _y1, _x2, _y2)
 {
     var blocked = false;
     var moving = building_ui().moving;
-    with (obj_build_area)
+    with (obj_blueprint_area)
     {
         if (blocked || !placed || id == moving) continue;
         var left = cell_col * BUILD_TILE;
         var top = cell_row * BUILD_TILE;
         if (_x2 > left && _x1 < left + cell_w * BUILD_TILE && _y2 > top && _y1 < top + cell_h * BUILD_TILE) blocked = true;
     }
+    if (!blocked) blocked = placeable_blocks_rect(_x1, _y1, _x2, _y2);
     return blocked;
 }
 
@@ -364,9 +406,44 @@ function building_place(_hero, _blueprint_item, _col, _row, _w, _h)
 
 // ---- 그리기 ----------------------------------------------------------------------
 
-/// spr_build_area(48x48 = 16px 3x3 조각)를 _w x _h 칸 크기로 그립니다.
-/// 모서리는 한 번, 변과 가운데는 칸마다 반복합니다.
+/// 구역 하나를 _w x _h 칸 크기로 그립니다. _frame은 BUILD_FRAME_* 상태입니다.
+/// 울타리(spr_blueprint_area, 48x48 = 16px 3x3 조각)는 모서리는 한 번, 변과 가운데는 칸마다 반복하고,
+/// 미리보기 상태면 그 위에 spr_build_area(빨강/초록)를 덮습니다.
 function building_draw_area(_frame, _x, _y, _w, _h, _alpha = 1)
+{
+    building_draw_fence(_x, _y, _w, _h, _alpha);
+    if (_frame == BUILD_FRAME_BLOCKED) building_draw_overlay(BUILD_OVERLAY_BLOCKED, _x, _y, _w, _h, _alpha);
+    else if (_frame == BUILD_FRAME_OK) building_draw_overlay(BUILD_OVERLAY_OK, _x, _y, _w, _h, _alpha);
+}
+
+/// spr_build_area(테두리 1px + 반투명 채우기)를 칸 크기에 맞춰 그립니다.
+/// 테두리가 늘어나 두꺼워지지 않게 가운데·네 변·네 모서리를 따로 그립니다.
+function building_draw_overlay(_frame, _x, _y, _w, _h, _alpha = 1)
+{
+    var previous_filter = gpu_get_texfilter();
+    gpu_set_texfilter(false);
+    var sw = sprite_get_width(spr_build_area);
+    var sh = sprite_get_height(spr_build_area);
+    var w = _w * BUILD_TILE;
+    var h = _h * BUILD_TILE;
+    var f = _frame;
+    // 가운데
+    draw_sprite_part_ext(spr_build_area, f, 1, 1, sw - 2, sh - 2, _x + 1, _y + 1, (w - 2) / (sw - 2), (h - 2) / (sh - 2), c_white, _alpha);
+    // 위·아래·왼쪽·오른쪽 변
+    draw_sprite_part_ext(spr_build_area, f, 1, 0, sw - 2, 1, _x + 1, _y, (w - 2) / (sw - 2), 1, c_white, _alpha);
+    draw_sprite_part_ext(spr_build_area, f, 1, sh - 1, sw - 2, 1, _x + 1, _y + h - 1, (w - 2) / (sw - 2), 1, c_white, _alpha);
+    draw_sprite_part_ext(spr_build_area, f, 0, 1, 1, sh - 2, _x, _y + 1, 1, (h - 2) / (sh - 2), c_white, _alpha);
+    draw_sprite_part_ext(spr_build_area, f, sw - 1, 1, 1, sh - 2, _x + w - 1, _y + 1, 1, (h - 2) / (sh - 2), c_white, _alpha);
+    // 모서리
+    draw_sprite_part_ext(spr_build_area, f, 0, 0, 1, 1, _x, _y, 1, 1, c_white, _alpha);
+    draw_sprite_part_ext(spr_build_area, f, sw - 1, 0, 1, 1, _x + w - 1, _y, 1, 1, c_white, _alpha);
+    draw_sprite_part_ext(spr_build_area, f, 0, sh - 1, 1, 1, _x, _y + h - 1, 1, 1, c_white, _alpha);
+    draw_sprite_part_ext(spr_build_area, f, sw - 1, sh - 1, 1, 1, _x + w - 1, _y + h - 1, 1, 1, c_white, _alpha);
+    gpu_set_texfilter(previous_filter);
+}
+
+/// 울타리 (spr_blueprint_area 나인슬라이스).
+function building_draw_fence(_x, _y, _w, _h, _alpha = 1)
 {
     var previous_filter = gpu_get_texfilter();
     gpu_set_texfilter(false);
@@ -376,7 +453,7 @@ function building_draw_area(_frame, _x, _y, _w, _h, _alpha = 1)
         for (var c = 0; c < _w; c++)
         {
             var part_x = c == 0 ? 0 : (c == _w - 1 ? 2 : 1);
-            draw_sprite_part_ext(spr_build_area, _frame, part_x * BUILD_TILE, part_y * BUILD_TILE,
+            draw_sprite_part_ext(spr_blueprint_area, 0, part_x * BUILD_TILE, part_y * BUILD_TILE,
                 BUILD_TILE, BUILD_TILE, _x + c * BUILD_TILE, _y + r * BUILD_TILE, 1, 1, c_white, _alpha);
         }
     }
@@ -397,7 +474,7 @@ function building_draw_outline(_inst)
     if (!surface_exists(_inst.outline_surface)) _inst.outline_surface = surface_create(sw, sh);
     surface_set_target(_inst.outline_surface);
     draw_clear_alpha(c_black, 0);
-    building_draw_area(_inst.image_index, 1, 1, _inst.cell_w, _inst.cell_h);
+    building_draw_area(_inst.build_state, 1, 1, _inst.cell_w, _inst.cell_h);
     surface_reset_target();
 
     var previous_filter = gpu_get_texfilter();
@@ -435,7 +512,7 @@ function building_aim_cell(_hero)
 function building_area_at_cell(_col, _row)
 {
     var found = noone;
-    with (obj_build_area)
+    with (obj_blueprint_area)
     {
         if (found != noone || !placed) continue;
         if (_col >= cell_col && _col < cell_col + cell_w && _row >= cell_row && _row < cell_row + cell_h) found = id;
@@ -447,7 +524,9 @@ function building_area_at_cell(_col, _row)
 function building_hides_tile_cursor()
 {
     var ui = building_ui();
-    return ui.selected != noone || ui.moving != noone;
+    if (ui.selected != noone || ui.moving != noone) return true;
+    // 횃불·작업대를 들고 있으면 설계도처럼 타일 커서 대신 설치 미리보기만 보입니다.
+    return placeable_held_item(instance_find(obj_main_chr_girl, 0)) != "";
 }
 
 /// 손에 든 설계도가 없을 때: 구역 선택과 E 메뉴 입력. (미리보기 인스턴스의 Step에서 호출)
@@ -525,8 +604,8 @@ function building_move_step(_hero, _allowed)
     inst.x = col * BUILD_TILE;
     inst.y = row * BUILD_TILE;
     var can_place = building_area_free(col, row, inst.cell_w, inst.cell_h, inst.area);
-    inst.image_index = can_place ? BUILD_FRAME_OK : BUILD_FRAME_BLOCKED;
-    if (can_place && !global.build_click_block && mouse_check_button_pressed(mb_left))
+    inst.build_state = can_place ? BUILD_FRAME_OK : BUILD_FRAME_BLOCKED;
+    if (can_place && mouse_check_button_pressed(mb_right))
     {
         building_move_finish(inst, col, row);
         global.build_click_block = true;
@@ -540,7 +619,7 @@ function building_move_finish(_inst, _col, _row)
     _inst.cell_row = _row;
     _inst.x = _col * BUILD_TILE;
     _inst.y = _row * BUILD_TILE;
-    _inst.image_index = BUILD_FRAME_PLACED;
+    _inst.build_state = BUILD_FRAME_PLACED;
     _inst.depth = building_depth();
     _inst.area.col = _col;
     _inst.area.row = _row;
@@ -712,7 +791,7 @@ function building_draw_gui()
         else
         {
             // 고르기만 한 상태: [E] 메뉴 / 이동 중: [C] 취소 안내
-            var hint = ui.moving == target ? "클릭: 놓기   C: 이동 취소" : "E: 메뉴";
+            var hint = ui.moving == target ? "우클릭: 놓기   C: 이동 취소" : "E: 메뉴";
             var tw = string_width(hint) * s * 0.85 + 12 * s;
             var th = 16 * s;
             var hl = round(anchor.x - tw * 0.5);
@@ -747,4 +826,306 @@ function building_draw_gui()
     draw_set_font(old_font);
     draw_set_halign(old_halign);
     draw_set_valign(old_valign);
+}
+
+// =============================================================================
+// 설치 아이템 (횃불·나무 작업대)
+// - 손에 들면 마우스가 가리키는 16px 칸에 초록(설치 가능)/빨강(불가) 칸과 반투명 미리보기가 보이고,
+//   오른쪽 클릭으로 설치합니다. 설치 판정은 건축 구역과 같습니다 (building_area_free, 1x1칸).
+// - 설치한 것은 왼쪽 클릭(공격)으로 부숴서 회수합니다. 부수면 아이템이 바닥에 떨어집니다.
+// - 어떤 아이템이 설치되는지는 아이템 정의의 place 값으로 정합니다 (scr_inventory crafting_item_entries).
+//     place: { object, hits, hit_reset, outline, blocks, anim_first, anim_count, anim_fps, base_y, base_inset }
+// - 기록은 global.placed_objects에 { kind: "placeable", room_name, item_id, col, row }로 남고,
+//   building_snapshot()에 건축 구역과 함께 들어갑니다.
+// =============================================================================
+
+function placeable_records()
+{
+    if (!variable_global_exists("placed_objects") || !is_array(global.placed_objects)) global.placed_objects = [];
+    return global.placed_objects;
+}
+
+function placeable_ui()
+{
+    if (!variable_global_exists("placeable_ui_state") || !is_struct(global.placeable_ui_state))
+        global.placeable_ui_state = { preview: undefined, target: noone, hit_cooldown: 0 };
+    return global.placeable_ui_state;
+}
+
+/// 설치할 수 있는 아이템이면 place 정보를, 아니면 undefined.
+function placeable_info(_item_id)
+{
+    var item = inventory_get_item(_item_id);
+    if (is_undefined(item) || !variable_struct_exists(item, "place") || !is_struct(item.place)) return undefined;
+    return item.place;
+}
+
+function placeable_restore_record(_saved)
+{
+    var room_name = variable_struct_get(_saved, "room_name");
+    var item_id = variable_struct_get(_saved, "item_id");
+    var col = variable_struct_get(_saved, "col");
+    var row = variable_struct_get(_saved, "row");
+    if (!is_string(room_name) || !is_string(item_id) || !is_numeric(col) || !is_numeric(row)) return;
+    if (col < 0 || row < 0) return;
+    array_push(placeable_records(), { kind: "placeable", room_name: room_name, item_id: item_id, col: floor(col), row: floor(row) });
+}
+
+/// 방에 들어올 때 이 방에 설치된 것을 만듭니다 (building_spawn_room에서 호출).
+function placeable_spawn_room()
+{
+    var ui = placeable_ui();
+    ui.preview = undefined;
+    ui.target = noone;
+    if (room != rm_main && room != rm_survival) return;
+    var records = placeable_records();
+    var room_name = room_get_name(room);
+    for (var i = 0; i < array_length(records); i++)
+        if (records[i].room_name == room_name) placeable_create(records[i]);
+}
+
+/// 설치된 모습에서 땅에 닿는 맨 아래 픽셀의 방 y (칸 아래쪽 끝에서 base_inset px 위).
+/// 그리는 순서(depth)도 이 줄로 정해서, 주인공의 발이 이보다 아래면 주인공이 앞에 보입니다.
+function placeable_base_y(_info, _row)
+{
+    return (_row + 1) * BUILD_TILE - _info.base_inset;
+}
+
+/// 맨 아래 픽셀(base_y)이 placeable_base_y에 오도록 하는 인스턴스 y.
+function placeable_origin_y(_info, _row)
+{
+    var sprite = object_get_sprite(_info.object);
+    var offset = sprite_exists(sprite) ? _info.base_y - sprite_get_yoffset(sprite) : 0;
+    return placeable_base_y(_info, _row) - offset;
+}
+
+function placeable_create(_record)
+{
+    var info = placeable_info(_record.item_id);
+    if (is_undefined(info) || !object_exists(info.object)) return noone;
+    var px = _record.col * BUILD_TILE + BUILD_TILE * 0.5;
+    var py = placeable_origin_y(info, _record.row);
+    // 주인공 depth는 -발 y입니다 (obj_main_chr_girl Step). 같은 기준으로 맨 아래 픽셀 줄을 씁니다.
+    // place.flat: 바닥에 놓인 것(도마)은 주인공·나무보다 늘 아래에 그립니다 (건설 구역 depth 40 바로 위).
+    var inst_depth = (variable_struct_exists(info, "flat") && info.flat) ? 30 : -placeable_base_y(info, _record.row);
+    var inst = instance_create_depth(px, py, inst_depth, info.object, {
+        placed_record: _record, item_id: _record.item_id, cell_col: _record.col, cell_row: _record.row,
+        hits_taken: 0, last_hit_time: -100000, flash: 0, shake_time: 0
+    });
+    inst.image_speed = 0;
+    inst.image_index = info.anim_count > 0 ? info.anim_first : 0;
+    return inst;
+}
+
+function placeable_at_cell(_col, _row)
+{
+    var found = noone;
+    var objects = [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling];
+    for (var o = 0; o < array_length(objects); o++)
+    {
+        with (objects[o])
+        {
+            if (found != noone || !variable_instance_exists(id, "placed_record")) continue;
+            if (cell_col == _col && cell_row == _row) found = id;
+        }
+    }
+    return found;
+}
+
+/// 작업대처럼 막는 것(place.blocks)은 주인공 이동을 막습니다. 칸 아래쪽 절반만 막아서 뒤로 살짝 겹쳐 걸을 수 있습니다.
+function placeable_blocks_rect(_x1, _y1, _x2, _y2)
+{
+    var records = placeable_records();
+    var room_name = room_get_name(room);
+    for (var i = 0; i < array_length(records); i++)
+    {
+        var p = records[i];
+        if (p.room_name != room_name) continue;
+        var info = placeable_info(p.item_id);
+        if (is_undefined(info) || !info.blocks) continue;
+        var left = p.col * BUILD_TILE;
+        var top = p.row * BUILD_TILE + BUILD_TILE * 0.5;
+        if (_x2 > left && _x1 < left + BUILD_TILE && _y2 > top && _y1 < (p.row + 1) * BUILD_TILE) return true;
+    }
+    return false;
+}
+
+/// 손에 든(선택한 핫바 칸의) 설치 아이템 id, 없으면 "".
+function placeable_held_item(_hero)
+{
+    if (_hero == noone || !variable_global_exists("inventory_slots")) return "";
+    if (_hero.inventory_selected_slot >= array_length(global.inventory_slots)) return "";
+    var slot = global.inventory_slots[_hero.inventory_selected_slot];
+    if (!is_struct(slot) || is_undefined(placeable_info(slot.id))) return "";
+    return slot.id;
+}
+
+/// 손에 든 것이 낚싯대면 왼쪽 클릭은 낚시가 씁니다.
+function placeable_holding_rod(_hero)
+{
+    var slot = global.inventory_slots[_hero.inventory_selected_slot];
+    if (!is_struct(slot)) return false;
+    var item = inventory_get_item(slot.id);
+    return !is_undefined(item) && item.kind == "tool" && item.tool_kind == "rod";
+}
+
+/// 매 스텝 (obj_blueprint_area 미리보기 인스턴스의 Step에서 호출): 횃불 애니메이션, 설치 미리보기와 설치, 부수기.
+function placeable_step(_hero, _allowed)
+{
+    var ui = placeable_ui();
+    var dt = min(delta_time / 1000000, 0.1);
+    ui.hit_cooldown = max(0, ui.hit_cooldown - dt);
+    ui.preview = undefined;
+    ui.target = noone;
+
+    // 설치된 것의 애니메이션 (횃불: place.anim_first부터 anim_count장 반복)과 맞은 효과
+    var objects = [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling];
+    for (var o = 0; o < array_length(objects); o++)
+    {
+        with (objects[o])
+        {
+            if (!variable_instance_exists(id, "placed_record")) continue;
+            var info = placeable_info(item_id);
+            if (!is_undefined(info) && info.anim_count > 0)
+                image_index = info.anim_first + (floor(current_time / 1000 * info.anim_fps) mod info.anim_count);
+            if (flash > 0) flash = max(0, flash - dt * 7);
+            // 마지막 타격 뒤 hit_reset초 안에 다시 맞지 않으면 처음부터 다시 셉니다.
+            if (!is_undefined(info) && hits_taken > 0 && current_time - last_hit_time > info.hit_reset * 1000) hits_taken = 0;
+            if (shake_time > 0) shake_time = max(0, shake_time - dt);
+        }
+    }
+
+    if (!_allowed || _hero == noone) return;
+    if (building_blocks_attack(_hero)) return;
+    if (_hero.fishing.state != "idle") return;
+
+    // 설치 미리보기: 마우스가 가리키는 칸 (건축 구역 미리보기와 같은 방식)
+    var held_id = placeable_held_item(_hero);
+    if (held_id != "")
+    {
+        var point = wild_pointer_room();
+        if (!is_undefined(point))
+        {
+            var col = floor(point.x / BUILD_TILE);
+            var row = floor(point.y / BUILD_TILE);
+            var ok = building_area_free(col, row, 1, 1);
+            ui.preview = { col: col, row: row, item_id: held_id, ok: ok };
+            if (ok && mouse_check_button_pressed(mb_right)) placeable_place(_hero, held_id, col, row);
+        }
+    }
+
+    // 부수기 대상: 손이 닿는 칸 (야생·농장 타일 커서와 같은 칸)
+    var target = noone;
+    if (room == rm_survival)
+    {
+        var aim_point = wild_pointer_room();
+        var hover = is_undefined(aim_point) ? undefined : wild_harvest_target(_hero, aim_point);
+        if (!is_undefined(hover) && hover.inst == noone) target = placeable_at_cell(hover.col, hover.row);
+    }
+    else
+    {
+        var cell = building_aim_cell(_hero);
+        if (!is_undefined(cell)) target = placeable_at_cell(cell.col, cell.row);
+    }
+    ui.target = target;
+    if (target != noone && !placeable_holding_rod(_hero) && mouse_check_button(mb_left) && ui.hit_cooldown <= 0)
+    {
+        ui.hit_cooldown = wild_harvest_rules().swing_seconds;
+        placeable_hit(_hero, target);
+    }
+}
+
+function placeable_place(_hero, _item_id, _col, _row)
+{
+    var record = { kind: "placeable", room_name: room_get_name(room), item_id: _item_id, col: _col, row: _row };
+    array_push(placeable_records(), record);
+    placeable_create(record);
+    var slot = global.inventory_slots[_hero.inventory_selected_slot];
+    if (is_struct(slot))
+    {
+        slot.quantity -= 1;
+        if (slot.quantity <= 0) global.inventory_slots[_hero.inventory_selected_slot] = undefined;
+    }
+    sfx_play(snd_pickup_item, 0.08);
+}
+
+/// 한 번 치기. 도구와 상관없이 place.hits번 맞으면 기록을 지우고 아이템을 바닥에 떨어뜨립니다.
+function placeable_hit(_hero, _inst)
+{
+    var info = placeable_info(_inst.item_id);
+    if (current_time - _inst.last_hit_time > info.hit_reset * 1000) _inst.hits_taken = 0;
+    _inst.hits_taken += 1;
+    _inst.last_hit_time = current_time;
+    _inst.flash = 1;
+    _inst.shake_time = 0.2;
+    player_stats_on_attack_hit();
+    sfx_play(snd_attack_tree, 0.04);
+    if (_inst.hits_taken < info.hits) return;
+    sfx_play(snd_break_tree, 0.025);
+    var records = placeable_records();
+    for (var i = array_length(records) - 1; i >= 0; i--)
+        if (records[i] == _inst.placed_record) array_delete(records, i, 1);
+    var drop_x = _inst.cell_col * BUILD_TILE + BUILD_TILE * 0.5;
+    var drop_y = (_inst.cell_row + 1) * BUILD_TILE + 4;
+    item_drop_create(_inst.item_id, 1, drop_x, drop_y, room_get_name(room));
+    instance_destroy(_inst);
+    placeable_ui().target = noone;
+}
+
+/// 설치된 것 그리기 (obj_wood_crafting_table Draw에서 호출, 횃불은 기본 그리기를 씁니다).
+/// 부술 대상으로 고른 것은 place.outline이 true일 때만 흰 1px 테두리를 그립니다.
+function placeable_draw_instance(_inst)
+{
+    with (_inst)
+    {
+        if (!variable_instance_exists(id, "placed_record")) { draw_self(); continue; }
+        var info = placeable_info(item_id);
+        var wobble = shake_time > 0 ? round(sin(shake_time * 70) * 1 * (shake_time / 0.2)) : 0;
+        var bottom = is_undefined(info) ? (cell_row + 1) * BUILD_TILE - 1 : placeable_base_y(info, cell_row);
+        // 횃불은 떨어진 아이템 그림자와 비슷한 크기(가로 4, 세로 1.5), 작업대는 조금 더 큽니다.
+        if (object_index == obj_torch) draw_ground_shadow(x, bottom, 4, 1.5);
+        else if (!is_undefined(info) && variable_struct_exists(info, "shadow_dy"))
+            draw_ground_shadow(x, bottom + info.shadow_dy, info.shadow_w, info.shadow_h); // 묘목처럼 그림자 위치를 따로 정한 것
+        else draw_ground_shadow(x, bottom, 6, 2);
+        if (!is_undefined(info) && info.outline && placeable_ui().target == id)
+        {
+            gpu_set_fog(true, c_white, 0, 1);
+            draw_sprite_ext(sprite_index, image_index, x + wobble - 1, y, image_xscale, image_yscale, 0, c_white, 1);
+            draw_sprite_ext(sprite_index, image_index, x + wobble + 1, y, image_xscale, image_yscale, 0, c_white, 1);
+            draw_sprite_ext(sprite_index, image_index, x + wobble, y - 1, image_xscale, image_yscale, 0, c_white, 1);
+            draw_sprite_ext(sprite_index, image_index, x + wobble, y + 1, image_xscale, image_yscale, 0, c_white, 1);
+            gpu_set_fog(false, c_white, 0, 1);
+        }
+        draw_sprite_ext(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale, 0, c_white, 1);
+        if (flash > 0)
+        {
+            gpu_set_fog(true, c_white, 0, 1);
+            draw_sprite_ext(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale, 0, c_white, flash * 0.6);
+            gpu_set_fog(false, c_white, 0, 1);
+        }
+    }
+}
+
+/// 설치 미리보기 (obj_blueprint_area 미리보기 인스턴스의 Draw에서 호출, 맨 앞 깊이).
+/// 칸은 spr_build_area의 빨강(불가, 1번 프레임)/초록(가능, 2번 프레임), 그 위에 아이템을 반투명하게 그립니다.
+function placeable_draw_preview()
+{
+    var preview = placeable_ui().preview;
+    if (!is_struct(preview)) return;
+    var info = placeable_info(preview.item_id);
+    if (is_undefined(info)) return;
+    var previous_filter = gpu_get_texfilter();
+    gpu_set_texfilter(false);
+    var cell_x = preview.col * BUILD_TILE;
+    var cell_y = preview.row * BUILD_TILE;
+    building_draw_overlay(preview.ok ? BUILD_OVERLAY_OK : BUILD_OVERLAY_BLOCKED, cell_x, cell_y, 1, 1, 1);
+    var sprite = object_get_sprite(info.object);
+    if (sprite_exists(sprite))
+    {
+        var px = cell_x + BUILD_TILE * 0.5;
+        var py = placeable_origin_y(info, preview.row);
+        var frame = info.anim_count > 0 ? info.anim_first : 0;
+        draw_sprite_ext(sprite, frame, px, py, 1, 1, 0, preview.ok ? c_white : make_color_rgb(255, 120, 110), 0.6);
+    }
+    gpu_set_texfilter(previous_filter);
 }

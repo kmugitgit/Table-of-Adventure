@@ -34,8 +34,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"spr_build_area",
-    "path":"sprites/spr_build_area/spr_build_area.yy",
+    "name":"spr_blueprint_area",
+    "path":"sprites/spr_blueprint_area/spr_blueprint_area.yy",
   },
   "spriteMaskId":null,
   "visible":true,

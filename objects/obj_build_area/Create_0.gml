@@ -8,7 +8,7 @@ if (!variable_instance_exists(id, "cell_col")) cell_col = floor(x / BUILD_TILE);
 if (!variable_instance_exists(id, "cell_row")) cell_row = floor(y / BUILD_TILE);
 if (!variable_instance_exists(id, "cell_w")) cell_w = 1;
 if (!variable_instance_exists(id, "cell_h")) cell_h = 1;
-sprite_index = spr_build_area;
+sprite_index = spr_blueprint_area;
 image_speed = 0;
 // 미리보기 인스턴스도 늘 visible이어야 Draw GUI(메뉴)가 돌아갑니다. 미리보기는 preview_shown일 때만 그립니다.
 visible = true;

@@ -29,8 +29,8 @@ walk_frame = function(_direction)
     var available = max(1, min(walk_frame_count, sprite_get_number(sprite_index) - start));
     return start + (floor(walk_phase) mod available);
 };
-// 이동 속도 (초당 픽셀). 70 → 90 으로 올렸습니다.
-move_speed = 90 / game_get_speed(gamespeed_fps);
+// 이동 속도 (초당 픽셀). 기본값은 60입니다.
+move_speed = 60 / game_get_speed(gamespeed_fps);
 developer_initialize();
 if(global.developer.speed_override>=0)move_speed=global.developer.speed_override/game_get_speed(gamespeed_fps);
 facing = HeroFacing.Down;

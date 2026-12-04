@@ -44,9 +44,17 @@ function wild_biomes_initialize()
             { kind: "stone", density: 0.010, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9 },
             // Loose stones gather on the stone floor around the stone walls.
             { kind: "stone", density: 0.040, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9 },
-            { kind: "tree", density: 0.085, cluster: true, on: [WILD_GRASS], gap: 1, min_dist: 9,
-              // Of the tree spots: 5% become apple trees and 10% berry bushes.
-              variants: [{ kind: "apple_tree", chance: 0.05 }, { kind: "berry_bush", chance: 0.10 }] }
+            // 나무는 보통 나무와 사과나무 둘로만 나뉩니다 (사과나무 5%).
+            // 예전에 베리 덤불이 나무 자리의 10%였던 만큼 나무 밀도를 0.085 -> 0.0765로 낮춰 숲 모양은 그대로 둡니다.
+            { kind: "tree", density: 0.0765, cluster: true, on: [WILD_GRASS], gap: 1, min_dist: 9,
+              variants: [{ kind: "apple_tree", chance: 0.0556 }] },
+            // 그림자베리 덤불: 나무와 따로 굴리는 자기만의 확률입니다 (칸당 0.85%, 예전과 같은 값).
+            { kind: "berry_bush", density: 0.0085, cluster: true, on: [WILD_GRASS], gap: 1, min_dist: 9 },
+            // 하트비트: 나무·베리 덤불 규칙과 상관없이 따로 굴리는 자기만의 확률입니다 (칸당 0.2125%).
+            // 처음(0.425%)이 너무 자주 나와서 절반으로 줄였습니다.
+            // 흙·잔디에서만 나오고, 한 번 나오면 주변에 2~4개가 함께 자랍니다.
+            { kind: "heartbeet", density: 0.002125, cluster: false, on: [WILD_GRASS, WILD_DIRT],
+              gap: 0, min_dist: 9, group: { min: 2, max: 4 } }
         ],
         boss: undefined
     });

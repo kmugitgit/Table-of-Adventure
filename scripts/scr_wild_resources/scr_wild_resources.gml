@@ -8,7 +8,7 @@
 function wild_harvest_rules()
 {
     static rules = {
-        hand_damage: 5,        // bare hand; tools use the same value until axes/pickaxes exist
+        hand_damage: 5,        // bare hand; axes/pickaxes use chop_power/mine_power (wild_tool_damage)
         reach_half: 24,        // reach box: 1.5 tiles each way from the hero's centre and feet
         swing_seconds: 0.32,   // time between hits while the mouse button is held
         hp_bar_seconds: 2.5
@@ -24,21 +24,21 @@ function wild_resource_kind(_kind)
     static tree_leaves = [make_color_rgb(64, 140, 58), make_color_rgb(44, 108, 46), make_color_rgb(98, 170, 70)];
     static kinds = {
         tree: {
-            family: "tree", object: obj_tree, hp: 40, footprint_w: 1, footprint_h: 1,
-            drop_item: "obj_wood", drop_min: 3, drop_max: 6,
+            family: "tree", object: obj_tree, hp: 60, footprint_w: 1, footprint_h: 1,
+            drop_item: "obj_wood", drop_min: 3, drop_max: 5,
             bonus_item: "obj_wood_sapling", bonus_chance: 0.5,
-            fruit_item: "", fruit_min: 0, fruit_max: 0,
-            regen_delay: 10, regen_per_second: 4,   // 10 s after the last hit, back to full in 10 s
+            fruit_item: "", fruit_min: 0, fruit_max: 0, fruit_chance: 0,
+            regen_delay: 10, regen_per_second: 4,   // 10 s after the last hit
             chunk_every: 0, chunk_item: "",
             stump_frame: 4, chip_colours: tree_chips, leaf_colours: tree_leaves,
             map_colour: make_color_rgb(30, 86, 38)
         },
-        // Same as a tree, but also drops 1-3 honey apples when chopped down.
+        // Same as a tree, but has a always drops 1-2 honey apples when chopped down.
         apple_tree: {
-            family: "tree", object: obj_apple_tree, hp: 40, footprint_w: 1, footprint_h: 1,
-            drop_item: "obj_wood", drop_min: 3, drop_max: 6,
+            family: "tree", object: obj_apple_tree, hp: 60, footprint_w: 1, footprint_h: 1,
+            drop_item: "obj_wood", drop_min: 3, drop_max: 5,
             bonus_item: "obj_wood_sapling", bonus_chance: 0.5,
-            fruit_item: "obj_HoneyApple", fruit_min: 1, fruit_max: 3,
+            fruit_item: "obj_HoneyApple", fruit_min: 1, fruit_max: 2, fruit_chance: 1,
             regen_delay: 10, regen_per_second: 4,
             chunk_every: 0, chunk_item: "",
             stump_frame: 4, chip_colours: tree_chips, leaf_colours: tree_leaves,
@@ -49,17 +49,29 @@ function wild_resource_kind(_kind)
             family: "bush", object: obj_berry_bush, hp: 3, footprint_w: 2, footprint_h: 2,
             drop_item: "obj_ShadowBerry", drop_min: 1, drop_max: 1,
             bonus_item: "", bonus_chance: 0,
-            fruit_item: "", fruit_min: 0, fruit_max: 0,
+            fruit_item: "", fruit_min: 0, fruit_max: 0, fruit_chance: 0,
             regen_delay: 0, regen_per_second: 0,
             chunk_every: 0, chunk_item: "",
             stump_frame: -1, chip_colours: [], leaf_colours: [make_color_rgb(56, 120, 60), make_color_rgb(40, 96, 52)],
             map_colour: make_color_rgb(48, 104, 52)
         },
+        // 하트비트: 흙·잔디에 2~4개씩 모여 자라는 작물. 클릭하면 하나 수확하고 사라집니다.
+        heartbeet: {
+            family: "bush", object: obj_Heartbeet_crop, hp: 1, footprint_w: 1, footprint_h: 1,
+            drop_item: "crop_HeartBeet_normal", drop_min: 1, drop_max: 1,
+            bonus_item: "", bonus_chance: 0,
+            fruit_item: "", fruit_min: 0, fruit_max: 0, fruit_chance: 0,
+            regen_delay: 0, regen_per_second: 0,
+            chunk_every: 0, chunk_item: "",
+            remove_on_pick: true,
+            stump_frame: -1, chip_colours: [], leaf_colours: [make_color_rgb(150, 56, 76), make_color_rgb(70, 130, 60)],
+            map_colour: make_color_rgb(150, 56, 76)
+        },
         stone: {
             family: "stone", object: obj_rock, hp: 100, footprint_w: 2, footprint_h: 2,
             drop_item: "obj_stone", drop_min: 2, drop_max: 3,
             bonus_item: "", bonus_chance: 0,
-            fruit_item: "", fruit_min: 0, fruit_max: 0,
+            fruit_item: "", fruit_min: 0, fruit_max: 0, fruit_chance: 0,
             regen_delay: 0, regen_per_second: 0,
             chunk_every: 20, chunk_item: "obj_stone",   // one stone at 80, 60, 40, 20 hp
             stump_frame: -1, chip_colours: [make_color_rgb(136, 136, 146), make_color_rgb(104, 104, 116), make_color_rgb(170, 170, 178)],
@@ -89,9 +101,12 @@ function wild_register_items()
     var materials = [
         { id: "obj_wood", object: obj_wood, name: "목재", price: 2, description: "시작의 숲 나무를 베어 얻은 목재." },
         { id: "obj_stone", object: obj_stone, name: "돌", price: 2, description: "시작의 숲 바위를 깨서 얻은 돌." },
-        { id: "obj_wood_sapling", object: obj_wood_sapling, name: "나무 묘목", price: 3, description: "나무를 베면 가끔 얻는 묘목." },
-        { id: "obj_HoneyApple", object: obj_HoneyApple, name: "꿀사과", price: 4, description: "사과나무를 베면 얻는 달콤한 사과." },
-        { id: "obj_ShadowBerry", object: obj_ShadowBerry, name: "그림자베리", price: 3, description: "베리 덤불에서 딴 열매." }
+        { id: "obj_wood_sapling", object: obj_wood_sapling, name: "나무 묘목", price: 3, description: "나무를 베면 가끔 얻는 묘목.",
+          // 들고 오른쪽 클릭하면 심습니다 (scr_building placeable). 설치 후 모습은 2번 프레임.
+          place: { object: obj_wood_sapling, hits: 2, hit_reset: 1, outline: true, blocks: false,
+                   anim_first: 1, anim_count: 1, anim_fps: 0, base_y: 23, base_inset: 4, shadow_dy: 0, shadow_w: 4, shadow_h: 1.5 } },
+        { id: "obj_HoneyApple", object: obj_HoneyApple, name: "꿀사과", price: 4, description: "사과나무를 베면 얻는 달콤한 사과.", kind_label: "음식" },
+        { id: "obj_ShadowBerry", object: obj_ShadowBerry, name: "그림자베리", price: 3, description: "베리 덤불에서 딴 열매.", kind_label: "음식" }
     ];
     for (var i = 0; i < array_length(materials); i++)
     {
@@ -109,6 +124,9 @@ function wild_register_items()
         };
         // inventory_bind_objects() resets sprites from objects; keep this one.
         if (variable_struct_exists(entry, "sprite")) definition.fixed_sprite = entry.sprite;
+        // 툴팁의 분류 표시 (먹을 수 있는 열매는 "음식"). kind는 "item" 그대로 두어 요리 음식과 섞이지 않게 합니다.
+        if (variable_struct_exists(entry, "kind_label")) definition.kind_label = entry.kind_label;
+        if (variable_struct_exists(entry, "place")) definition.place = entry.place;
         global.inventory_definitions[$ entry.id] = definition;
     }
 }
@@ -123,6 +141,7 @@ function wild_resource_footprint(_res)
     var family = wild_resource_family(_res);
     // The sprite's bottom edge sits on the tile's bottom edge, so the trunk ends 4 px above it.
     if (family == "tree") return { x1: left + 3, y1: top + 5, x2: left + 13, y2: top + 11 };
+    if (_res.resource_kind == "heartbeet") return { x1: left + 2, y1: top + 6, x2: left + 14, y2: top + 15 };
     if (family == "bush") return { x1: left + 3, y1: top + 17, x2: left + 29, y2: top + 30 };
     return { x1: left + 2, y1: top + 14, x2: left + 30, y2: top + 29 };
 }
@@ -154,6 +173,12 @@ function wild_resource_refresh_frame(_res)
     var def = wild_resource_kind(_res.resource_kind);
     if (_res.stump && def.stump_frame >= 0) { _res.image_index = def.stump_frame; return; }
     var family = wild_resource_family(_res);
+    if (_res.resource_kind == "heartbeet")
+    {
+        // 다 자란 모습(마지막 프레임)으로 고정합니다.
+        _res.image_index = sprite_get_number(_res.sprite_index) - 1;
+        return;
+    }
     if (family == "bush")
     {
         // Frame 0 full, one frame further per berry picked, frame 3 empty.
@@ -201,7 +226,8 @@ function wild_resources_spawn_begin(_world)
     return {
         occupied: array_create(_world.columns * _world.rows, false),
         cells: wild_resource_state(_world.seed),
-        cluster: wild_noise_create(_world, 9, 501)
+        cluster: wild_noise_create(_world, 9, 501),
+        group_centres: []   // 하트비트 무리의 중심 칸들 (서로 20타일 이상 떨어뜨리려고 기억합니다)
     };
 }
 
@@ -243,6 +269,33 @@ function wild_resources_spawn_rows(_world, _spawn, _row_from, _row_to)
                 }
                 var def = wild_resource_kind(kind);
                 if (!wild_resource_fits(_world, occupied, col, row, def, rule, biome.index)) continue;
+                // 무리 규칙(하트비트): 한 번 나오면 주변 2~4칸에 같이 자랍니다.
+                if (variable_struct_exists(rule, "group"))
+                {
+                    // 다른 무리의 중심에서 20타일 안이면 이 무리는 만들지 않습니다.
+                    var too_close = false;
+                    for (var gi = 0; gi < array_length(_spawn.group_centres); gi++)
+                    {
+                        var centre = _spawn.group_centres[gi];
+                        if (centre.kind == kind && point_distance(centre.col, centre.row, col, row) < 20) { too_close = true; break; }
+                    }
+                    if (too_close) continue;
+                    var wanted = irandom_range(rule.group.min, rule.group.max);
+                    var made = 0;
+                    var tries = 0;
+                    while (made < wanted && tries < 24)
+                    {
+                        // 앞쪽 시도는 바로 옆 칸(인접 8칸, 대각선 포함)을 먼저 노리고, 안 되면 2칸 밖까지 넓힙니다.
+                        var reach = tries < 12 ? 1 : 2;
+                        var gx = tries == 0 ? col : col + irandom_range(-reach, reach);
+                        var gy = tries == 0 ? row : row + irandom_range(-reach, reach);
+                        tries++;
+                        if (gx < 1 || gy < 1 || gx >= columns - 2 || gy >= rows - 2) continue;
+                        if (wild_resource_place(_world, _spawn, kind, gx, gy, rule, biome.index)) made++;
+                    }
+                    if (made > 0) array_push(_spawn.group_centres, { kind: kind, col: col, row: row });
+                    break;
+                }
 
                 var key = string(col) + "_" + string(row);
                 var saved = variable_struct_exists(cells, key) ? cells[$ key] : undefined;
@@ -254,27 +307,55 @@ function wild_resources_spawn_rows(_world, _spawn, _row_from, _row_to)
                         var cy = row + fy;
                         if (cx >= 0 && cy >= 0 && cx < columns && cy < rows) occupied[cy * columns + cx] = true;
                     }
-                var px = col * 16 + def.footprint_w * 8;
-                // Sprite origins are centred; the sprite's bottom edge sits on the bottom edge of
-                // its (lowest) tile. Tree 48x64: origin 32 above the bottom. Bush 32x32: 16.
-                var py = def.family == "tree" ? row * 16 + 16 - 32 : (def.family == "bush" ? row * 16 + 32 - 16 : row * 16 + 16);
-                // Draw order follows the bottom of the trunk / leaves, where the hero's feet pass.
-                var base_depth = def.family == "tree" ? -(row * 16 + 12)
-                    : (def.family == "bush" ? -(row * 16 + 31) : -(row + def.footprint_h) * 16);
-                var inst = instance_create_depth(px, py, base_depth, def.object, {
-                    resource_kind: kind, cell_col: col, cell_row: row, cell_key: key,
-                    hp: is_struct(saved) ? saved.hp : def.hp, stump: is_struct(saved) ? saved.stump : false
-                });
-                wild_resource_paint_map(_world, inst);
-                // Remembered so re-entering the room puts the same resource back without
-                // rolling the whole forest again (wild_resources_restore).
-                if (variable_struct_exists(_world, "spawn_records"))
-                    array_push(_world.spawn_records, { kind: kind, object: def.object, col: col, row: row,
-                        key: key, x: px, y: py, depth: base_depth });
+                wild_resource_create(_world, kind, col, row, key, saved);
                 break;
             }
         }
     }
+}
+
+/// Creates one resource at a cell and remembers it for re-entry (wild_resources_restore).
+function wild_resource_create(_world, _kind, _col, _row, _key, _saved)
+{
+    var def = wild_resource_kind(_kind);
+    var px = _col * 16 + def.footprint_w * 8;
+    // Sprite origins are centred; the sprite's bottom edge sits on the bottom edge of
+    // its (lowest) tile. Tree 48x64: origin 32 above the bottom. Bush 32x32: 16. Heartbeet 16x16: 8.
+    var py = def.family == "tree" ? _row * 16 + 16 - 32 : (def.family == "bush" ? _row * 16 + def.footprint_h * 16 - def.footprint_h * 8 : _row * 16 + 16);
+    // Draw order follows the bottom of the trunk / leaves, where the hero's feet pass.
+    var base_depth = def.family == "tree" ? -(_row * 16 + 12)
+        : (def.family == "bush" ? -(_row * 16 + def.footprint_h * 16 - 1) : -(_row + def.footprint_h) * 16);
+    var inst = instance_create_depth(px, py, base_depth, def.object, {
+        resource_kind: _kind, cell_col: _col, cell_row: _row, cell_key: _key,
+        hp: is_struct(_saved) ? _saved.hp : def.hp, stump: is_struct(_saved) ? _saved.stump : false
+    });
+    wild_resource_paint_map(_world, inst);
+    // Remembered so re-entering the room puts the same resource back without
+    // rolling the whole forest again (wild_resources_restore).
+    if (variable_struct_exists(_world, "spawn_records"))
+        array_push(_world.spawn_records, { kind: _kind, object: def.object, col: _col, row: _row,
+            key: _key, x: px, y: py, depth: base_depth });
+    return inst;
+}
+
+/// Places one resource of a group if its cell is free and fits; returns true when it did.
+function wild_resource_place(_world, _spawn, _kind, _col, _row, _rule, _biome_index)
+{
+    var def = wild_resource_kind(_kind);
+    if (!wild_resource_fits(_world, _spawn.occupied, _col, _row, def, _rule, _biome_index)) return false;
+    var key = string(_col) + "_" + string(_row);
+    var saved = variable_struct_exists(_spawn.cells, key) ? _spawn.cells[$ key] : undefined;
+    // 이미 수확한 칸은 비워 둡니다 (그 칸은 사용한 것으로 칩니다).
+    for (var fy = -_rule.gap; fy < def.footprint_h + _rule.gap; fy++)
+        for (var fx = -_rule.gap; fx < def.footprint_w + _rule.gap; fx++)
+        {
+            var cx = _col + fx;
+            var cy = _row + fy;
+            if (cx >= 0 && cy >= 0 && cx < _world.columns && cy < _world.rows) _spawn.occupied[cy * _world.columns + cx] = true;
+        }
+    if (is_struct(saved) && saved.removed) return true;
+    wild_resource_create(_world, _kind, _col, _row, key, saved);
+    return true;
 }
 
 /// Re-entry: creates the resources remembered by wild_resources_spawn_rows, from record _from,
@@ -340,7 +421,7 @@ function wild_harvest_hit(_hero, _res, _controller)
     var def = wild_resource_kind(_res.resource_kind);
     var base = wild_resource_base(_res);
     var old_hp = _res.hp;
-    _res.hp = max(0, _res.hp - rules.hand_damage);
+    _res.hp = max(0, _res.hp - wild_tool_damage(_hero, wild_resource_family(_res)));
     _res.shake_time = 0.2;
     _res.flash = 1;
     _res.hp_bar_timer = rules.hp_bar_seconds;
@@ -372,7 +453,7 @@ function wild_harvest_hit(_hero, _res, _controller)
     {
         wild_resource_drop(def.drop_item, irandom_range(def.drop_min, def.drop_max), base);
         if (def.bonus_item != "" && random(1) < def.bonus_chance) wild_resource_drop(def.bonus_item, 1, base);
-        if (def.fruit_item != "") wild_resource_drop(def.fruit_item, irandom_range(def.fruit_min, def.fruit_max), base);
+        if (def.fruit_item != "" && random(1) < def.fruit_chance) wild_resource_drop(def.fruit_item, irandom_range(def.fruit_min, def.fruit_max), base);
         if (def.stump_frame >= 0) _res.stump = true;
         else _res.removed = true;
         // Particles stay on the resource's own layer; a removed stone hands them to the controller.
@@ -389,6 +470,22 @@ function wild_harvest_hit(_hero, _res, _controller)
     return false;
 }
 
+/// 한 번 칠 때의 피해: 맨손은 hand_damage, 손에 든 아이템에 벌목(chop_power)·채광(mine_power)이 있으면
+/// 나무에는 벌목, 돌에는 채광 값을 씁니다 (나무 도끼·나무 곡괭이, scr_inventory crafting_item_entries).
+function wild_tool_damage(_hero, _family)
+{
+    var damage = wild_harvest_rules().hand_damage;
+    if (_hero == noone || !instance_exists(_hero) || !variable_global_exists("inventory_slots")) return damage;
+    if (_hero.inventory_selected_slot >= array_length(global.inventory_slots)) return damage;
+    var slot = global.inventory_slots[_hero.inventory_selected_slot];
+    if (!is_struct(slot)) return damage;
+    var item = inventory_get_item(slot.id);
+    if (is_undefined(item)) return damage;
+    if (_family == "tree" && variable_struct_exists(item, "chop_power")) damage = max(damage, item.chop_power);
+    if (_family == "stone" && variable_struct_exists(item, "mine_power")) damage = max(damage, item.mine_power);
+    return damage;
+}
+
 /// Picks one berry from a bush. Returns true when something was picked.
 function wild_bush_pick(_hero, _res)
 {
@@ -399,6 +496,15 @@ function wild_bush_pick(_hero, _res)
     _res.shake_time = 0.15;
     sfx_play(snd_harvest_berry, 0.06);
     wild_resource_drop(def.drop_item, 1, base);
+    // 하트비트처럼 한 번 따면 사라지는 작물: 칸을 비우고 다시 나오지 않게 기록합니다.
+    if (variable_struct_exists(def, "remove_on_pick") && def.remove_on_pick)
+    {
+        _res.removed = true;
+        wild_resource_save(_res);
+        wild_resource_paint_map(global.wild_world, _res);
+        instance_destroy(_res);
+        return true;
+    }
     wild_particles_leaves(_res, base, def.leaf_colours, 2, 6, 20);
     wild_resource_refresh_frame(_res);
     wild_resource_save(_res);
@@ -498,8 +604,10 @@ function wild_harvest_target(_hero, _point)
     var best_depth = 100000000;
     with (obj_wild_resource)
     {
-        if (stump || removed || wild_resource_family(id) != "stone") continue;
+        // 싼 검사(마우스가 상자 안인지)를 먼저 해서 매 프레임 모든 자원의 종류를 찾지 않게 합니다.
+        if (stump || removed) continue;
         if (!point_in_rectangle(_point.x, _point.y, bbox_left, bbox_top, bbox_right, bbox_bottom)) continue;
+        if (wild_resource_family(id) != "stone") continue;
         if (depth < best_depth) { pointed = id; best_depth = depth; }
     }
     var inst = noone;

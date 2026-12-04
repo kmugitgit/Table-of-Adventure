@@ -152,7 +152,7 @@ function scr_cooking_station_entries()
         {
             id: "board",
             name: "도마",
-            object_id: obj_board,
+            object_id: obj_board_UI,
             sprite_frame: 6,
             display_order: 1,
             display_size: 288,
@@ -162,7 +162,7 @@ function scr_cooking_station_entries()
         {
             id: "pot",
             name: "냄비",
-            object_id: obj_pot,
+            object_id: obj_pot_UI,
             sprite_frame: 0,
             display_order: 4,
             display_size: 288,
@@ -172,7 +172,7 @@ function scr_cooking_station_entries()
         {
             id: "mortar",
             name: "절구",
-            object_id: obj_mortar,
+            object_id: obj_mortar_UI,
             sprite_frame: 0,
             display_order: 2,
             display_size: 288,
@@ -182,7 +182,7 @@ function scr_cooking_station_entries()
         {
             id: "pan",
             name: "후라이팬",
-            object_id: obj_pan,
+            object_id: obj_pan_UI,
             sprite_frame: 0,
             display_order: 3,
             display_size: 288,
@@ -192,7 +192,7 @@ function scr_cooking_station_entries()
         {
             id: "plate",
             name: "접시",
-            object_id: obj_plate,
+            object_id: obj_plate_UI,
             sprite_frame: 0,
             display_order: 0,
             display_size: 288,

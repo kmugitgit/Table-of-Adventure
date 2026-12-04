@@ -27,7 +27,10 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":{"name":"spr_IceCarrot","path":"sprites/spr_IceCarrot/spr_IceCarrot.yy",},
+  "spriteId":{
+    "name":"spr_IceCarrot",
+    "path":"sprites/spr_IceCarrot/spr_IceCarrot.yy",
+  },
   "spriteMaskId":null,
   "visible":true,
 }

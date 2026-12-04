@@ -11,6 +11,8 @@ if (ui.moving != noone && !instance_exists(ui.moving)) ui.moving = noone;
 
 var hero = instance_find(obj_main_chr_girl, 0);
 var allowed = hero != noone && building_preview_allowed(hero);
+// 횃불·작업대 설치와 부수기 (scr_building 아래쪽 "설치 아이템")
+placeable_step(hero, allowed);
 
 // 이동 중이면 그것만 합니다.
 if (ui.moving != noone)

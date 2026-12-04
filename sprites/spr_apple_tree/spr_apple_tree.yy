@@ -2,7 +2,7 @@
   "$GMSprite":"v2",
   "%Name":"spr_apple_tree",
   "bboxMode":0,
-  "bbox_bottom":59,
+  "bbox_bottom":60,
   "bbox_left":5,
   "bbox_right":41,
   "bbox_top":1,

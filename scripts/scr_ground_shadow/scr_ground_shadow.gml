@@ -25,7 +25,8 @@ function draw_resource_shadow(_res)
             else draw_ground_shadow(cx, area.y2 + 1, 9, 3);
             break;
         case "bush":
-            draw_ground_shadow(cx, area.y2, 12, 3);
+            if (_res.resource_kind == "heartbeet") draw_ground_shadow(cx, area.y2, 6, 2);
+            else draw_ground_shadow(cx, area.y2, 12, 3);
             break;
         default:
             draw_ground_shadow(cx, area.y2 - 1, 13, 3);

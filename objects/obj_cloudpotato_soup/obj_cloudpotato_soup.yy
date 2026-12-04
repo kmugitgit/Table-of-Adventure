@@ -27,7 +27,10 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":{"name":"spr_CloudPotato","path":"sprites/spr_CloudPotato/spr_CloudPotato.yy",},
+  "spriteId":{
+    "name":"spr_CloudPotato",
+    "path":"sprites/spr_CloudPotato/spr_CloudPotato.yy",
+  },
   "spriteMaskId":null,
   "visible":true,
 }

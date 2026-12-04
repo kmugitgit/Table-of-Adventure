@@ -1,1 +1,13 @@
-{"$GMScript":"v1","%Name":"scr_item_drops","isCompatibility":false,"isDnD":false,"name":"scr_item_drops","parent":{"name":"Scripts","path":"folders/Scripts.yy"},"resourceType":"GMScript","resourceVersion":"2.0"}
+{
+  "$GMScript":"v1",
+  "%Name":"scr_item_drops",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_item_drops",
+  "parent":{
+    "name":"Scripts",
+    "path":"folders/Scripts.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

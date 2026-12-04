@@ -27,7 +27,10 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":{"name":"spr_Magmato","path":"sprites/spr_Magmato/spr_Magmato.yy",},
+  "spriteId":{
+    "name":"spr_Magmato",
+    "path":"sprites/spr_Magmato/spr_Magmato.yy",
+  },
   "spriteMaskId":null,
   "visible":true,
 }

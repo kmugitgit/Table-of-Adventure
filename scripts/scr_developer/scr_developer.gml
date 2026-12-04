@@ -68,7 +68,7 @@ function developer_number(_key)
         case "hour":return floor(c.game_minutes/60) mod 24;
         case "minute":return floor(c.game_minutes) mod 60;
         case "rate":return d.clock_rate;
-        case "speed":return h!=noone?h.move_speed*game_get_speed(gamespeed_fps):(d.speed_override<0?70:d.speed_override);
+        case "speed":return h!=noone?h.move_speed*game_get_speed(gamespeed_fps):(d.speed_override<0?60:d.speed_override);
         case "x":return d.teleport_x;case "y":return d.teleport_y;
         case "quantity":return d.quantity;case "slot":return d.slot+1;
         case "price":return cooking_recipe(global.cooking_recipes[d.recipe].id).price;
@@ -153,7 +153,7 @@ function developer_action(_key)
     d.message="적용했습니다.";
     switch(_key){
         case "noclip":d.noclip=!d.noclip;if(!d.noclip&&room==rm_main&&h!=noone)terrain_keep_on_land(h);break;
-        case "defaults":d.clock_rate=1;d.noclip=false;d.speed_override=-1;if(h!=noone){h.move_speed=70/game_get_speed(gamespeed_fps);if(room==rm_main)terrain_keep_on_land(h);}break;
+        case "defaults":d.clock_rate=1;d.noclip=false;d.speed_override=-1;if(h!=noone){h.move_speed=60/game_get_speed(gamespeed_fps);if(room==rm_main)terrain_keep_on_land(h);}break;
         case "evening":developer_set_number("hour",18);developer_set_number("minute",0);break;
         case "teleport":if(room==rm_main&&h!=noone){h.x=clamp(d.teleport_x,16,room_width-16);h.y=clamp(d.teleport_y,32,room_height-16);if(!d.noclip)terrain_keep_on_land(h);h.depth=-round(h.y+(sprite_get_bbox_bottom(h.sprite_index)-sprite_get_yoffset(h.sprite_index))*h.image_yscale);}else d.message="좌표 이동은 메인 필드에서 가능합니다.";break;
         case "main":developer_room(rm_main);break;case "market":developer_room(rm_market);break;

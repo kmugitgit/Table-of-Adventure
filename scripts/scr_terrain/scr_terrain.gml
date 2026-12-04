@@ -306,9 +306,8 @@ function terrain_draw_held_tool(_player, _behind)
         var hand_y = hand.y;
         var held_scale = abs(_player.image_yscale);
         // Items with a separate world frame (wild materials) show it in the hand; the icon frame stays for the bag.
-        var held_frame = variable_struct_exists(item, "world_frame") ? item.world_frame
-            : (variable_struct_exists(item, "sprite_frame") ? item.sprite_frame : 0);
-        held_frame = clamp(held_frame, 0, sprite_get_number(item.sprite) - 1);
+        // 손에 든 모습은 따로 정하지 않았다면 2번 프레임입니다 (inventory_world_frame).
+        var held_frame = inventory_world_frame(item);
         // Same subpixel position as the character, so the item doesn't shake while walking.
         // The item sits in the hand: its lower part rests on the hand pixel.
         draw_sprite_ext(item.sprite, held_frame, hand_x, hand_y - 4 * abs(_player.image_yscale),

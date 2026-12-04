@@ -3,6 +3,18 @@
 function scr_item_book_entries()
 {
     var entries = [
+		{
+            id: obj_HoneyApple,
+            name: "꿀사과",
+            tag: "plant",
+            description: "달콤한 꿀이 발린 사과"
+        },
+		{
+            id: obj_ShadowBerry,
+            name: "그림자베리",
+            tag: "plant",
+            description: "어둠속에서 자라나는 베리"
+        },
         {
             id: obj_HeartBeet,
             name: "하트비트",

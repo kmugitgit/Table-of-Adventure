@@ -27,7 +27,10 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":{"name":"spr_Hellapeno","path":"sprites/spr_Hellapeno/spr_Hellapeno.yy",},
+  "spriteId":{
+    "name":"spr_Hellapeno",
+    "path":"sprites/spr_Hellapeno/spr_Hellapeno.yy",
+  },
   "spriteMaskId":null,
   "visible":true,
 }

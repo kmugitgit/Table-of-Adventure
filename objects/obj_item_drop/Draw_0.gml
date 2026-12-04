@@ -6,8 +6,8 @@ if(drop_data.phase!="magnet")draw_ellipse(drop_data.home_x-4,drop_data.home_y-1,
 // Whole-number scale only, the same 1x as the character, so the pixels never get uneven.
 var draw_scale=1;var size=max(sprite_get_width(item.sprite),sprite_get_height(item.sprite));
 // Items with a separate world frame (wild materials) show it on the ground.
-var sprite_frame=variable_struct_exists(item,"world_frame")?item.world_frame:(variable_struct_exists(item,"sprite_frame")?item.sprite_frame:0);
-sprite_frame=clamp(sprite_frame,0,sprite_get_number(item.sprite)-1);
+// 따로 정하지 않았다면 2번 프레임 (inventory_world_frame).
+var sprite_frame=inventory_world_frame(item);
 var bob=drop_data.phase=="ground"?sin(drop_data.age*3)*0.8:0;
 var centre_x=round(drop_data.x);var centre_y=round(drop_data.y-drop_data.z-size*0.5+2+bob);
 draw_set_alpha(1);draw_set_color(c_white);

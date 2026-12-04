@@ -89,6 +89,8 @@ function inventory_initialize()
     if (!variable_struct_exists(global.inventory_definitions, "crop_HeartBeet_normal")) farming_register_items();
     if (!variable_struct_exists(global.inventory_definitions, "obj_ShadowBerry")) wild_register_items();
     if (!variable_struct_exists(global.inventory_definitions, building_item_id("restaurant"))) building_register_items();
+    // 기본 조합법으로 만드는 아이템(나무 작업대·횃불·나무 곡괭이·나무 도끼)
+    if (!variable_struct_exists(global.inventory_definitions, "obj_wooden_axe")) crafting_register_items();
     if (!variable_global_exists("inventory_objects_bound"))
     {
         inventory_bind_objects();
@@ -218,6 +220,10 @@ function inventory_hovered_item_data(_hero)
 /// 아이템 종류를 한글로 (툴팁의 작은 분류 표시용).
 function inventory_kind_label(_item)
 {
+    // 정의에 kind_label이 있으면 그 분류를 씁니다 (그림자베리·꿀사과 = "음식").
+    if (variable_struct_exists(_item, "kind_label") && is_string(_item.kind_label)) return _item.kind_label;
+    // 먹을 수 있는 아이템(player_stats_food)은 모두 "음식"입니다 (하트비트 포함).
+    if (variable_struct_exists(_item, "id") && is_string(_item.id) && !is_undefined(player_stats_food(_item.id))) return "음식";
     var kind = variable_struct_exists(_item, "kind") ? _item.kind : "";
     switch (kind)
     {
@@ -228,8 +234,9 @@ function inventory_kind_label(_item)
         case "food": return "요리";
         case "prepared": return "손질한 재료";
         case "bag": return "가방 확장";
-        case "structure": return "설치물";
+        case "structure": return "구조물";
         case "blueprint": return "설계도";
+        case "gear": return "도구";
     }
     if (variable_struct_exists(_item, "material") && _item.material) return "재료";
     return "아이템";
@@ -262,14 +269,51 @@ function inventory_draw_hover_tooltip(_data)
     var ink = make_color_rgb(20, 15, 12);
     var gold_dark = make_color_rgb(132, 93, 47);
     var line_h = 16;
-    var icon_box = 26;
+    var icon_box = 30;
     var kind_text = inventory_kind_label(item);
     var head_w = icon_box + 8 + max(string_width(item.name), string_width(kind_text));
-    var effect_lines = [];
-    for (var i = 0; i < effect_count; i++)
+    // 본문 줄들. kind: "line"(금색 마름모가 붙는 줄), "head"(작은 제목), "rule"(실선).
+    // 순서: 수치(능력치·회복량) -> 건축 재료 -> 실선 + "효과" 제목 + 효과 (회복 속도: Lv.1)
+    var rows = [];
+    // 도구 능력치 (나무 도끼·곡괭이 등, 정의의 stats)
+    if (variable_struct_exists(item, "stats") && is_array(item.stats))
+        for (var i = 0; i < array_length(item.stats); i++)
+            array_push(rows, { kind: "line", text: item.stats[i].label + "  " + string(item.stats[i].value) });
+    // 먹을 수 있는 아이템의 효과 (scr_ui_anim player_stats_food: 체력·허기·마나 회복량)
+    var food_effects = is_string(item.id) ? player_stats_food(item.id) : undefined;
+    if (is_struct(food_effects))
     {
-        var level = i < array_length(levels) && is_numeric(levels[i]) ? levels[i] : 1;
-        array_push(effect_lines, codex_effect_name(effects[i]) + "  Lv." + string(level));
+        var food_keys = ["hp", "hunger", "mana"];
+        var food_names = ["체력", "허기", "마나"];
+        for (var i = 0; i < array_length(food_keys); i++)
+            if (variable_struct_exists(food_effects, food_keys[i]))
+                array_push(rows, { kind: "line", text: food_names[i] + " +" + string(food_effects[$ food_keys[i]]) });
+    }
+    // 설계도: 짓는 데 드는 재료를 "목재 x30"처럼 적습니다 (조합법과 달리 보유량은 안 적음).
+    if (item.kind == "blueprint" && variable_struct_exists(item, "blueprint_id"))
+    {
+        var plan = building_blueprint(item.blueprint_id);
+        if (!is_undefined(plan) && variable_struct_exists(plan, "materials") && array_length(plan.materials) > 0)
+        {
+            array_push(rows, { kind: "head", text: "재료" });
+            for (var i = 0; i < array_length(plan.materials); i++)
+            {
+                var plan_item = inventory_get_item(plan.materials[i].id);
+                var plan_name = is_undefined(plan_item) ? string(plan.materials[i].id) : plan_item.name;
+                array_push(rows, { kind: "mat", item: plan_item, text: plan_name + " x" + string(plan.materials[i].count) });
+            }
+        }
+    }
+    // 효과 (회복 속도: Lv.1 ...)
+    if (effect_count > 0)
+    {
+        if (array_length(rows) > 0) array_push(rows, { kind: "rule", text: "" });
+        array_push(rows, { kind: "head", text: "효과" });
+        for (var i = 0; i < effect_count; i++)
+        {
+            var level = i < array_length(levels) && is_numeric(levels[i]) ? levels[i] : 1;
+            array_push(rows, { kind: "line", text: codex_effect_name(effects[i]) + ": Lv." + string(level) });
+        }
     }
     var extra_line = "";
     var slot = variable_struct_exists(_data, "slot") ? _data.slot : undefined;
@@ -279,9 +323,15 @@ function inventory_draw_hover_tooltip(_data)
         extra_line = "보유 " + string(slot.quantity) + "개";
     // The tooltip shows name, kind, effects and counts only; long descriptions stay in the item book.
     var description = "";
+    // 도구(tooltip_description)만 설명을 보여 줍니다. 음식·설계도·재료는 이름·수치·효과만 적습니다.
+    // (도구 설명도 지웠으므로 description은 비워 둡니다.)
 
     var body_w = head_w;
-    for (var i = 0; i < array_length(effect_lines); i++) body_w = max(body_w, string_width(effect_lines[i]) + 12);
+    for (var i = 0; i < array_length(rows); i++)
+    {
+        if (rows[i].kind == "mat") body_w = max(body_w, 12 + 4 + string_width(rows[i].text));
+        else if (rows[i].kind != "rule") body_w = max(body_w, string_width(rows[i].text) + 12);
+    }
     if (extra_line != "") body_w = max(body_w, string_width(extra_line));
     var wrap_w = clamp(body_w, 140, 190);
     if (description != "") body_w = max(body_w, min(string_width(description), wrap_w));
@@ -290,11 +340,13 @@ function inventory_draw_hover_tooltip(_data)
     var pad = 9;
     var src_w = body_w + pad * 2;
     var src_h = pad + icon_box + 6;
-    var has_body = description != "" || array_length(effect_lines) > 0 || extra_line != "";
+    var has_body = description != "" || array_length(rows) > 0 || extra_line != "";
     if (has_body) src_h += 6;
     if (description != "") src_h += desc_h + 4;
-    src_h += array_length(effect_lines) * line_h;
-    if (extra_line != "") src_h += line_h;
+    for (var i = 0; i < array_length(rows); i++) src_h += rows[i].kind == "rule" ? 8 : line_h;
+    // 보유 개수 줄은 위 줄과 4px 띄우고, 틀도 3px 더 아래까지 그립니다.
+    var extra_gap = (description != "" || array_length(rows) > 0) ? 4 : 0;
+    if (extra_line != "") src_h += extra_gap + line_h + 3;
     src_h += pad - 4;
 
     var tip_width = min(display_get_gui_width() - 8, src_w * scale);
@@ -341,7 +393,8 @@ function inventory_draw_hover_tooltip(_data)
     draw_set_color(palette.parchment);
     ui_draw_text_smooth(text_left, icon_top, item.name, scale, scale, 0);
     draw_set_color(palette.gold);
-    ui_draw_text_smooth(text_left, icon_top + px(14, scale), kind_text, scale, scale, 0);
+    // 이름과 분류 사이를 조금 띄웁니다.
+    ui_draw_text_smooth(text_left, icon_top + px(17, scale), kind_text, scale, scale, 0);
 
     var cursor_y = icon_top + icon_size + px(6, scale);
     if (has_body)
@@ -358,19 +411,48 @@ function inventory_draw_hover_tooltip(_data)
         ui_smooth_end(desc_smooth);
         cursor_y += px(desc_h + 4, scale);
     }
-    for (var i = 0; i < array_length(effect_lines); i++)
+    for (var i = 0; i < array_length(rows); i++)
     {
-        // 효과 앞에 작은 금색 마름모를 찍습니다.
+        var row = rows[i];
+        if (row.kind == "rule")
+        {
+            // 실선
+            draw_set_color(gold_dark);
+            draw_rectangle(icon_left, cursor_y + px(3, scale), tip_x + tip_width - px(pad, scale),
+                cursor_y + px(3, scale) + max(1, floor(scale)) - 1, false);
+            cursor_y += px(8, scale);
+            continue;
+        }
+        if (row.kind == "head")
+        {
+            draw_set_color(palette.muted);
+            ui_draw_text_smooth(tip_x + (tip_width - string_width(row.text) * scale) * 0.5, cursor_y, row.text, scale, scale, 0);
+            cursor_y += px(line_h, scale);
+            continue;
+        }
+        if (row.kind == "mat")
+        {
+            // 재료는 제작법처럼 아이템 그림을 왼쪽에 보여 줍니다.
+            var mat_left = icon_left;
+            if (!is_undefined(row.item))
+                ui_draw_item_icon(row.item, mat_left + 6 * scale, cursor_y + 7 * scale, 12 * scale, 1);
+            draw_set_color(palette.parchment);
+            ui_draw_text_smooth(mat_left + 16 * scale, cursor_y, row.text, scale, scale, 0);
+            cursor_y += px(line_h, scale);
+            continue;
+        }
+        // 줄 앞에 작은 금색 마름모를 찍습니다.
         var mark_x = icon_left + px(3, scale);
         var mark_y = cursor_y + px(7, scale);
         draw_set_color(palette.gold);
         draw_rectangle(mark_x - scale, mark_y - scale, mark_x + scale, mark_y + scale, false);
         draw_set_color(palette.parchment);
-        ui_draw_text_smooth(icon_left + px(12, scale), cursor_y, effect_lines[i], scale, scale, 0);
+        ui_draw_text_smooth(icon_left + px(12, scale), cursor_y, row.text, scale, scale, 0);
         cursor_y += px(line_h, scale);
     }
     if (extra_line != "")
     {
+        cursor_y += px(extra_gap, scale);
         draw_set_color(make_color_rgb(120, 190, 235));
         if (item.kind != "tool") draw_set_color(palette.muted);
         ui_draw_text_smooth(icon_left, cursor_y, extra_line, scale, scale, 0);
@@ -578,7 +660,9 @@ function inventory_move(_source, _destination)
 
 function inventory_item_stackable(_item)
 {
-    return !is_undefined(_item) && _item.kind != "tool" && _item.kind != "bag";
+    if (is_undefined(_item) || _item.kind == "tool" || _item.kind == "bag") return false;
+    // 곡괭이·도끼처럼 한 칸에 하나씩만 들어가는 아이템은 정의에 stackable: false 를 둡니다.
+    return !(variable_struct_exists(_item, "stackable") && !_item.stackable);
 }
 
 function inventory_stack_add(_id, _quantity)
@@ -939,7 +1023,21 @@ function inventory_cancel_hold(_player)
         _player.inventory_held_stack = undefined;
         _player.inventory_held_source = -1;
     }
-    else held.quantity = left;
+    else
+    {
+        held.quantity = left;
+        // 가방이 가득 차서 돌려놓지 못한 아이템(조합해서 손에 든 아이템 등)은
+        // 사라지지 않게 발밑에 떨어뜨립니다.
+        if (room == rm_main || room == rm_survival)
+        {
+            var feet = item_drop_hero_point(_player);
+            if (item_drop_create(held.id, held.quantity, feet.x, feet.y, room_get_name(room), held, false))
+            {
+                _player.inventory_held_stack = undefined;
+                _player.inventory_held_source = -1;
+            }
+        }
+    }
 }
 
 function inventory_snapshot()
@@ -1180,4 +1278,687 @@ function inventory_adjust_tool_area(_slot, _change)
     var item = inventory_get_item(_slot.id);
     if (is_undefined(item) || item.kind != "tool" || item.tool_kind == "rod") return;
     _slot.area_level = clamp(inventory_tool_area_level(_slot) + sign(_change), 0, item.tier);
+}
+
+// =============================================================================
+// 기본 조합법
+// 인벤토리를 열면 가방 왼쪽에 "기본 조합" 패널이 나옵니다. 칸에 마우스를 올리면
+// 필요한 재료가 보이고, 왼쪽 클릭하면 가방의 재료를 써서 만듭니다.
+// 빈 손이면 만든 아이템을 마우스로 집은 상태가 되고, 이미 무언가를 들고 있으면 가방에 바로 넣습니다.
+// 작업대에서 만드는 조합법은 따로 만들 예정이라 여기에는 맨손 조합만 둡니다.
+//
+// 새 조합법 추가: crafting_basic_recipes()에 한 줄을 더하면 패널 칸이 자동으로 늘어납니다.
+//   result   만들어지는 아이템 id (inventory_definitions의 키)
+//   quantity 한 번에 만들어지는 개수
+//   materials [{ id, quantity }, ...] 가방에서 빠지는 재료
+// 결과 아이템이 아직 인벤토리에 등록되지 않았다면 crafting_item_entries()에도 추가하세요.
+// =============================================================================
+
+#macro CRAFTING_COLUMNS 2
+#macro CRAFTING_NO_MATERIALS "재료가 부족합니다."
+
+function crafting_basic_recipes()
+{
+    static recipes = [
+        { result: "obj_wood_crafting_table", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 15 }, { id: "obj_stone", quantity: 5 }] },
+        { result: "obj_torch", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 2 }] },
+        { result: "obj_wooden_pickaxe", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 10 }] },
+        { result: "obj_wooden_axe", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 8 }] }
+    ];
+    return recipes;
+}
+
+/// 나무 작업대 제작 목록. 품목을 늘릴 때는 여기에 항목만 더하면 됩니다 (재료 수량은 임시값).
+function workbench_recipes()
+{
+    static recipes = [
+        { result: "obj_wood_board", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 10 }] }
+    ];
+    return recipes;
+}
+
+/// 지금 패널이 보여 주는 제작 목록 (작업대가 열려 있으면 작업대 목록).
+function crafting_current_recipes(_hero)
+{
+    return crafting_station_open(_hero) ? workbench_recipes() : crafting_basic_recipes();
+}
+
+function crafting_station_open(_hero)
+{
+    return variable_instance_exists(_hero, "crafting_ui") && _hero.crafting_ui.station_open;
+}
+
+function workbench_close(_hero)
+{
+    var state = crafting_state(_hero);
+    state.station_open = false;
+    state.station_inst = noone;
+}
+
+/// 플레이어 Step에서 부릅니다: 설치된 나무 작업대 근처에서 E로 제작 창을 열고 닫습니다.
+function workbench_step(_hero)
+{
+    var state = crafting_state(_hero);
+    var pressed = keyboard_check_pressed(ord("E"));
+    if (state.station_open)
+    {
+        // 작업대 창은 인벤토리와 함께 열립니다: E, 멀어짐, 인벤토리 닫기(Tab)로 닫힙니다.
+        if (pressed || !_hero.inventory_open || !instance_exists(state.station_inst)
+            || point_distance(_hero.x, _hero.y, state.station_inst.x, state.station_inst.y) > 72)
+        {
+            workbench_close(_hero);
+            if (_hero.inventory_open) _hero.inventory_close();
+        }
+        return;
+    }
+    if (!pressed || _hero.inventory_open) return;
+    if (room == rm_kitchen || room == rm_restaurant || room == rm_market) return;
+    // 설계도 구역 메뉴(E)와 겹치지 않게, 구역을 가리키거나 설계도를 들고 있을 때는 건드리지 않습니다.
+    if (building_ui().selected != noone || !is_undefined(building_held_blueprint(_hero))) return;
+    // 마우스로 고른(흰 테두리가 보이는) 나무 작업대에서만 열립니다. 멀리 있는 것은 제외.
+    var nearest = placeable_ui().target;
+    if (!instance_exists(nearest) || nearest.object_index != obj_wood_crafting_table
+        || point_distance(_hero.x, _hero.y, nearest.x, nearest.y) > 72) nearest = noone;
+    if (nearest == noone) return;
+    // 인벤토리를 연 것처럼 열고, 제작 목록은 그 바로 위에 붙입니다.
+    state.station_open = true;
+    state.station_inst = nearest;
+    state.flash_index = -1;
+    state.message = "";
+    _hero.inventory_open = true;
+    sfx_play(snd_inventory_open);
+}
+
+/// 손에 들거나 바닥에 떨어졌을 때의 스프라이트 프레임. 인벤토리(핫바·가방·툴팁)는 항상 1번 프레임(index 0)이고,
+/// 그 밖에는 따로 정하지 않은 아이템 모두 2번 프레임(index 1)입니다.
+/// world_frame이 있으면 그 값을 쓰고, 도구는 등급 프레임(sprite_frame)을 그대로 씁니다.
+/// 작물(quality_id)은 스프라이트 마지막 프레임(작은 모습)을 씁니다: 하트비트 등은 0 일반, 1 고품질, 2 실루엣, 3 손·바닥용.
+function inventory_world_frame(_item)
+{
+    var frame = 1;
+    if (variable_struct_exists(_item, "world_frame")) frame = _item.world_frame;
+    else if (variable_struct_exists(_item, "tool_kind"))
+        frame = variable_struct_exists(_item, "sprite_frame") ? _item.sprite_frame : 0;
+    else if (variable_struct_exists(_item, "quality_id")) frame = 3;
+    return clamp(frame, 0, max(0, sprite_get_number(_item.sprite) - 1));
+}
+
+/// 조합으로 만드는 아이템 정의 (이름·가격·설명은 임시값입니다).
+/// 오브젝트를 직접 적어야 "사용하지 않는 에셋 제거" 빌드에서 빠지지 않습니다.
+/// world_frame: 손에 들거나 땅에 떨어졌을 때 쓰는 스프라이트 프레임.
+function crafting_item_entries()
+{
+    return [
+        // place: 들고 오른쪽 클릭하면 설치 (scr_building "설치 아이템").
+        //   hits: 도구와 상관없이 이만큼 때리면 부서짐 (마지막 타격 후 hit_reset초 안에 다시 안 때리면 처음부터),
+        //   outline: 부술 대상일 때 흰 테두리, blocks: 주인공 이동을 막음,
+        //   anim_first/anim_count/anim_fps: 설치 후 반복할 프레임,
+        //   base_y: 설치된 모습에서 땅에 닿는 맨 아래 픽셀의 스프라이트 y (그리는 순서도 이 줄 기준),
+        //   base_inset: 그 픽셀을 칸 아래쪽 끝에서 몇 px 위에 둘지.
+        { id: "obj_wood_crafting_table", object: obj_wood_crafting_table, kind: "structure",
+          name: "나무 작업대", price: 30, world_frame: 1,
+          description: "나무와 돌로 만든 작업대. 작업대 조합법에 쓰입니다.",
+          place: { object: obj_wood_crafting_table, hits: 3, hit_reset: 1, outline: true, blocks: true,
+                   anim_first: 0, anim_count: 0, anim_fps: 0, base_y: 14, base_inset: 1 } },
+        // 작업대에서 만드는 도마 (임시: 설치 기능은 아직 없음).
+        // 나무 도마: 작업대에서 만들고, 들고 오른쪽 클릭하면 설치합니다 (스프라이트 spr_board 한 장).
+        { id: "obj_wood_board", object: obj_wood_board, kind: "structure",
+          name: "나무 도마", price: 12, world_frame: 0,
+          description: "요리 재료를 써는 나무 도마.",
+          place: { object: obj_wood_board, hits: 3, hit_reset: 1, outline: true, blocks: false,
+                   anim_first: 0, anim_count: 0, anim_fps: 0, base_y: 13, base_inset: 1, flat: true } },
+        // 횃불 스프라이트: 1번 프레임은 인벤토리 아이콘, 2번 프레임은 손에 들거나 바닥에 떨어졌을 때,
+        // 설치하면 2~7번 프레임(index 1~6)을 반복합니다. 2~7번 프레임의 맨 아래 픽셀은 y 22입니다.
+        { id: "obj_torch", object: obj_torch, kind: "structure",
+          name: "횃불", price: 3, world_frame: 1,
+          description: "나무로 만든 횃불.",
+          place: { object: obj_torch, hits: 2, hit_reset: 1, outline: false, blocks: false,
+                   anim_first: 1, anim_count: 6, anim_fps: 10, base_y: 22, base_inset: 4 } },
+        // stats: 툴팁에 보이는 능력치. chop_power/mine_power: 나무/돌을 한 번 칠 때 피해 (wild_tool_damage).
+        { id: "obj_wooden_pickaxe", object: obj_wooden_pickaxe, kind: "gear", stackable: false,
+          name: "나무 곡괭이", price: 15, world_frame: 1,
+          description: "돌을 캐는 나무 곡괭이.",
+          stats: [{ label: "공격력", value: 8 }, { label: "채광", value: 7 }], mine_power: 7 },
+        { id: "obj_wooden_axe", object: obj_wooden_axe, kind: "gear", stackable: false,
+          name: "나무 도끼", price: 15, world_frame: 1,
+          description: "나무를 베는 나무 도끼.",
+          stats: [{ label: "공격력", value: 10 }, { label: "벌목", value: 7 }], chop_power: 7 }
+    ];
+}
+
+function crafting_register_items()
+{
+    var entries = crafting_item_entries();
+    for (var i = 0; i < array_length(entries); i++)
+    {
+        var entry = entries[i];
+        var object_asset = entry.object;
+        var item_sprite = object_exists(object_asset) ? object_get_sprite(object_asset) : noone;
+        global.inventory_definitions[$ entry.id] = {
+            id: entry.id, object_id: object_asset, kind: entry.kind, tab: "item",
+            name: entry.name, sprite: item_sprite, sprite_frame: 0, world_frame: entry.world_frame,
+            colour: c_white, price: entry.price, description: entry.description,
+            stackable: variable_struct_exists(entry, "stackable") ? entry.stackable : true
+        };
+        var definition = global.inventory_definitions[$ entry.id];
+        var extra_keys = ["place", "stats", "chop_power", "mine_power"];
+        for (var k = 0; k < array_length(extra_keys); k++)
+            if (variable_struct_exists(entry, extra_keys[k])) definition[$ extra_keys[k]] = entry[$ extra_keys[k]];
+        // 능력치가 있는 도구는 툴팁에 설명도 보여 줍니다.
+        if (variable_struct_exists(entry, "stats")) definition.tooltip_description = true;
+    }
+}
+
+/// 가방 전체(핫바 포함)에 있는 아이템 개수.
+function crafting_count(_id)
+{
+    var total = 0;
+    for (var i = 0; i < array_length(global.inventory_slots); i++)
+    {
+        var slot = global.inventory_slots[i];
+        if (is_struct(slot) && slot.id == _id) total += slot.quantity;
+    }
+    return total;
+}
+
+function crafting_has_materials(_recipe)
+{
+    for (var i = 0; i < array_length(_recipe.materials); i++)
+    {
+        var material = _recipe.materials[i];
+        if (crafting_count(material.id) < material.quantity) return false;
+    }
+    return true;
+}
+
+/// 재료를 뺀 뒤에 결과물이 가방에 들어갈 자리가 있는지 미리 계산합니다.
+/// 재료가 빠지면서 빈 칸이 생기는 경우도 셉니다.
+function crafting_result_fits(_recipe)
+{
+    var count = array_length(global.inventory_slots);
+    var ids = array_create(count, "");
+    var amounts = array_create(count, 0);
+    for (var i = 0; i < count; i++)
+    {
+        var slot = global.inventory_slots[i];
+        if (!is_struct(slot)) continue;
+        ids[i] = slot.id;
+        amounts[i] = slot.quantity;
+    }
+    for (var m = 0; m < array_length(_recipe.materials); m++)
+    {
+        var material = _recipe.materials[m];
+        var remaining = material.quantity;
+        for (var i = count - 1; i >= 0 && remaining > 0; i--)
+        {
+            if (ids[i] != material.id) continue;
+            var taken = min(amounts[i], remaining);
+            amounts[i] -= taken;
+            remaining -= taken;
+            if (amounts[i] <= 0) ids[i] = "";
+        }
+    }
+    var stackable = inventory_item_stackable(inventory_get_item(_recipe.result));
+    var space = 0;
+    for (var i = 0; i < count; i++)
+    {
+        if (ids[i] == "") space += stackable ? 99 : 1;
+        else if (stackable && ids[i] == _recipe.result) space += max(0, 99 - amounts[i]);
+    }
+    return space >= _recipe.quantity;
+}
+
+/// 만들 수 없으면 이유를, 만들 수 있으면 ""를 돌려줍니다.
+/// _to_bag: 결과물을 가방에 바로 넣는 경우(이미 아이템을 들고 있을 때)만 빈자리를 검사합니다.
+function crafting_recipe_error(_recipe, _to_bag = true)
+{
+    if (is_undefined(inventory_get_item(_recipe.result))) return "아직 만들 수 없는 아이템입니다.";
+    if (!crafting_has_materials(_recipe)) return CRAFTING_NO_MATERIALS;
+    if (_to_bag && !crafting_result_fits(_recipe)) return "인벤토리가 가득 찼습니다.";
+    return "";
+}
+
+/// 손(마우스)에 같은 아이템을 들고 있고 한 묶음(99개)에 더 들어가면 true: 결과물을 든 묶음에 더합니다.
+function crafting_adds_to_held(_hero, _recipe)
+{
+    var held = _hero.inventory_held_stack;
+    if (!is_struct(held) || held.id != _recipe.result) return false;
+    if (!inventory_item_stackable(inventory_get_item(_recipe.result))) return false;
+    return held.quantity + _recipe.quantity <= 99;
+}
+
+/// 지금 제작하면 결과물이 가방으로 가는지.
+/// 빈 손이면 마우스로 집은 상태, 같은 아이템을 들고 있으면 그 묶음에 더하고, 다른 것을 들고 있으면 가방.
+function crafting_goes_to_bag(_hero, _recipe)
+{
+    return is_struct(_hero.inventory_held_stack) && !crafting_adds_to_held(_hero, _recipe);
+}
+
+/// 재료를 가방 뒤쪽 칸부터 뺍니다 (핫바에 둔 재료는 마지막에 씁니다).
+function crafting_take(_id, _quantity)
+{
+    var remaining = _quantity;
+    for (var i = array_length(global.inventory_slots) - 1; i >= 0 && remaining > 0; i--)
+    {
+        var slot = global.inventory_slots[i];
+        if (!is_struct(slot) || slot.id != _id) continue;
+        var taken = min(slot.quantity, remaining);
+        slot.quantity -= taken;
+        remaining -= taken;
+        if (slot.quantity <= 0) global.inventory_slots[i] = undefined;
+    }
+}
+
+function crafting_craft(_hero, _recipe)
+{
+    var to_bag = crafting_goes_to_bag(_hero, _recipe);
+    var error = crafting_recipe_error(_recipe, to_bag);
+    if (error != "") return error;
+    for (var i = 0; i < array_length(_recipe.materials); i++)
+        crafting_take(_recipe.materials[i].id, _recipe.materials[i].quantity);
+    var item = inventory_get_item(_recipe.result);
+    if (to_bag)
+    {
+        var left = inventory_stack_add(_recipe.result, _recipe.quantity);
+        inventory_notify_gain(_recipe.result, _recipe.quantity - left);
+    }
+    else if (crafting_adds_to_held(_hero, _recipe))
+    {
+        _hero.inventory_held_stack.quantity += _recipe.quantity;
+        codex_discover(item.object_id);
+    }
+    else
+    {
+        // 빈 손이면 만든 아이템을 마우스로 집은 상태로 둡니다. 원래 칸이 없으니 source는 -1이고,
+        // 인벤토리를 닫으면 inventory_cancel_hold가 가방(가득 차면 발밑)으로 돌려놓습니다.
+        _hero.inventory_held_stack = inventory_make_slot(_recipe.result, _recipe.quantity);
+        _hero.inventory_held_source = -1;
+        _hero.inventory_last_click_slot = -1;
+        _hero.inventory_last_click_time = -1000;
+        codex_discover(item.object_id);
+    }
+    return "";
+}
+
+// ---- 패널 배치 ------------------------------------------------------------------
+
+function crafting_panel_visible(_hero)
+{
+    if (crafting_station_open(_hero)) return true;
+    return _hero.inventory_open && room != rm_kitchen && room != rm_market;
+}
+
+/// 플레이어 인스턴스에 조합 패널 표시용 상태를 붙입니다 (Create 이벤트를 건드리지 않으려고).
+function crafting_state(_hero)
+{
+    if (!variable_instance_exists(_hero, "crafting_ui"))
+        _hero.crafting_ui = { message: "", message_time: 99, flash_index: -1, flash_time: 99, station_open: false, station_inst: noone, station_anim: 0 };
+    return _hero.crafting_ui;
+}
+
+/// 인벤토리 패널 왼쪽(패널 너비의 절반만큼 더 띄움)에 붙는 조합 패널의 화면 위치와 크기.
+/// 맨 아래 줄을 인벤토리 첫 줄(핫바)과 같은 높이에 두고, 그 위 줄은 한 칸씩 위로 올라갑니다 (제목은 패널 위에 붙음).
+/// 왼쪽에 자리가 모자라면 덜 띄우고, 그래도 모자라면 인벤토리 위 왼쪽 끝으로 옮깁니다.
+function crafting_layout(_hero)
+{
+    var inventory = _hero.inventory_layout();
+    var scale = inventory.scale;
+    var columns = CRAFTING_COLUMNS;
+    var recipe_count = array_length(crafting_current_recipes(_hero));
+    var rows = max(1, ceil(recipe_count / columns));
+    var pad = _hero.inventory_padding;
+    var size = _hero.inventory_slot_size;
+    var step = _hero.inventory_slot_step;
+    var title_h = 0;
+    var gap = 8;
+    var width = pad * 2 + (columns - 1) * step + size;
+    var height = pad + (rows - 1) * step + size + pad;
+    var left = inventory.x - (width * 1.5 + gap) * scale;
+    var top = inventory.y - (rows - 1) * step * scale;
+    if (left < 4) left = inventory.x - (width + gap) * scale;
+    if (left < 4)
+    {
+        left = inventory.x;
+        // 제목과 위쪽 가운데의 아이템 이름 줄이 들어갈 자리를 띄웁니다.
+        top = inventory.y - (height + gap + 34) * scale;
+    }
+    if (crafting_station_open(_hero))
+    {
+        // 작업대 창: 활짝 연 인벤토리 바로 위, 가로 가운데 (제목 줄 자리를 위에 남깁니다).
+        // 기준은 가방을 최대(36칸)까지 넓혔을 때의 위쪽 끝입니다 (지금 가방 크기와 상관없이 고정).
+        var max_rows = INVENTORY_MAX_SLOTS div _hero.inventory_columns;
+        var max_height = _hero.inventory_row_top(max_rows - 1, _hero.inventory_grid_top) + size + pad;
+        var max_top = display_get_gui_height() - max_height * scale;
+        left = inventory.x + (inventory.width - width) * 0.5 * scale;
+        top = max_top - (height + 12 + 12) * scale;
+    }
+    return {
+        count: recipe_count,
+        x: round(left), y: round(max(4, top)), scale: scale,
+        width: width, height: height, columns: columns, rows: rows,
+        pad: pad, size: size, step: step, title_h: title_h, row_gap: _hero.inventory_row_gap
+    };
+}
+
+function crafting_slot_bounds(_layout, _index)
+{
+    var column = _index mod _layout.columns;
+    var row = _index div _layout.columns;
+    var left = _layout.x + (_layout.pad + column * _layout.step) * _layout.scale;
+    var top = _layout.y + (_layout.pad + _layout.title_h + row * _layout.step) * _layout.scale;
+    return [left, top, left + _layout.size * _layout.scale, top + _layout.size * _layout.scale];
+}
+
+function crafting_pointer_over(_layout)
+{
+    return point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
+        _layout.x, _layout.y, _layout.x + _layout.width * _layout.scale, _layout.y + _layout.height * _layout.scale);
+}
+
+function crafting_hover_index(_layout)
+{
+    var pointer_x = device_mouse_x_to_gui(0);
+    var pointer_y = device_mouse_y_to_gui(0);
+    for (var i = 0; i < _layout.count; i++)
+    {
+        var bounds = crafting_slot_bounds(_layout, i);
+        if (point_in_rectangle(pointer_x, pointer_y, bounds[0], bounds[1], bounds[2], bounds[3])) return i;
+    }
+    return -1;
+}
+
+// ---- 입력 ------------------------------------------------------------------------
+
+/// 인벤토리가 열려 있을 때 플레이어 Step에서 부릅니다.
+/// 마우스가 조합 패널 위에 있으면 true (이때는 아이템 버리기를 막습니다).
+function crafting_handle_input(_hero, _left_pressed)
+{
+    if (!crafting_panel_visible(_hero)) return false;
+    var layout = crafting_layout(_hero);
+    if (!crafting_pointer_over(layout)) return false;
+    if (!_left_pressed) return true;
+    var index = crafting_hover_index(layout);
+    if (index < 0) return true;
+    var state = crafting_state(_hero);
+    var recipes = crafting_current_recipes(_hero);
+    var recipe = recipes[index];
+    var error = crafting_craft(_hero, recipe);
+    if (error == "")
+    {
+        sfx_play(snd_pickup_item, 0.08);
+        state.flash_index = index;
+        state.flash_time = 0;
+        state.message = "";
+    }
+    else if (error != CRAFTING_NO_MATERIALS)
+    {
+        // 재료 부족은 안내 문구 없이 넘어갑니다 (툴팁의 빨간 숫자로 보임).
+        state.message = error;
+        state.message_time = 0;
+    }
+    return true;
+}
+
+// ---- 그리기 ----------------------------------------------------------------------
+
+/// 플레이어 Draw GUI에서 인벤토리 패널을 그린 뒤에 부릅니다.
+function crafting_draw(_hero, _hover_enabled)
+{
+    if (!crafting_panel_visible(_hero)) return;
+    var state = crafting_state(_hero);
+    state.message_time += ui_dt();
+    state.flash_time += ui_dt();
+    var layout = crafting_layout(_hero);
+    var s = layout.scale;
+    var palette = _hero.inventory_colors;
+    var station = crafting_station_open(_hero);
+    var open_anim = _hero.ui_inv_anim;
+    var alpha = ui_ease_out_cubic(open_anim / 0.6);
+    var rise = round((1 - ui_ease_out_cubic(open_anim)) * 14 * s);
+    var x1 = layout.x;
+    var y1 = layout.y + rise;
+    var x2 = x1 + layout.width * s;
+    var y2 = y1 + layout.height * s;
+
+    var old_colour = draw_get_color();
+    var old_alpha = draw_get_alpha();
+    var old_font = draw_get_font();
+    var old_halign = draw_get_halign();
+    var old_valign = draw_get_valign();
+    var old_filter = gpu_get_texfilter();
+    gpu_set_texfilter(false);
+    draw_set_font(_hero.inventory_font);
+
+    // 인벤토리와 같은 나무 틀
+    var ink = make_color_rgb(20, 15, 12);
+    var gold_dark = make_color_rgb(132, 93, 47);
+    draw_set_alpha(alpha * 0.45);
+    draw_set_color(c_black);
+    draw_rectangle(x1 + 3 * s, y1 + 3 * s, x2 + 3 * s, y2 + 3 * s, false);
+    draw_set_alpha(alpha);
+    draw_set_color(ink);
+    draw_rectangle(x1, y1, x2, y2, false);
+    draw_set_color(palette.wood);
+    draw_rectangle(x1 + s, y1 + s, x2 - s, y2 - s, false);
+    draw_set_color(palette.wood_highlight);
+    draw_rectangle(x1 + 6 * s, y1 + s, x2 - 6 * s, y1 + 2 * s, false);
+    draw_set_color(gold_dark);
+    draw_rectangle(x1 + 4 * s, y1 + 4 * s, x2 - 4 * s, y2 - 4 * s, true);
+    draw_set_color(palette.gold);
+    draw_rectangle(x1 + 5 * s, y1 + 5 * s, x2 - 5 * s, y2 - 5 * s, true);
+
+    // 제목 (패널 위에 붙임)
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_bottom);
+    var title_x = (x1 + x2) * 0.5;
+    var title_y = y1 - 3 * s;
+    draw_set_color(palette.shadow);
+    var title_text = station ? "나무 작업대" : "기본 조합";
+    ui_draw_text_smooth(title_x + s, title_y + s, title_text, s, s, 0);
+    draw_set_color(palette.parchment);
+    ui_draw_text_smooth(title_x, title_y, title_text, s, s, 0);
+
+    var recipes = crafting_current_recipes(_hero);
+    var hovered = _hover_enabled && open_anim >= 1 ? crafting_hover_index(layout) : -1;
+    for (var i = 0; i < array_length(recipes); i++)
+    {
+        var recipe = recipes[i];
+        var bounds = crafting_slot_bounds(layout, i);
+        var left = bounds[0];
+        var top = bounds[1] + rise;
+        var right = bounds[2];
+        var bottom = bounds[3] + rise;
+        var ready = crafting_recipe_error(recipe, crafting_goes_to_bag(_hero, recipe)) == "";
+        var is_hover = i == hovered;
+        // 만들 수 있는 칸은 테두리가 금빛을 띱니다.
+        var border = is_hover ? palette.bronze : palette.wood_highlight;
+        if (ready && !is_hover) border = merge_colour(palette.wood_highlight, palette.gold, 0.45);
+        draw_set_alpha(alpha);
+        draw_set_color(border);
+        draw_rectangle(left + s, top, right - s, bottom, false);
+        draw_rectangle(left, top + s, right, bottom - s, false);
+        draw_set_color(palette.shadow);
+        draw_rectangle(left + 2 * s, top + 2 * s, right - 2 * s, bottom - 2 * s, false);
+        var well = is_hover ? palette.selected_well : palette.well;
+        draw_set_color(well);
+        draw_rectangle(left + 3 * s, top + 4 * s, right - 3 * s, bottom - 3 * s, false);
+        draw_set_color(merge_colour(well, palette.parchment, 0.12));
+        draw_rectangle(left + 4 * s, top + 4 * s, right - 4 * s, top + 4 * s + max(1, floor(s)) - 1, false);
+        // 방금 만든 칸은 잠깐 밝게 번쩍입니다.
+        if (state.flash_index == i && state.flash_time < 0.35)
+        {
+            draw_set_alpha(alpha * 0.55 * (1 - state.flash_time / 0.35));
+            draw_set_color(palette.parchment);
+            draw_rectangle(left + 3 * s, top + 4 * s, right - 3 * s, bottom - 3 * s, false);
+            draw_set_alpha(alpha);
+        }
+
+        var item = inventory_get_item(recipe.result);
+        if (!is_undefined(item) && item.sprite != noone && sprite_exists(item.sprite))
+        {
+            var lift = is_hover ? s : 0;
+            var box = (layout.size - 6) * s;
+            var source = max(sprite_get_width(item.sprite), sprite_get_height(item.sprite));
+            var icon_size = source * max(1, floor((box - 2) / source));
+            var cx = (left + right) * 0.5;
+            var cy = (top + bottom) * 0.5 - lift;
+            // 재료가 모자라면 아이콘을 흐리게 그립니다.
+            codex_draw_item(item, [cx - icon_size * 0.5 - 1, cy - icon_size * 0.5 - 1,
+                cx + icon_size * 0.5 + 1, cy + icon_size * 0.5 + 1], true, true, true, alpha * (ready ? 1 : 0.4));
+        }
+        if (recipe.quantity > 1)
+        {
+            draw_set_font(_hero.inventory_quantity_font);
+            draw_set_halign(fa_right);
+            draw_set_valign(fa_bottom);
+            draw_set_color(palette.shadow);
+            ui_draw_text_smooth(right - 2 * s, bottom - s, string(recipe.quantity), s, s, 0);
+            draw_set_color(palette.parchment);
+            ui_draw_text_smooth(right - 3 * s, bottom - 2 * s, string(recipe.quantity), s, s, 0);
+            draw_set_font(_hero.inventory_font);
+        }
+    }
+
+    // 제작 실패 안내 (패널 위에 잠깐 떠 있다가 사라집니다)
+    if (state.message != "" && state.message_time < 1.8)
+    {
+        var message_alpha = alpha * (1 - clamp((state.message_time - 1.2) / 0.6, 0, 1));
+        var message_rise = (1 - ui_ease_out_back(state.message_time / 0.25, 2)) * 4 * s;
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_bottom);
+        draw_set_alpha(message_alpha);
+        draw_set_color(palette.shadow);
+        // 제목 위 줄에 띄웁니다.
+        ui_draw_text_smooth(x1 + s, y1 - 19 * s + message_rise, state.message, s, s, 0);
+        draw_set_color(make_color_rgb(240, 120, 96));
+        ui_draw_text_smooth(x1, y1 - 20 * s + message_rise, state.message, s, s, 0);
+    }
+
+    if (hovered >= 0)
+    {
+        var hover_bounds = crafting_slot_bounds(layout, hovered);
+        crafting_draw_tooltip(_hero, recipes[hovered], hover_bounds, s);
+    }
+
+    gpu_set_texfilter(old_filter);
+    draw_set_color(old_colour);
+    draw_set_alpha(old_alpha);
+    draw_set_font(old_font);
+    draw_set_halign(old_halign);
+    draw_set_valign(old_valign);
+}
+
+/// 조합 칸 툴팁: 결과 아이템, 필요한 재료(보유/필요), 제작 가능 여부.
+function crafting_draw_tooltip(_hero, _recipe, _bounds, _scale)
+{
+    var item = inventory_get_item(_recipe.result);
+    if (is_undefined(item)) return;
+    var palette = _hero.inventory_colors;
+    var s = _scale;
+    draw_set_font(_hero.inventory_font);
+    draw_set_alpha(1);
+
+    var ink = make_color_rgb(20, 15, 12);
+    var gold_dark = make_color_rgb(132, 93, 47);
+    var good = make_color_rgb(150, 215, 120);
+    var bad = make_color_rgb(240, 120, 96);
+    var line_h = 16;
+    var icon_box = 30;
+    var pad = 9;
+    var material_icon = 12;
+    var title = item.name + (_recipe.quantity > 1 ? " x" + string(_recipe.quantity) : "");
+    var kind_text = inventory_kind_label(item);
+    var header = "재료";
+    var lines = [];
+    for (var i = 0; i < array_length(_recipe.materials); i++)
+    {
+        var material = _recipe.materials[i];
+        var material_item = inventory_get_item(material.id);
+        var have = crafting_count(material.id);
+        array_push(lines, {
+            item: material_item,
+            text: (is_undefined(material_item) ? material.id : material_item.name)
+                + "  " + string(have) + " / " + string(material.quantity),
+            colour: have >= material.quantity ? good : bad
+        });
+    }
+    // 만들 수 있을 때는 따로 안내 문구를 넣지 않고, 못 만드는 이유만 보여 줍니다.
+    var error = crafting_recipe_error(_recipe, crafting_goes_to_bag(_hero, _recipe));
+    // 재료 부족은 재료 줄의 빨간 숫자로 보이니 문구는 따로 띄우지 않습니다.
+    var status = error == CRAFTING_NO_MATERIALS ? "" : error;
+
+    var body_w = icon_box + 8 + max(string_width(title), string_width(kind_text));
+    body_w = max(body_w, string_width(header), string_width(status));
+    for (var i = 0; i < array_length(lines); i++)
+        body_w = max(body_w, material_icon + 4 + string_width(lines[i].text));
+    var src_w = body_w + pad * 2;
+    var src_h = pad + icon_box + 12 + line_h * (array_length(lines) + 1) + pad - 4;
+    if (status != "") src_h += 4 + line_h;
+    var tip_w = src_w * s;
+    var tip_h = src_h * s;
+    var gui_w = display_get_gui_width();
+    var gui_h = display_get_gui_height();
+    // 조합 패널은 인벤토리 왼쪽에 있으니 툴팁은 칸 오른쪽에 띄웁니다 (모자라면 왼쪽).
+    var tip_x = _bounds[2] + 8 * s;
+    if (tip_x + tip_w > gui_w - 4) tip_x = _bounds[0] - tip_w - 8 * s;
+    tip_x = round(clamp(tip_x, 4, max(4, gui_w - tip_w - 4)));
+    var tip_y = round(clamp((_bounds[1] + _bounds[3] - tip_h) * 0.5, 4, max(4, gui_h - tip_h - 4)));
+
+    draw_set_alpha(0.45);
+    draw_set_color(c_black);
+    draw_rectangle(tip_x + 3 * s, tip_y + 3 * s, tip_x + tip_w + 3 * s, tip_y + tip_h + 3 * s, false);
+    draw_set_alpha(1);
+    draw_set_color(ink);
+    draw_rectangle(tip_x, tip_y, tip_x + tip_w, tip_y + tip_h, false);
+    draw_set_color(palette.wood);
+    draw_rectangle(tip_x + s, tip_y + s, tip_x + tip_w - s, tip_y + tip_h - s, false);
+    draw_set_color(palette.gold);
+    draw_rectangle(tip_x + 3 * s, tip_y + 3 * s, tip_x + tip_w - 3 * s, tip_y + tip_h - 3 * s, true);
+
+    // 결과 아이콘, 이름, 분류
+    var icon_left = tip_x + round(pad * s);
+    var icon_top = tip_y + round(pad * s);
+    var icon_size = round(icon_box * s);
+    draw_set_color(ink);
+    draw_rectangle(icon_left, icon_top, icon_left + icon_size, icon_top + icon_size, false);
+    draw_set_color(palette.well);
+    draw_rectangle(icon_left + s, icon_top + s, icon_left + icon_size - s, icon_top + icon_size - s, false);
+    ui_draw_item_icon(item, icon_left + icon_size * 0.5, icon_top + icon_size * 0.5, icon_size - 4 * s, 1);
+    var text_left = icon_left + icon_size + round(8 * s);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_color(ink);
+    ui_draw_text_smooth(text_left + s, icon_top + s, title, s, s, 0);
+    draw_set_color(palette.parchment);
+    ui_draw_text_smooth(text_left, icon_top, title, s, s, 0);
+    draw_set_color(palette.gold);
+    ui_draw_text_smooth(text_left, icon_top + round(17 * s), kind_text, s, s, 0);
+
+    var cursor_y = icon_top + icon_size + round(6 * s);
+    draw_set_color(gold_dark);
+    draw_rectangle(icon_left, cursor_y, tip_x + tip_w - round(pad * s), cursor_y + max(1, floor(s)) - 1, false);
+    cursor_y += round(6 * s);
+    draw_set_color(palette.muted);
+    ui_draw_text_smooth(tip_x + (tip_w - string_width(header) * s) * 0.5, cursor_y, header, s, s, 0);
+    cursor_y += round(line_h * s);
+    for (var i = 0; i < array_length(lines); i++)
+    {
+        var line = lines[i];
+        if (!is_undefined(line.item))
+            ui_draw_item_icon(line.item, icon_left + material_icon * 0.5 * s, cursor_y + 7 * s, material_icon * s, 1);
+        draw_set_color(line.colour);
+        ui_draw_text_smooth(icon_left + (material_icon + 4) * s, cursor_y, line.text, s, s, 0);
+        cursor_y += round(line_h * s);
+    }
+    if (status != "")
+    {
+        cursor_y += round(4 * s);
+        draw_set_color(bad);
+        ui_draw_text_smooth(icon_left, cursor_y, status, s, s, 0);
+    }
 }
