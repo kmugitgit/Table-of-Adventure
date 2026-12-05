@@ -41,9 +41,10 @@ function wild_biomes_initialize()
         // density: chance per tile, cluster: thicker groves where noise is high,
         // gap: free tiles kept around each one, min_dist: tiles kept clear around the camp.
         spawns: [
-            { kind: "stone", density: 0.010, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9 },
+            // 돌: 처음(잔디·흙 1%, 돌바닥 4%)이 너무 자주 나와서 절반으로 줄였습니다.
+            { kind: "stone", density: 0.005, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9 },
             // Loose stones gather on the stone floor around the stone walls.
-            { kind: "stone", density: 0.040, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9 },
+            { kind: "stone", density: 0.020, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9 },
             // 나무는 보통 나무와 사과나무 둘로만 나뉩니다 (사과나무 5%).
             // 예전에 베리 덤불이 나무 자리의 10%였던 만큼 나무 밀도를 0.085 -> 0.0765로 낮춰 숲 모양은 그대로 둡니다.
             { kind: "tree", density: 0.0765, cluster: true, on: [WILD_GRASS], gap: 1, min_dist: 9,

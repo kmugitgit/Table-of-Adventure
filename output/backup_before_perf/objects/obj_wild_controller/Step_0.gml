@@ -1,0 +1,74 @@
+// While the map is being built, do ~30 ms of work per step and nothing else (the loading
+// screen runs at a lower frame rate, but the map is ready sooner).
+if (!is_undefined(wild_job))
+{
+    if (loading_wait > 0) { loading_wait--; exit; }
+    if (wild_world_build_step(wild_job, 30000)) wild_job = undefined;
+    exit;
+}
+if (loading_fade > 0) loading_fade = max(0, loading_fade - delta_time / 1000000 / 0.35);
+
+var dt = min(delta_time / 1000000, 0.05);
+wild_particles_update(id, dt);
+if (swing_timer > 0) swing_timer = max(0, swing_timer - dt);
+hover = undefined;
+hover_tile = undefined;
+
+var hero = instance_find(obj_main_chr_girl, 0);
+if (hero == noone) exit;
+if (!(instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked)) monster_spawn_step(id, hero, dt);
+if (player_is_dead() || hero.inventory_open) exit;
+if (instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked) exit;
+if (variable_global_exists("developer") && global.developer.open) exit;
+if (variable_global_exists("minimap") && global.minimap.expanded) exit;
+// 설계도를 들고 있으면 왼쪽 클릭은 건축(obj_blueprint_area)이 쓰고, 타일 커서도 숨깁니다.
+if (building_blocks_attack(hero)) exit;
+
+// Ignore the pointer while it is over the hotbar.
+var over_hotbar = false;
+with (hero)
+{
+    var layout = inventory_layout();
+    over_hotbar = point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
+        layout.x, layout.y, layout.x + layout.width * layout.scale, layout.y + layout.height * layout.scale);
+}
+if (over_hotbar) exit;
+
+var point = wild_pointer_room();
+if (is_undefined(point)) exit;
+hover = wild_harvest_target(hero, point);
+
+// A fishing rod keeps its own click; everything else (or an empty hand) harvests.
+var slot = global.inventory_slots[hero.inventory_selected_slot];
+var holding_rod = false;
+if (is_struct(slot))
+{
+    var item = inventory_get_item(slot.id);
+    holding_rod = !is_undefined(item) && item.kind == "tool" && item.tool_kind == "rod";
+}
+// Holding the button keeps swinging; a swing at empty ground still plays the attack.
+// Berry bushes are picked with a click (one berry each), not swung at.
+var on_bush = !is_undefined(hover) && hover.inst != noone && instance_exists(hover.inst)
+    && wild_resource_family(hover.inst) == "bush";
+if (on_bush)
+{
+    if (!holding_rod && mouse_check_button_pressed(mb_left) && swing_timer <= 0)
+    {
+        // 수확도 공격처럼 베리 쪽을 보고 손을 휘두르며 잠깐 멈춥니다.
+        var bush_dx = point.x - hero.x;
+        var bush_dy = point.y - hero.y;
+        if (abs(bush_dx) >= abs(bush_dy)) hero.facing = bush_dx >= 0 ? HeroFacing.Right : HeroFacing.Left;
+        else hero.facing = bush_dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
+        if (wild_bush_pick(hero, hover.inst))
+        {
+            hero.start_attack();
+            swing_timer = wild_harvest_rules().swing_seconds;
+        }
+    }
+}
+else if (!holding_rod && mouse_check_button(mb_left) && swing_timer <= 0)
+{
+    wild_hero_attack(hero, point, hover, id);
+    swing_timer = wild_harvest_rules().swing_seconds;
+    if (!is_undefined(hover) && hover.inst != noone && !instance_exists(hover.inst)) hover.inst = noone;
+}

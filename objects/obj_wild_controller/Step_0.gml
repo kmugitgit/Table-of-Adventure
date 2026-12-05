@@ -7,6 +7,8 @@ if (!is_undefined(wild_job))
     exit;
 }
 if (loading_fade > 0) loading_fade = max(0, loading_fade - delta_time / 1000000 / 0.35);
+// [최적화] 화면 밖 나무·돌·덤불은 꺼 둡니다 (Step/Draw 생략). 카메라가 움직이면 다시 켭니다.
+wild_resources_update_active(id);
 
 var dt = min(delta_time / 1000000, 0.05);
 wild_particles_update(id, dt);
@@ -15,7 +17,9 @@ hover = undefined;
 hover_tile = undefined;
 
 var hero = instance_find(obj_main_chr_girl, 0);
-if (hero == noone || hero.inventory_open) exit;
+if (hero == noone) exit;
+if (!(instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked)) monster_spawn_step(id, hero, dt);
+if (player_is_dead() || hero.inventory_open) exit;
 if (instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked) exit;
 if (variable_global_exists("developer") && global.developer.open) exit;
 if (variable_global_exists("minimap") && global.minimap.expanded) exit;

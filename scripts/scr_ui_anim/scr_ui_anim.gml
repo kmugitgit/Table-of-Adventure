@@ -688,7 +688,7 @@ function player_stats_draw_hud(_menu)
         }
         if (ghost > fill)
         {
-            draw_set_alpha(0.5);
+            draw_set_alpha(1);   // 줄어든 만큼 뒤에 남는 이중 레이어: 흰색
             player_stats_dot(left, top, px, ix1 + fill, iy1, ix1 + ghost - 1, iy2, c_white);
             draw_set_alpha(1);
         }

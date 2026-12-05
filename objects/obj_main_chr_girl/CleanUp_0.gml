@@ -1,3 +1,6 @@
+// 방을 나갈 때 나무 도마 위에 남은 재료는 가방으로 돌려놓습니다 (scr_inventory "나무 도마").
+cutting_board_close(id);
+
 if (surface_exists(inventory_surface)) surface_free(inventory_surface);
 if (inventory_font != -1) font_delete(inventory_font);
 if (inventory_quantity_font != -1) font_delete(inventory_quantity_font);

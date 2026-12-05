@@ -147,7 +147,7 @@ function building_snapshot()
     var areas = building_areas();
     for (var i = 0; i < array_length(areas); i++) array_push(result, areas[i]);
     var placed = placeable_records();
-    for (var i = 0; i < array_length(placed); i++) array_push(result, placed[i]);
+    for (var i = 0; i < array_length(placed); i++) array_push(result, placeable_save_record(placed[i]));
     return result;
 }
 
@@ -321,15 +321,12 @@ function building_area_free_wild(_col, _row, _w, _h)
             if (world.wall_map[i] != WILD_EDGE_NONE) return false;
         }
 
-    var blocked = false;
-    with (obj_wild_resource)
-    {
-        if (blocked || removed) continue;   // 그루터기(stump)는 남아 있으니 막습니다
-        var def = wild_resource_kind(resource_kind);
-        if (cell_col < _col + _w && cell_col + def.footprint_w > _col
-            && cell_row < _row + _h && cell_row + def.footprint_h > _row) blocked = true;
-    }
-    return !blocked;
+    // [최적화] 맵의 모든 자원 대신 칸 기록(wild_resource_grid)으로 봅니다.
+    // 그루터기(stump)는 기록에 남아 있으니 막고, 부서진 돌·딴 하트비트는 기록에서 빠집니다.
+    for (var r = _row; r < _row + _h; r++)
+        for (var c = _col; c < _col + _w; c++)
+            if (is_struct(wild_resource_grid_get(c, r))) return false;
+    return true;
 }
 
 /// 농장: 빈 타일·물·풍차·식당·작물이 있으면 불가.
@@ -836,7 +833,7 @@ function building_draw_gui()
 // - 어떤 아이템이 설치되는지는 아이템 정의의 place 값으로 정합니다 (scr_inventory crafting_item_entries).
 //     place: { object, hits, hit_reset, outline, blocks, anim_first, anim_count, anim_fps, base_y, base_inset }
 // - 기록은 global.placed_objects에 { kind: "placeable", room_name, item_id, col, row }로 남고,
-//   building_snapshot()에 건축 구역과 함께 들어갑니다.
+//   building_snapshot()에 건축 구역과 함께 들어갑니다. 나무 상자는 내용물 items도 함께 저장합니다.
 // =============================================================================
 
 function placeable_records()
@@ -868,7 +865,46 @@ function placeable_restore_record(_saved)
     var row = variable_struct_get(_saved, "row");
     if (!is_string(room_name) || !is_string(item_id) || !is_numeric(col) || !is_numeric(row)) return;
     if (col < 0 || row < 0) return;
-    array_push(placeable_records(), { kind: "placeable", room_name: room_name, item_id: item_id, col: floor(col), row: floor(row) });
+    var record = { kind: "placeable", room_name: room_name, item_id: item_id, col: floor(col), row: floor(row) };
+    // 나무 상자 내용물: id·개수(와 물·범위)만 받아 두고, 처음 열거나 부술 때 chest_items()가 진짜 칸으로 바꿉니다.
+    var saved_items = variable_struct_get(_saved, "items");
+    if (is_array(saved_items))
+    {
+        record.items = array_create(CHEST_SLOTS, undefined);
+        for (var i = 0; i < min(array_length(saved_items), CHEST_SLOTS); i++)
+        {
+            var saved_slot = saved_items[i];
+            if (!is_struct(saved_slot)) continue;
+            var slot_id = variable_struct_get(saved_slot, "id");
+            var slot_quantity = variable_struct_get(saved_slot, "quantity");
+            if (!is_string(slot_id) || !is_numeric(slot_quantity) || slot_quantity < 1) continue;
+            var entry = { id: slot_id, quantity: floor(slot_quantity) };
+            var water = variable_struct_get(saved_slot, "water");
+            var area_level = variable_struct_get(saved_slot, "area_level");
+            if (is_numeric(water)) entry.water = water;
+            if (is_numeric(area_level)) entry.area_level = area_level;
+            record.items[i] = entry;
+        }
+    }
+    array_push(placeable_records(), record);
+}
+
+/// 저장용 기록. 나무 상자는 내용물(items)을 id·개수(와 물뿌리개 물·도구 범위)만 남겨 저장합니다.
+function placeable_save_record(_record)
+{
+    if (!variable_struct_exists(_record, "items") || !is_array(_record.items)) return _record;
+    var items = array_create(array_length(_record.items), undefined);
+    for (var i = 0; i < array_length(_record.items); i++)
+    {
+        var slot = _record.items[i];
+        if (!is_struct(slot)) continue;
+        var saved = { id: slot.id, quantity: slot.quantity };
+        if (variable_struct_exists(slot, "water")) saved.water = slot.water;
+        if (variable_struct_exists(slot, "area_level")) saved.area_level = slot.area_level;
+        items[i] = saved;
+    }
+    return { kind: "placeable", room_name: _record.room_name, item_id: _record.item_id,
+             col: _record.col, row: _record.row, items: items };
 }
 
 /// 방에 들어올 때 이 방에 설치된 것을 만듭니다 (building_spawn_room에서 호출).
@@ -913,14 +949,21 @@ function placeable_create(_record)
         hits_taken: 0, last_hit_time: -100000, flash: 0, shake_time: 0
     });
     inst.image_speed = 0;
-    inst.image_index = info.anim_count > 0 ? info.anim_first : 0;
+    inst.image_index = placeable_frame(info);
     return inst;
+}
+
+/// 설치된 모습·미리보기 프레임: 반복하는 것은 anim_first, 아니면 place.frame (없으면 0).
+function placeable_frame(_info)
+{
+    if (_info.anim_count > 0) return _info.anim_first;
+    return variable_struct_exists(_info, "frame") ? _info.frame : 0;
 }
 
 function placeable_at_cell(_col, _row)
 {
     var found = noone;
-    var objects = [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling];
+    var objects = [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling, obj_wood_chest];
     for (var o = 0; o < array_length(objects); o++)
     {
         with (objects[o])
@@ -979,7 +1022,7 @@ function placeable_step(_hero, _allowed)
     ui.target = noone;
 
     // 설치된 것의 애니메이션 (횃불: place.anim_first부터 anim_count장 반복)과 맞은 효과
-    var objects = [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling];
+    var objects = [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling, obj_wood_chest];
     for (var o = 0; o < array_length(objects); o++)
     {
         with (objects[o])
@@ -1068,6 +1111,17 @@ function placeable_hit(_hero, _inst)
     var drop_x = _inst.cell_col * BUILD_TILE + BUILD_TILE * 0.5;
     var drop_y = (_inst.cell_row + 1) * BUILD_TILE + 4;
     item_drop_create(_inst.item_id, 1, drop_x, drop_y, room_get_name(room));
+    // 나무 상자: 안에 든 것도 함께 바닥에 떨어뜨립니다 (도구의 물·범위 값은 그대로).
+    if (variable_struct_exists(_inst.placed_record, "items") && is_array(_inst.placed_record.items))
+    {
+        var chest_slots = chest_items(_inst.placed_record);
+        for (var c = 0; c < array_length(chest_slots); c++)
+        {
+            var stack = chest_slots[c];
+            if (is_struct(stack)) item_drop_create(stack.id, stack.quantity, drop_x, drop_y, room_get_name(room), stack);
+        }
+        _inst.placed_record.items = [];
+    }
     instance_destroy(_inst);
     placeable_ui().target = noone;
 }
@@ -1124,7 +1178,7 @@ function placeable_draw_preview()
     {
         var px = cell_x + BUILD_TILE * 0.5;
         var py = placeable_origin_y(info, preview.row);
-        var frame = info.anim_count > 0 ? info.anim_first : 0;
+        var frame = placeable_frame(info);
         draw_sprite_ext(sprite, frame, px, py, 1, 1, 0, preview.ok ? c_white : make_color_rgb(255, 120, 110), 0.6);
     }
     gpu_set_texfilter(previous_filter);

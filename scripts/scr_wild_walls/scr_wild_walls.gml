@@ -860,31 +860,74 @@ function wild_wall_blocks(_x1, _y1, _x2, _y2)
     return false;
 }
 
-/// Depth of the hero (_depth = -feet y) adjusted for walls beside it: where the sprite reaches
-/// into a neighbouring column that has a wall in the hero's row and the row behind it, the hero
-/// is drawn behind both, so the raised top of the wall diagonally behind covers it too.
+/// Depth of the hero (_depth = -feet y). Walls beside the hero no longer move it back: a wall
+/// layer spans the whole map width, so that also put walls of other columns (diagonally behind)
+/// in front of the hero. wild_hero_draw_wall_cover() covers the hero per column instead.
 function wild_hero_wall_depth(_hero, _feet_y, _depth)
 {
-    if (room != rm_survival || !variable_global_exists("wild_world") || !is_struct(global.wild_world)) return _depth;
+    return _depth;
+}
+
+/// Drawn right after the hero (Draw event): where the hero sprite reaches into a neighbouring
+/// column whose wall it touches (a wall in the hero's own row), the raised tops of the walls
+/// straight behind that wall (same column, rows further north) are drawn again over the hero,
+/// so the hero stands beside the wall instead of poking out of it. Walls in other columns
+/// (diagonally behind) are left alone; they keep the normal feet-y order.
+function wild_hero_draw_wall_cover(_hero)
+{
+    static u_mode = shader_get_uniform(sh_wild_wall, "u_mode");
+    static u_side_y = shader_get_uniform(sh_wild_wall, "u_side_y");
+    static u_top_shade = shader_get_uniform(sh_wild_wall, "u_top_shade");
+    if (room != rm_survival || !variable_global_exists("wild_world") || !is_struct(global.wild_world)) return;
     var world = global.wild_world;
-    if (!variable_struct_exists(world, "family_map") || array_length(world.family_map) == 0) return _depth;
+    if (!variable_struct_exists(world, "family_map") || array_length(world.family_map) == 0) return;
+    if (!variable_struct_exists(world, "top_tilemaps") || !variable_struct_exists(world, "cache_bottom")) return;
     var ts = world.tile_size;
-    var row = floor(_feet_y / ts);
-    if (row < 1 || row >= world.rows) return _depth;
+    var row = floor(wild_hero_feet(_hero) / ts);
+    if (row < 1 || row >= world.rows) return;
     var spr = _hero.sprite_index;
     var a = (sprite_get_bbox_left(spr) - sprite_get_xoffset(spr)) * _hero.image_xscale;
     var b = (sprite_get_bbox_right(spr) + 1 - sprite_get_xoffset(spr)) * _hero.image_xscale;
+    var ta = (sprite_get_bbox_top(spr) - sprite_get_yoffset(spr)) * _hero.image_yscale;
+    var tb = (sprite_get_bbox_bottom(spr) + 1 - sprite_get_yoffset(spr)) * _hero.image_yscale;
     var left = _hero.x + min(a, b);
     var right = _hero.x + max(a, b);
+    var top = _hero.y + min(ta, tb);
     var own = floor(_hero.x / ts);
     var wall_mat = wild_family_wall_material();
     var fam = world.family_map;
-    for (var col = max(0, floor(left / ts)); col <= min(world.columns - 1, floor((right - 1) / ts)); col++)
+    var columns = world.columns;
+    var shading = false;
+    for (var col = max(0, floor(left / ts)); col <= min(columns - 1, floor((right - 1) / ts)); col++)
     {
         if (col == own) continue;
-        if (wall_mat[fam[row * world.columns + col]] != WILD_MAT_NONE
-            && wall_mat[fam[(row - 1) * world.columns + col]] != WILD_MAT_NONE)
-            _depth = max(_depth, wild_wall_top_depth(world, row - 1) + 1);
+        if (wall_mat[fam[row * columns + col]] == WILD_MAT_NONE) continue;   // not touching a wall here
+        // Walls straight behind the touched one: each shows its raised top in the row above it.
+        for (var r = row - 1; r >= 1 && r * ts > top; r--)
+        {
+            var i = r * columns + col;
+            if (wall_mat[fam[i]] == WILD_MAT_NONE) break;
+            var bottom = world.cache_bottom[i];
+            if (bottom < 0) continue;
+            var maps = world.top_tilemaps[bottom];
+            if (!is_array(maps)) continue;
+            var layer_row = wild_wall_layer_row(bottom, r - 1);
+            for (var m = 0; m < WILD_MAT_COUNT; m++)
+            {
+                var data = tilemap_get(maps[m], col, layer_row);
+                if (data == -1 || tile_get_empty(data) || tile_get_index(data) == 0) continue;
+                if (!shading)
+                {
+                    // Same look as the wall layer: tops darkened by wall_top_shade (sh_wild_wall).
+                    shader_set(sh_wild_wall);
+                    shader_set_uniform_f(u_mode, 0);
+                    shader_set_uniform_f(u_side_y, world.rows * ts + ts);   // every pixel is a top
+                    shader_set_uniform_f(u_top_shade, wild_wall_settings().wall_top_shade);
+                    shading = true;
+                }
+                draw_tile(tilemap_get_tileset(maps[m]), data, 0, col * ts, (r - 1) * ts);
+            }
+        }
     }
-    return _depth;
+    if (shading) shader_reset();
 }

@@ -36,6 +36,12 @@ if(global.developer.speed_override>=0)move_speed=global.developer.speed_override
 facing = HeroFacing.Down;
 
 tool_use_timer = 0;
+// 몬스터에게 맞았을 때 (scr_monsters): 무적 시간, 넉백 속도.
+hurt_timer = 0;
+hurt_flash = 0;   // 맞은 순간 흰색 번쩍임 (1 -> 0)
+global.player_death = undefined;   // 방에 새로 들어오면 쓰러짐 상태는 없습니다.
+knock_x = 0;
+knock_y = 0;
 tool_use_duration = 1;
 tool_use_item_id = "";
 tool_cooldown_timer = 0;
@@ -190,6 +196,9 @@ inventory_colors = {
 };
 
 if (!instance_exists(obj_title_menu)) instance_create_depth(0, 0, 0, obj_title_menu);
+// Decorative grass/dirt/pebble details over the tiles (terrain_decor_draw in scr_terrain).
+// rm_survival draws it from wild_draw_tile_cursor instead.
+if (room == rm_main && layer_get_id("Tiles") != -1) layer_script_end(layer_get_id("Tiles"), terrain_decor_draw);
 
 // ── UI 애니메이션 상태 (scr_ui_anim) ──
 ui_inv_anim = 1;          // 인벤토리 열기 진행도 (0 -> 1)

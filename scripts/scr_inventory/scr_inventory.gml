@@ -1042,6 +1042,8 @@ function inventory_cancel_hold(_player)
 
 function inventory_snapshot()
 {
+    // 나무 도마 위에 올려 둔 재료는 가방으로 돌려놓고 저장합니다.
+    cutting_board_flush();
     var result = array_create(array_length(global.inventory_slots), undefined);
     for (var i = 0; i < array_length(result); i++)
     {
@@ -1317,7 +1319,13 @@ function workbench_recipes()
 {
     static recipes = [
         { result: "obj_wood_board", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 10 }] }
+          materials: [{ id: "obj_wood", quantity: 10 }] },
+        { result: "obj_wooden_hoe", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 8 }] },
+        { result: "obj_wooden_shovel", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 10 }] },
+        { result: "obj_wood_chest", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 12 }, { id: "obj_stone", quantity: 4 }] }
     ];
     return recipes;
 }
@@ -1398,20 +1406,30 @@ function crafting_item_entries()
         //   hits: 도구와 상관없이 이만큼 때리면 부서짐 (마지막 타격 후 hit_reset초 안에 다시 안 때리면 처음부터),
         //   outline: 부술 대상일 때 흰 테두리, blocks: 주인공 이동을 막음,
         //   anim_first/anim_count/anim_fps: 설치 후 반복할 프레임,
+        //   frame: 반복하지 않는 것의 설치 모습·설치 미리보기 프레임 (없으면 0). 작업대·도마는 1번 프레임(index 0)이 인벤토리 아이콘, 나머지는 2번 프레임(index 1).
+        //   chest: true면 E로 여는 18칸 상자 (아래 "나무 상자").
         //   base_y: 설치된 모습에서 땅에 닿는 맨 아래 픽셀의 스프라이트 y (그리는 순서도 이 줄 기준),
         //   base_inset: 그 픽셀을 칸 아래쪽 끝에서 몇 px 위에 둘지.
         { id: "obj_wood_crafting_table", object: obj_wood_crafting_table, kind: "structure",
           name: "나무 작업대", price: 30, world_frame: 1,
           description: "나무와 돌로 만든 작업대. 작업대 조합법에 쓰입니다.",
           place: { object: obj_wood_crafting_table, hits: 3, hit_reset: 1, outline: true, blocks: true,
-                   anim_first: 0, anim_count: 0, anim_fps: 0, base_y: 14, base_inset: 1 } },
+                   anim_first: 0, anim_count: 0, anim_fps: 0, frame: 1, base_y: 22, base_inset: 1 } },
         // 작업대에서 만드는 도마 (임시: 설치 기능은 아직 없음).
-        // 나무 도마: 작업대에서 만들고, 들고 오른쪽 클릭하면 설치합니다 (스프라이트 spr_board 한 장).
+        // 나무 도마: 작업대에서 만들고, 들고 오른쪽 클릭하면 설치합니다 (spr_board: 1번 프레임 인벤토리, 2번 프레임 나머지).
+        // 32x32 새 스프라이트: 작업대 2번 프레임의 맨 아래 픽셀은 y 22, 도마는 y 21 (예전 16px 그림과 같은 자리에 놓이도록).
         { id: "obj_wood_board", object: obj_wood_board, kind: "structure",
-          name: "나무 도마", price: 12, world_frame: 0,
+          name: "나무 도마", price: 12, world_frame: 1,
           description: "요리 재료를 써는 나무 도마.",
           place: { object: obj_wood_board, hits: 3, hit_reset: 1, outline: true, blocks: false,
-                   anim_first: 0, anim_count: 0, anim_fps: 0, base_y: 13, base_inset: 1, flat: true } },
+                   anim_first: 0, anim_count: 0, anim_fps: 0, frame: 1, base_y: 21, base_inset: 1, flat: true } },
+        // 나무 상자: 작업대에서 만들고 들고 오른쪽 클릭하면 설치, 고르고 E를 누르면 18칸 상자 창이 열립니다.
+        // spr_wood_chest: 1번 프레임 인벤토리, 2번 프레임 설치·손·바닥(닫힘), 3번 프레임 열림. 2·3번 프레임의 맨 아래 픽셀은 y 22입니다.
+        { id: "obj_wood_chest", object: obj_wood_chest, kind: "structure",
+          name: "나무 상자", price: 20, world_frame: 1,
+          description: "물건을 18칸까지 넣어 두는 나무 상자.",
+          place: { object: obj_wood_chest, hits: 3, hit_reset: 1, outline: true, blocks: true,
+                   anim_first: 0, anim_count: 0, anim_fps: 0, frame: 1, base_y: 22, base_inset: 1, chest: true } },
         // 횃불 스프라이트: 1번 프레임은 인벤토리 아이콘, 2번 프레임은 손에 들거나 바닥에 떨어졌을 때,
         // 설치하면 2~7번 프레임(index 1~6)을 반복합니다. 2~7번 프레임의 맨 아래 픽셀은 y 22입니다.
         { id: "obj_torch", object: obj_torch, kind: "structure",
@@ -1427,7 +1445,16 @@ function crafting_item_entries()
         { id: "obj_wooden_axe", object: obj_wooden_axe, kind: "gear", stackable: false,
           name: "나무 도끼", price: 15, world_frame: 1,
           description: "나무를 베는 나무 도끼.",
-          stats: [{ label: "공격력", value: 10 }, { label: "벌목", value: 7 }], chop_power: 7 }
+          stats: [{ label: "공격력", value: 10 }, { label: "벌목", value: 7 }], chop_power: 7 },
+        // 작업대에서 만드는 나무 괭이·삽: 지금은 공격력만 있고 도구 기능은 아직 없습니다 (분류는 "도구").
+        { id: "obj_wooden_hoe", object: obj_wooden_hoe, kind: "gear", stackable: false,
+          name: "나무 괭이", price: 12, world_frame: 1,
+          description: "나무로 만든 괭이.",
+          stats: [{ label: "공격력", value: 6 }] },
+        { id: "obj_wooden_shovel", object: obj_wooden_shovel, kind: "gear", stackable: false,
+          name: "나무 삽", price: 15, world_frame: 1,
+          description: "나무로 만든 삽.",
+          stats: [{ label: "공격력", value: 8 }] }
     ];
 }
 
@@ -1589,6 +1616,10 @@ function crafting_craft(_hero, _recipe)
 
 function crafting_panel_visible(_hero)
 {
+    // 나무 상자 창이 열려 있으면 조합 패널은 숨깁니다.
+    if (chest_open(_hero)) return false;
+    // 나무 도마 창도 같은 자리를 쓰므로 숨깁니다.
+    if (cutting_board_open(_hero)) return false;
     if (crafting_station_open(_hero)) return true;
     return _hero.inventory_open && room != rm_kitchen && room != rm_market;
 }
@@ -1961,4 +1992,1235 @@ function crafting_draw_tooltip(_hero, _recipe, _bounds, _scale)
         draw_set_color(bad);
         ui_draw_text_smooth(icon_left, cursor_y, status, s, s, 0);
     }
+}
+
+// =============================================================================
+// 나무 상자
+// - 설치한 나무 상자를 마우스로 고르고(흰 테두리) 가까이서 E를 누르면 인벤토리와 함께
+//   18칸(9칸 x 2줄) 상자 창이 가방 위에 열립니다. E, 멀어짐, 인벤토리 닫기(Tab)로 닫힙니다.
+// - 열려 있는 동안 상자는 3번 프레임(index 2), 닫히면 설치 프레임(2번, index 1)으로 돌아갑니다.
+// - 칸 조작은 가방과 같습니다: 왼쪽 클릭 집기/놓기/바꾸기, 오른쪽 클릭 절반 집기/하나 놓기,
+//   Shift+클릭으로 상자 칸은 가방으로, 가방 칸은 상자로 한 번에 옮깁니다.
+// - 내용물은 설치 기록(global.placed_objects)의 items에 있고, building_snapshot()으로 함께 저장됩니다.
+// - 상자를 부수면 내용물도 바닥에 떨어집니다 (scr_building placeable_hit).
+// =============================================================================
+
+#macro CHEST_COLUMNS 9
+#macro CHEST_ROWS 2
+#macro CHEST_SLOTS 18
+#macro CHEST_FRAME_OPEN 2
+#macro CHEST_REACH 72
+
+/// 상자 칸 목록을 18칸으로 맞추고, 불러온 내용물(id·개수만 있는 칸)을 처음 쓸 때 진짜 칸으로 바꿉니다.
+function chest_items(_record)
+{
+    if (!variable_struct_exists(_record, "items") || !is_array(_record.items))
+        _record.items = array_create(CHEST_SLOTS, undefined);
+    var old_count = array_length(_record.items);
+    if (old_count != CHEST_SLOTS)
+    {
+        array_resize(_record.items, CHEST_SLOTS);
+        for (var i = old_count; i < CHEST_SLOTS; i++) _record.items[i] = undefined;
+    }
+    for (var i = 0; i < CHEST_SLOTS; i++)
+    {
+        var saved = _record.items[i];
+        if (!is_struct(saved)) { _record.items[i] = undefined; continue; }
+        if (variable_struct_exists(saved, "object_id")) continue;
+        var item_id = inventory_migrate_item_id(saved.id);
+        var item = inventory_get_item(item_id);
+        if (is_undefined(item) || item.kind == "bag") { _record.items[i] = undefined; continue; }
+        var quantity = inventory_item_stackable(item) ? clamp(floor(saved.quantity), 1, 99) : 1;
+        var slot = inventory_make_slot(item_id, quantity);
+        if (variable_struct_exists(saved, "water") && is_numeric(saved.water)) slot.water = saved.water;
+        if (variable_struct_exists(saved, "area_level") && is_numeric(saved.area_level))
+            slot.area_level = item.kind == "tool" ? clamp(floor(saved.area_level), 0, item.tier) : saved.area_level;
+        _record.items[i] = slot;
+    }
+    return _record.items;
+}
+
+function chest_state(_hero)
+{
+    if (!variable_instance_exists(_hero, "chest_ui")) _hero.chest_ui = { open: false, inst: noone };
+    return _hero.chest_ui;
+}
+
+function chest_open(_hero)
+{
+    if (!variable_instance_exists(_hero, "chest_ui")) return false;
+    return _hero.chest_ui.open && instance_exists(_hero.chest_ui.inst);
+}
+
+/// 지금 열린 상자의 설치 기록.
+function chest_record(_hero)
+{
+    return chest_state(_hero).inst.placed_record;
+}
+
+function chest_close(_hero)
+{
+    var state = chest_state(_hero);
+    if (instance_exists(state.inst))
+    {
+        var info = placeable_info(state.inst.item_id);
+        state.inst.image_index = is_undefined(info) ? 1 : placeable_frame(info);
+    }
+    state.open = false;
+    state.inst = noone;
+}
+
+/// 플레이어 Step에서 부릅니다 (workbench_step 바로 뒤): 고른 나무 상자 근처에서 E로 상자 창을 열고 닫습니다.
+function chest_step(_hero)
+{
+    var state = chest_state(_hero);
+    var pressed = keyboard_check_pressed(ord("E"));
+    if (state.open)
+    {
+        if (pressed || !_hero.inventory_open || !instance_exists(state.inst)
+            || point_distance(_hero.x, _hero.y, state.inst.x, state.inst.y) > CHEST_REACH)
+        {
+            chest_close(_hero);
+            if (_hero.inventory_open) _hero.inventory_close();
+        }
+        else state.inst.image_index = CHEST_FRAME_OPEN;
+        return;
+    }
+    if (!pressed || _hero.inventory_open) return;
+    if (room != rm_main && room != rm_survival) return;
+    // 설계도 구역 메뉴(E)와 겹치지 않게, 구역을 가리키거나 설계도를 들고 있을 때는 건드리지 않습니다.
+    if (building_ui().selected != noone || !is_undefined(building_held_blueprint(_hero))) return;
+    // 마우스로 고른(흰 테두리가 보이는) 나무 상자에서만 열립니다. 멀리 있는 것은 제외.
+    var target = placeable_ui().target;
+    if (!instance_exists(target) || target.object_index != obj_wood_chest
+        || !variable_instance_exists(target, "placed_record")
+        || point_distance(_hero.x, _hero.y, target.x, target.y) > CHEST_REACH) return;
+    chest_items(target.placed_record);
+    state.open = true;
+    state.inst = target;
+    target.image_index = CHEST_FRAME_OPEN;
+    _hero.inventory_open = true;
+    sfx_play(snd_inventory_open);
+}
+
+/// 상자 칸의 묶음을 가방으로 옮깁니다 (Shift+클릭). 다 못 옮기면 남은 만큼 상자에 둡니다.
+function chest_move_to_bag(_record, _index)
+{
+    var slot = _record.items[_index];
+    if (!is_struct(slot)) return false;
+    var item = inventory_get_item(slot.id);
+    if (is_undefined(item)) return false;
+    if (inventory_item_stackable(item))
+    {
+        var left = inventory_stack_add(slot.id, slot.quantity);
+        if (left == slot.quantity) return false;
+        if (left <= 0) _record.items[_index] = undefined;
+        else slot.quantity = left;
+        return true;
+    }
+    // 도구처럼 한 칸에 하나인 것은 물·범위 값을 그대로 지닌 채 빈 칸으로 옮깁니다.
+    var empty = inventory_empty_slot();
+    if (empty == -1) return false;
+    global.inventory_slots[empty] = slot;
+    _record.items[_index] = undefined;
+    codex_discover(item.object_id);
+    return true;
+}
+
+/// 상자가 열려 있을 때 가방 칸을 Shift+클릭하면 상자로 옮깁니다 (같은 묶음부터 채우고 빈 칸으로).
+function chest_store_from_bag(_hero, _slot_index)
+{
+    if (!chest_open(_hero) || _slot_index < 0 || _slot_index >= array_length(global.inventory_slots)) return false;
+    var source = global.inventory_slots[_slot_index];
+    if (!is_struct(source)) return false;
+    var item = inventory_get_item(source.id);
+    if (is_undefined(item)) return false;
+    var record = chest_record(_hero);
+    chest_items(record);
+    if (!inventory_item_stackable(item))
+    {
+        for (var i = 0; i < CHEST_SLOTS; i++)
+        {
+            if (is_struct(record.items[i])) continue;
+            record.items[i] = source;
+            global.inventory_slots[_slot_index] = undefined;
+            return true;
+        }
+        return false;
+    }
+    var remaining = source.quantity;
+    for (var i = 0; i < CHEST_SLOTS && remaining > 0; i++)
+    {
+        var target = record.items[i];
+        if (!is_struct(target) || target.id != source.id || target.quantity >= 99) continue;
+        var moved = min(99 - target.quantity, remaining);
+        target.quantity += moved;
+        remaining -= moved;
+    }
+    for (var i = 0; i < CHEST_SLOTS && remaining > 0; i++)
+    {
+        if (is_struct(record.items[i])) continue;
+        var placed = min(99, remaining);
+        record.items[i] = inventory_make_slot(source.id, placed);
+        remaining -= placed;
+    }
+    if (remaining == source.quantity) return false;
+    if (remaining <= 0) global.inventory_slots[_slot_index] = undefined;
+    else source.quantity = remaining;
+    return true;
+}
+
+// ---- 상자 창 배치 ----------------------------------------------------------------
+
+/// 인벤토리 위, 같은 너비의 9x2 칸 창. 작업대 창처럼 가방을 최대(36칸)까지 넓혔을 때의 위쪽 끝을 기준으로
+/// 고정해서, 지금 가방 크기와 상관없이 같은 자리에 열립니다 (사이에는 아이템 이름 줄 자리를 남깁니다).
+function chest_layout(_hero)
+{
+    var inventory = _hero.inventory_layout();
+    var scale = inventory.scale;
+    var pad = _hero.inventory_padding;
+    var size = _hero.inventory_slot_size;
+    var step = _hero.inventory_slot_step;
+    var width = pad * 2 + (CHEST_COLUMNS - 1) * step + size;
+    var height = pad * 2 + (CHEST_ROWS - 1) * step + size;
+    var left = inventory.x + (inventory.width - width) * 0.5 * scale;
+    var max_rows = INVENTORY_MAX_SLOTS div _hero.inventory_columns;
+    var max_height = _hero.inventory_row_top(max_rows - 1, _hero.inventory_grid_top) + size + pad;
+    var max_top = display_get_gui_height() - max_height * scale;
+    var top = max_top - (height + 24) * scale;
+    return {
+        x: round(left), y: round(max(4 + 18 * scale, top)), scale: scale,
+        width: width, height: height, pad: pad, size: size, step: step
+    };
+}
+
+function chest_slot_bounds(_layout, _index)
+{
+    var column = _index mod CHEST_COLUMNS;
+    var row = _index div CHEST_COLUMNS;
+    var left = _layout.x + (_layout.pad + column * _layout.step) * _layout.scale;
+    var top = _layout.y + (_layout.pad + row * _layout.step) * _layout.scale;
+    return [left, top, left + _layout.size * _layout.scale, top + _layout.size * _layout.scale];
+}
+
+function chest_pointer_over(_layout)
+{
+    return point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
+        _layout.x, _layout.y, _layout.x + _layout.width * _layout.scale, _layout.y + _layout.height * _layout.scale);
+}
+
+function chest_hover_index(_layout)
+{
+    var pointer_x = device_mouse_x_to_gui(0);
+    var pointer_y = device_mouse_y_to_gui(0);
+    for (var i = 0; i < CHEST_SLOTS; i++)
+    {
+        var bounds = chest_slot_bounds(_layout, i);
+        if (point_in_rectangle(pointer_x, pointer_y, bounds[0], bounds[1], bounds[2], bounds[3])) return i;
+    }
+    return -1;
+}
+
+// ---- 상자 창 입력 ----------------------------------------------------------------
+
+/// 인벤토리가 열려 있을 때 플레이어 Step에서 부릅니다.
+/// 마우스가 상자 창 위에 있으면 true (이때는 아이템 버리기를 막습니다).
+function chest_handle_input(_hero, _left_pressed, _right_pressed)
+{
+    if (!chest_open(_hero)) return false;
+    var layout = chest_layout(_hero);
+    if (!chest_pointer_over(layout)) return false;
+    if (!_left_pressed && !_right_pressed) return true;
+    // 가방에서 끌어서 나눠 놓던 중이면 상자 칸 클릭은 받지 않습니다.
+    if (_hero.inventory_drag_mode != "") return true;
+    var index = chest_hover_index(layout);
+    if (index < 0) return true;
+    var record = chest_record(_hero);
+    chest_items(record);
+    var slot = record.items[index];
+    var held = _hero.inventory_held_stack;
+    var has_held = is_struct(held);
+    var changed = false;
+    _hero.inventory_last_click_slot = -1;
+    _hero.inventory_last_click_time = -1000;
+
+    if (keyboard_check(vk_shift) && !has_held)
+    {
+        changed = chest_move_to_bag(record, index);
+    }
+    else if (_left_pressed)
+    {
+        if (!has_held)
+        {
+            // 집기: 원래 칸이 가방이 아니므로 source는 -1 (인벤토리를 닫으면 가방, 가득 차면 발밑으로).
+            if (is_struct(slot))
+            {
+                _hero.inventory_held_stack = slot;
+                _hero.inventory_held_source = -1;
+                record.items[index] = undefined;
+                changed = true;
+            }
+        }
+        else if (!is_struct(slot))
+        {
+            record.items[index] = held;
+            _hero.inventory_held_stack = undefined;
+            _hero.inventory_held_source = -1;
+            changed = true;
+        }
+        else if (slot.id == held.id && inventory_item_stackable(inventory_get_item(held.id)))
+        {
+            var moved = min(99 - slot.quantity, held.quantity);
+            if (moved > 0)
+            {
+                slot.quantity += moved;
+                held.quantity -= moved;
+                if (held.quantity <= 0)
+                {
+                    _hero.inventory_held_stack = undefined;
+                    _hero.inventory_held_source = -1;
+                }
+                changed = true;
+            }
+        }
+        else
+        {
+            // 다른 아이템이면 서로 바꿉니다.
+            record.items[index] = held;
+            _hero.inventory_held_stack = slot;
+            _hero.inventory_held_source = -1;
+            changed = true;
+        }
+    }
+    else if (_right_pressed)
+    {
+        if (!has_held)
+        {
+            // 절반 집기 (한 칸에 하나인 것과 1개짜리는 통째로).
+            if (is_struct(slot))
+            {
+                var item = inventory_get_item(slot.id);
+                var take = slot.quantity;
+                if (inventory_item_stackable(item) && slot.quantity > 1) take = ceil(slot.quantity * 0.5);
+                _hero.inventory_held_stack = inventory_copy_stack(slot, take);
+                _hero.inventory_held_source = -1;
+                slot.quantity -= take;
+                if (slot.quantity <= 0) record.items[index] = undefined;
+                changed = true;
+            }
+        }
+        else if (inventory_item_stackable(inventory_get_item(held.id)))
+        {
+            // 하나 놓기.
+            if (!is_struct(slot)) { record.items[index] = inventory_make_slot(held.id, 1); changed = true; }
+            else if (slot.id == held.id && slot.quantity < 99) { slot.quantity += 1; changed = true; }
+            if (changed)
+            {
+                held.quantity -= 1;
+                if (held.quantity <= 0)
+                {
+                    _hero.inventory_held_stack = undefined;
+                    _hero.inventory_held_source = -1;
+                }
+            }
+        }
+        else if (!is_struct(slot))
+        {
+            record.items[index] = held;
+            _hero.inventory_held_stack = undefined;
+            _hero.inventory_held_source = -1;
+            changed = true;
+        }
+    }
+    if (changed) sfx_play(snd_pickup_item, 0.08);
+    return true;
+}
+
+// ---- 상자 창 그리기 --------------------------------------------------------------
+
+/// 플레이어 Draw GUI에서 인벤토리 패널을 그린 뒤, 가방 툴팁보다 먼저 부릅니다.
+function chest_draw(_hero, _hover_enabled)
+{
+    if (!_hero.inventory_open || !chest_open(_hero)) return;
+    var layout = chest_layout(_hero);
+    var s = layout.scale;
+    var palette = _hero.inventory_colors;
+    var open_anim = _hero.ui_inv_anim;
+    var alpha = ui_ease_out_cubic(open_anim / 0.6);
+    var rise = round((1 - ui_ease_out_cubic(open_anim)) * 14 * s);
+    var x1 = layout.x;
+    var y1 = layout.y + rise;
+    var x2 = x1 + layout.width * s;
+    var y2 = y1 + layout.height * s;
+    var record = chest_record(_hero);
+    var items = chest_items(record);
+
+    var old_colour = draw_get_color();
+    var old_alpha = draw_get_alpha();
+    var old_font = draw_get_font();
+    var old_halign = draw_get_halign();
+    var old_valign = draw_get_valign();
+    var old_filter = gpu_get_texfilter();
+    gpu_set_texfilter(false);
+    draw_set_font(_hero.inventory_font);
+
+    // 인벤토리·조합 패널과 같은 나무 틀
+    var ink = make_color_rgb(20, 15, 12);
+    var gold_dark = make_color_rgb(132, 93, 47);
+    draw_set_alpha(alpha * 0.45);
+    draw_set_color(c_black);
+    draw_rectangle(x1 + 3 * s, y1 + 3 * s, x2 + 3 * s, y2 + 3 * s, false);
+    draw_set_alpha(alpha);
+    draw_set_color(ink);
+    draw_rectangle(x1, y1, x2, y2, false);
+    draw_set_color(palette.wood);
+    draw_rectangle(x1 + s, y1 + s, x2 - s, y2 - s, false);
+    draw_set_color(palette.wood_highlight);
+    draw_rectangle(x1 + 6 * s, y1 + s, x2 - 6 * s, y1 + 2 * s, false);
+    draw_set_color(gold_dark);
+    draw_rectangle(x1 + 4 * s, y1 + 4 * s, x2 - 4 * s, y2 - 4 * s, true);
+    draw_set_color(palette.gold);
+    draw_rectangle(x1 + 5 * s, y1 + 5 * s, x2 - 5 * s, y2 - 5 * s, true);
+
+    // 제목 (패널 위에 붙임)
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_bottom);
+    var title_x = (x1 + x2) * 0.5;
+    var title_y = y1 - 3 * s;
+    var title_text = "나무 상자";
+    draw_set_color(palette.shadow);
+    ui_draw_text_smooth(title_x + s, title_y + s, title_text, s, s, 0);
+    draw_set_color(palette.parchment);
+    ui_draw_text_smooth(title_x, title_y, title_text, s, s, 0);
+
+    var hovered = _hover_enabled && open_anim >= 1 ? chest_hover_index(layout) : -1;
+    for (var i = 0; i < CHEST_SLOTS; i++)
+    {
+        var bounds = chest_slot_bounds(layout, i);
+        var left = bounds[0];
+        var top = bounds[1] + rise;
+        var right = bounds[2];
+        var bottom = bounds[3] + rise;
+        var is_hover = i == hovered;
+        draw_set_alpha(alpha);
+        draw_set_color(is_hover ? palette.bronze : palette.wood_highlight);
+        draw_rectangle(left + s, top, right - s, bottom, false);
+        draw_rectangle(left, top + s, right, bottom - s, false);
+        draw_set_color(palette.shadow);
+        draw_rectangle(left + 2 * s, top + 2 * s, right - 2 * s, bottom - 2 * s, false);
+        var well = is_hover ? palette.selected_well : palette.well;
+        draw_set_color(well);
+        draw_rectangle(left + 3 * s, top + 4 * s, right - 3 * s, bottom - 3 * s, false);
+        draw_set_color(merge_colour(well, palette.parchment, 0.12));
+        draw_rectangle(left + 4 * s, top + 4 * s, right - 4 * s, top + 4 * s + max(1, floor(s)) - 1, false);
+
+        var slot = items[i];
+        if (!is_struct(slot)) continue;
+        var item = inventory_get_item(slot.id);
+        if (is_undefined(item)) continue;
+        if (item.sprite != noone && sprite_exists(item.sprite))
+        {
+            var box = (layout.size - 6) * s;
+            var source = max(sprite_get_width(item.sprite), sprite_get_height(item.sprite));
+            var icon_size = source * max(1, floor((box - 2) / source));
+            var cx = (left + right) * 0.5;
+            var cy = (top + bottom) * 0.5;
+            codex_draw_item(item, [cx - icon_size * 0.5 - 1, cy - icon_size * 0.5 - 1,
+                cx + icon_size * 0.5 + 1, cy + icon_size * 0.5 + 1], true, true, true, alpha);
+        }
+        if (inventory_item_stackable(item) && slot.quantity > 1)
+        {
+            draw_set_font(_hero.inventory_quantity_font);
+            draw_set_halign(fa_right);
+            draw_set_valign(fa_bottom);
+            draw_set_alpha(alpha);
+            draw_set_color(palette.shadow);
+            ui_draw_text_smooth(right - 2 * s, bottom - s, string(slot.quantity), s, s, 0);
+            draw_set_color(palette.parchment);
+            ui_draw_text_smooth(right - 3 * s, bottom - 2 * s, string(slot.quantity), s, s, 0);
+            draw_set_font(_hero.inventory_font);
+        }
+    }
+
+    // 손에 든 것이 없을 때 상자 칸 아이템 설명창 (가방 칸과 같은 툴팁)
+    if (hovered >= 0 && !is_struct(_hero.inventory_held_stack) && is_struct(items[hovered]))
+    {
+        var hover_item = inventory_get_item(items[hovered].id);
+        if (!is_undefined(hover_item))
+            inventory_draw_hover_tooltip({
+                item: hover_item, slot: items[hovered], bounds: chest_slot_bounds(layout, hovered),
+                scale: s, font: _hero.inventory_font, palette: palette
+            });
+    }
+
+    gpu_set_texfilter(old_filter);
+    draw_set_color(old_colour);
+    draw_set_alpha(old_alpha);
+    draw_set_font(old_font);
+    draw_set_halign(old_halign);
+    draw_set_valign(old_valign);
+}
+
+// =============================================================================
+// 나무 도마
+// - 설치한 나무 도마를 마우스로 고르고(흰 테두리) 가까이서 E를 누르면 인벤토리와 함께 도마 창이 열립니다.
+//   E, 멀어짐, 인벤토리 닫기(Tab)로 닫히고, 도마 위에 남은 재료는 가방으로 돌아갑니다 (가득 차면 발밑에 떨어짐).
+// - 올리기: 작물·열매(하트비트, 꿀사과, 그림자베리 등)를 들고 도마를 왼쪽 클릭하거나 가방 칸을 Shift+클릭. 한 번에 하나씩.
+// - 자르기: 도마 창 위에서 오른쪽 버튼을 누른 채 끌면 점선이 보이고, 떼면 그 선을 따라 재료가 잘립니다.
+//   선이 조각을 절반 이상 가로지르면 그 조각이 둘로 나뉘어 살짝 벌어집니다. 여러 번 잘라 원하는 모양을 만들 수 있습니다.
+// - 3번 자르면 요리 설정(scr_cooking_entries)의 station "board" 결과물로 바뀌고 잠시 뒤 가방에 들어갑니다:
+//   하트비트 → 잘린 하트비트, 잘린 하트비트 → 채 썬 하트비트, 얼음당근 → 채 썬 얼음당근 (고품질은 고품질 그대로).
+//   결과물이 없는 재료(꿀사과, 그림자베리 등)는 모양만 잘리고, 꺼내면 원래 재료 그대로 돌아옵니다.
+// - 꺼내기: 빈손으로 도마를 왼쪽 클릭하면 손에 들고, Shift+클릭하면 가방으로 옮깁니다 (자르던 것은 원래 재료로).
+// - 조각은 볼록 다각형이고, 자를 때 한 번 다각형 안의 픽셀 줄(span)을 구해 두었다가 draw_sprite_part_ext로
+//   한 줄씩 그립니다 (픽셀 그림이 그대로 유지되고, 매 프레임은 조각 위치 보간만 합니다).
+// =============================================================================
+
+#macro BOARD_REACH 72
+#macro BOARD_CUTS_NEEDED 3
+#macro BOARD_MAX_PIECES 24
+#macro BOARD_PANEL_HEIGHT 156
+#macro BOARD_WIDTH 224
+#macro BOARD_GAP 1.5
+
+function cutting_board_state(_hero)
+{
+    if (!variable_instance_exists(_hero, "board_ui"))
+        _hero.board_ui = {
+            open: false, inst: noone, slot: undefined, phase: "empty", cuts: 0, timer: 0, pop: 1,
+            pieces: [], sprite: noone, frame: 0, sprite_w: 32, sprite_h: 32,
+            stroke: false, stroke_x: 0, stroke_y: 0, flash: undefined,
+            message: "", message_time: 0
+        };
+    return _hero.board_ui;
+}
+
+function cutting_board_open(_hero)
+{
+    if (!variable_instance_exists(_hero, "board_ui")) return false;
+    return _hero.board_ui.open && instance_exists(_hero.board_ui.inst);
+}
+
+function cutting_board_say(_state, _text)
+{
+    _state.message = _text;
+    _state.message_time = 1.8;
+}
+
+/// 도마에서 3번 잘랐을 때 바뀌는 아이템 id (요리 설정의 station "board"), 없으면 undefined.
+function cutting_board_result(_item_id)
+{
+    var item = inventory_get_item(_item_id);
+    if (is_undefined(item) || !variable_struct_exists(item, "object_id")) return undefined;
+    cooking_initialize();
+    var quality = variable_struct_exists(item, "quality_id") ? item.quality_id : "normal";
+    for (var i = 0; i < array_length(global.cooking_recipes); i++)
+    {
+        var recipe = global.cooking_recipes[i];
+        if (recipe.ingredient != item.object_id || !is_array(recipe.steps) || array_length(recipe.steps) == 0) continue;
+        if (recipe.steps[0].station != "board") continue;
+        var output = cooking_output_id(recipe, 0, quality);
+        if (is_undefined(inventory_get_item(output))) output = cooking_output_id(recipe, 0);
+        if (!is_undefined(inventory_get_item(output))) return output;
+    }
+    return undefined;
+}
+
+/// 도마에 올릴 수 있는 것: 작물, 먹을 수 있는 열매(꿀사과·그림자베리), 도마 조리법의 재료(잘린 하트비트 등).
+function cutting_board_accepts(_item_id)
+{
+    var item = inventory_get_item(_item_id);
+    if (is_undefined(item)) return false;
+    if (item.kind == "crop") return true;
+    if (item.kind == "item" && variable_struct_exists(item, "kind_label") && item.kind_label == "음식") return true;
+    return !is_undefined(cutting_board_result(_item_id));
+}
+
+/// 도마 위 재료를 바꿉니다 (undefined면 비움). 조각은 스프라이트 전체 사각형 하나에서 시작합니다.
+function cutting_board_set_slot(_state, _slot)
+{
+    _state.slot = _slot;
+    _state.pieces = [];
+    _state.cuts = 0;
+    _state.timer = 0;
+    _state.stroke = false;
+    _state.phase = "empty";
+    if (!is_struct(_slot)) return;
+    _state.phase = "ready";
+    _state.pop = 0;
+    var item = inventory_get_item(_slot.id);
+    if (is_undefined(item)) return;
+    // 아이템 정의의 스프라이트가 없으면 오브젝트 스프라이트를 씁니다.
+    var spr = variable_struct_exists(item, "sprite") ? item.sprite : noone;
+    if (!sprite_exists(spr) && variable_struct_exists(item, "object_id") && object_exists(item.object_id))
+        spr = object_get_sprite(item.object_id);
+    if (!sprite_exists(spr)) return;
+    var frame = variable_struct_exists(item, "quality_id") ? (item.quality_id == "high" ? 1 : 0)
+        : (variable_struct_exists(item, "sprite_frame") ? item.sprite_frame : 0);
+    frame = clamp(frame, 0, sprite_get_number(spr) - 1);
+    var w = sprite_get_width(spr);
+    var h = sprite_get_height(spr);
+    _state.sprite = spr;
+    _state.frame = frame;
+    _state.sprite_w = w;
+    _state.sprite_h = h;
+    var pts = [0, 0, w, 0, w, h, 0, h];
+    _state.pieces = [{ pts: pts, spans: cutting_board_spans(pts, h), ox: 0, oy: 0, tx: 0, ty: 0 }];
+}
+
+/// 볼록 다각형 안에 중심이 들어가는 스프라이트 픽셀을 줄마다 [y, 왼쪽 x, 너비]로 모읍니다 (자를 때 한 번).
+/// 픽셀은 중심 기준으로 한쪽 조각에만 들어가므로 조각 사이에 빈틈이나 겹침이 없습니다.
+function cutting_board_spans(_pts, _height)
+{
+    var spans = [];
+    var count = array_length(_pts) div 2;
+    for (var row = 0; row < _height; row++)
+    {
+        var yc = row + 0.5;
+        var x_min = infinity;
+        var x_max = -infinity;
+        for (var i = 0; i < count; i++)
+        {
+            var j = (i + 1) mod count;
+            var y1 = _pts[i * 2 + 1];
+            var y2 = _pts[j * 2 + 1];
+            if ((y1 <= yc && y2 > yc) || (y2 <= yc && y1 > yc))
+            {
+                var x1 = _pts[i * 2];
+                var xc = x1 + (_pts[j * 2] - x1) * (yc - y1) / (y2 - y1);
+                x_min = min(x_min, xc);
+                x_max = max(x_max, xc);
+            }
+        }
+        if (x_max <= x_min) continue;
+        var left = ceil(x_min - 0.5);
+        var right = floor(x_max - 0.5);
+        if (right >= left) array_push(spans, row, left, right - left + 1);
+    }
+    return spans;
+}
+
+/// 마지막으로 자른 뒤: 결과물로 바꾸고 알림을 띄웁니다. 잠시 보여 준 뒤 가방에 넣습니다 (cutting_board_animate).
+function cutting_board_finish(_state)
+{
+    var result_id = is_struct(_state.slot) ? cutting_board_result(_state.slot.id) : undefined;
+    if (is_undefined(result_id)) { _state.phase = "ready"; return; }
+    cutting_board_set_slot(_state, inventory_make_slot(result_id, 1));
+    _state.phase = "result";
+    _state.timer = 0.7;
+    inventory_notify_gain(result_id, 1);
+    sfx_play(snd_pickup_item, 0.05);
+}
+
+/// 도마 위 재료를 가방으로 돌려보냅니다. 가방이 가득 차면 발밑에 떨어뜨립니다.
+function cutting_board_return_item(_hero)
+{
+    var state = cutting_board_state(_hero);
+    if (state.phase == "settle") cutting_board_finish(state);
+    var slot = state.slot;
+    cutting_board_set_slot(state, undefined);
+    if (!is_struct(slot)) return;
+    var left = inventory_stack_add(slot.id, slot.quantity);
+    if (left > 0)
+    {
+        var feet = item_drop_hero_point(_hero);
+        item_drop_create(slot.id, left, feet.x, feet.y, room_get_name(room), slot);
+    }
+}
+
+function cutting_board_close(_hero)
+{
+    var state = cutting_board_state(_hero);
+    cutting_board_return_item(_hero);
+    state.open = false;
+    state.inst = noone;
+    state.flash = undefined;
+    state.message = "";
+    state.message_time = 0;
+}
+
+/// 저장 직전(inventory_snapshot): 도마 위에 있던 재료를 가방으로 돌려 저장에서 빠지지 않게 합니다.
+function cutting_board_flush()
+{
+    with (obj_main_chr_girl)
+        if (variable_instance_exists(id, "board_ui") && is_struct(board_ui.slot)) cutting_board_close(id);
+}
+
+/// 플레이어 Step에서 부릅니다 (chest_step 바로 뒤): 고른 나무 도마 근처에서 E로 도마 창을 열고 닫습니다.
+function cutting_board_step(_hero)
+{
+    var state = cutting_board_state(_hero);
+    var pressed = keyboard_check_pressed(ord("E"));
+    if (state.open)
+    {
+        if (pressed || !_hero.inventory_open || !instance_exists(state.inst)
+            || point_distance(_hero.x, _hero.y, state.inst.x, state.inst.y) > BOARD_REACH)
+        {
+            cutting_board_close(_hero);
+            if (_hero.inventory_open) _hero.inventory_close();
+        }
+        else cutting_board_animate(state);
+        return;
+    }
+    if (!pressed || _hero.inventory_open) return;
+    if (room != rm_main && room != rm_survival) return;
+    // 설계도 구역 메뉴(E)와 겹치지 않게, 구역을 가리키거나 설계도를 들고 있을 때는 건드리지 않습니다.
+    if (building_ui().selected != noone || !is_undefined(building_held_blueprint(_hero))) return;
+    // 마우스로 고른(흰 테두리가 보이는) 나무 도마에서만 열립니다. 멀리 있는 것은 제외.
+    var target = placeable_ui().target;
+    if (!instance_exists(target) || target.object_index != obj_wood_board
+        || point_distance(_hero.x, _hero.y, target.x, target.y) > BOARD_REACH) return;
+    cutting_board_set_slot(state, undefined);
+    state.open = true;
+    state.inst = target;
+    state.flash = undefined;
+    state.message = "";
+    state.message_time = 0;
+    _hero.inventory_open = true;
+    sfx_play(snd_inventory_open);
+}
+
+/// 창이 열려 있을 때 매 프레임: 조각을 목표 위치로 미끄러뜨리고 타이머를 진행합니다 (조각 수 최대 24개).
+function cutting_board_animate(_state)
+{
+    var dt = ui_dt();
+    var follow = 1 - exp(-14 * dt);
+    var pieces = _state.pieces;
+    for (var i = 0; i < array_length(pieces); i++)
+    {
+        var piece = pieces[i];
+        piece.ox += (piece.tx - piece.ox) * follow;
+        piece.oy += (piece.ty - piece.oy) * follow;
+    }
+    _state.pop = min(1, _state.pop + dt / 0.25);
+    if (is_struct(_state.flash))
+    {
+        _state.flash.t -= dt;
+        if (_state.flash.t <= 0) _state.flash = undefined;
+    }
+    if (_state.message_time > 0) _state.message_time -= dt;
+    if (_state.phase == "settle")
+    {
+        _state.timer -= dt;
+        if (_state.timer <= 0) cutting_board_finish(_state);
+    }
+    else if (_state.phase == "result" && _state.timer > 0)
+    {
+        _state.timer -= dt;
+        if (_state.timer > 0) return;
+        var slot = _state.slot;
+        if (inventory_stack_add(slot.id, slot.quantity) <= 0)
+        {
+            cutting_board_set_slot(_state, undefined);
+            sfx_play(snd_pickup_item, 0.08);
+        }
+        else cutting_board_say(_state, "가방이 가득 찼어요. 클릭해서 꺼내 주세요.");
+    }
+}
+
+// ---- 도마 창 배치 ----------------------------------------------------------------
+
+/// 상자 창과 같은 자리·너비 (인벤토리 위). 가운데에 나무판, 왼쪽에 조작 안내, 오른쪽에 재료 이름과 진행도.
+function cutting_board_layout(_hero)
+{
+    var inventory = _hero.inventory_layout();
+    var scale = inventory.scale;
+    var pad = _hero.inventory_padding;
+    var width = pad * 2 + (CHEST_COLUMNS - 1) * _hero.inventory_slot_step + _hero.inventory_slot_size;
+    var height = BOARD_PANEL_HEIGHT;
+    var left = inventory.x + (inventory.width - width) * 0.5 * scale;
+    var max_rows = INVENTORY_MAX_SLOTS div _hero.inventory_columns;
+    var max_height = _hero.inventory_row_top(max_rows - 1, _hero.inventory_grid_top) + _hero.inventory_slot_size + pad;
+    var max_top = display_get_gui_height() - max_height * scale;
+    var top = max_top - (height + 24) * scale;
+    var board_h = height - pad * 2;
+    return {
+        x: round(left), y: round(max(4 + 18 * scale, top)), scale: scale, width: width, height: height, pad: pad,
+        board_x: (width - BOARD_WIDTH) * 0.5, board_y: pad, board_w: BOARD_WIDTH, board_h: board_h,
+        // 재료 스프라이트 1px을 기본 몇 px로 그릴지 (32px 그림이 나무판 안에 여유 있게 들어가도록)
+        pixel: max(1, floor((board_h - 28) / 32))
+    };
+}
+
+function cutting_board_pointer_over(_layout)
+{
+    return point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
+        _layout.x, _layout.y, _layout.x + _layout.width * _layout.scale, _layout.y + _layout.height * _layout.scale);
+}
+
+/// 재료 그림의 화면 중심과 배율(스프라이트 1px당 화면 px): [cx, cy, k]
+function cutting_board_center(_layout)
+{
+    var s = _layout.scale;
+    return [_layout.x + (_layout.board_x + _layout.board_w * 0.5) * s,
+            _layout.y + (_layout.board_y + _layout.board_h * 0.5) * s,
+            _layout.pixel * s];
+}
+
+// ---- 자르기 ----------------------------------------------------------------------
+
+function cutting_board_area(_pts)
+{
+    var count = array_length(_pts) div 2;
+    var sum = 0;
+    for (var i = 0; i < count; i++)
+    {
+        var j = (i + 1) mod count;
+        sum += _pts[i * 2] * _pts[j * 2 + 1] - _pts[j * 2] * _pts[i * 2 + 1];
+    }
+    return abs(sum) * 0.5;
+}
+
+/// 볼록 다각형 조각을 선 A + t·D (조각 기준 좌표)로 나눕니다. 법선 N 쪽이 앞쪽.
+/// 선분이 조각을 절반 이상 가로지르지 않거나 한쪽이 너무 작으면 undefined.
+function cutting_board_split_piece(_piece, _ax, _ay, _dx, _dy, _nx, _ny, _height)
+{
+    var pts = _piece.pts;
+    var count = array_length(pts) div 2;
+    var line_d = _nx * _ax + _ny * _ay;
+    var length_sq = _dx * _dx + _dy * _dy;
+    var front = [];
+    var back = [];
+    var t_min = infinity;
+    var t_max = -infinity;
+    for (var i = 0; i < count; i++)
+    {
+        var j = (i + 1) mod count;
+        var x1 = pts[i * 2];
+        var y1 = pts[i * 2 + 1];
+        var x2 = pts[j * 2];
+        var y2 = pts[j * 2 + 1];
+        var s1 = _nx * x1 + _ny * y1 - line_d;
+        var s2 = _nx * x2 + _ny * y2 - line_d;
+        if (s1 >= 0) array_push(front, x1, y1);
+        if (s1 <= 0) array_push(back, x1, y1);
+        if ((s1 > 0 && s2 < 0) || (s1 < 0 && s2 > 0))
+        {
+            var f = s1 / (s1 - s2);
+            var ix = x1 + (x2 - x1) * f;
+            var iy = y1 + (y2 - y1) * f;
+            array_push(front, ix, iy);
+            array_push(back, ix, iy);
+            var t = ((ix - _ax) * _dx + (iy - _ay) * _dy) / length_sq;
+            t_min = min(t_min, t);
+            t_max = max(t_max, t);
+        }
+    }
+    if (array_length(front) < 6 || array_length(back) < 6 || t_max <= t_min) return undefined;
+    // 선을 조각 끝까지 긋지 않아도, 조각을 지나는 길이의 절반 이상을 그었으면 끝까지 자릅니다.
+    if (min(t_max, 1) - max(t_min, 0) < (t_max - t_min) * 0.5) return undefined;
+    var area_front = cutting_board_area(front);
+    var area_back = cutting_board_area(back);
+    if (min(area_front, area_back) < max(2, (area_front + area_back) * 0.06)) return undefined;
+    var spans_front = cutting_board_spans(front, _height);
+    var spans_back = cutting_board_spans(back, _height);
+    if (array_length(spans_front) == 0 || array_length(spans_back) == 0) return undefined;
+    return [
+        { pts: front, spans: spans_front, ox: _piece.ox, oy: _piece.oy, tx: _piece.tx + _nx * BOARD_GAP, ty: _piece.ty + _ny * BOARD_GAP },
+        { pts: back, spans: spans_back, ox: _piece.ox, oy: _piece.oy, tx: _piece.tx - _nx * BOARD_GAP, ty: _piece.ty - _ny * BOARD_GAP }
+    ];
+}
+
+/// 화면 좌표 선(오른쪽 버튼을 누른 곳 → 뗀 곳)으로 자릅니다. 한 조각이라도 잘리면 1번 자른 것으로 셉니다.
+function cutting_board_cut(_state, _layout, _gx1, _gy1, _gx2, _gy2)
+{
+    if (_state.phase != "ready" || array_length(_state.pieces) == 0) return false;
+    if (point_distance(_gx1, _gy1, _gx2, _gy2) < 10 * _layout.scale) return false;
+    var center = cutting_board_center(_layout);
+    var half_w = _state.sprite_w * 0.5;
+    var half_h = _state.sprite_h * 0.5;
+    var ax = (_gx1 - center[0]) / center[2] + half_w;
+    var ay = (_gy1 - center[1]) / center[2] + half_h;
+    var bx = (_gx2 - center[0]) / center[2] + half_w;
+    var by = (_gy2 - center[1]) / center[2] + half_h;
+    var dx = bx - ax;
+    var dy = by - ay;
+    var seg_len = sqrt(dx * dx + dy * dy);
+    if (seg_len <= 0) return false;
+    var nx = -dy / seg_len;
+    var ny = dx / seg_len;
+    var pieces = _state.pieces;
+    var count = array_length(pieces);
+    var result = [];
+    var cut_any = false;
+    for (var i = 0; i < count; i++)
+    {
+        var piece = pieces[i];
+        var split = array_length(result) + (count - i) + 1 <= BOARD_MAX_PIECES
+            ? cutting_board_split_piece(piece, ax - piece.ox, ay - piece.oy, dx, dy, nx, ny, _state.sprite_h) : undefined;
+        if (is_undefined(split)) { array_push(result, piece); continue; }
+        array_push(result, split[0], split[1]);
+        cut_any = true;
+    }
+    if (!cut_any) return false;
+    _state.pieces = result;
+    _state.cuts += 1;
+    _state.flash = { x1: _gx1, y1: _gy1, x2: _gx2, y2: _gy2, t: 0.18 };
+    sfx_play(snd_harvest_berry, 0.12);
+    if (_state.cuts >= BOARD_CUTS_NEEDED)
+    {
+        if (!is_undefined(cutting_board_result(_state.slot.id)))
+        {
+            _state.phase = "settle";
+            _state.timer = 0.35;
+        }
+        else if (_state.cuts == BOARD_CUTS_NEEDED)
+            cutting_board_say(_state, "이 재료로 썰어 만드는 것은 아직 없어요.");
+    }
+    return true;
+}
+
+// ---- 도마 창 입력 ----------------------------------------------------------------
+
+/// 인벤토리가 열려 있을 때 플레이어 Step에서 부릅니다.
+/// 마우스가 도마 창 위에 있거나 자르는 중이면 true (이때는 아이템 버리기를 막습니다).
+function cutting_board_handle_input(_hero, _left_pressed, _right_pressed, _right_released)
+{
+    if (!cutting_board_open(_hero)) return false;
+    var state = cutting_board_state(_hero);
+    var layout = cutting_board_layout(_hero);
+    var pointer_x = device_mouse_x_to_gui(0);
+    var pointer_y = device_mouse_y_to_gui(0);
+    // 자르는 중: 오른쪽 버튼을 떼면 (창 밖에서 떼도) 그 선으로 자릅니다.
+    if (state.stroke)
+    {
+        if (_right_released || !mouse_check_button(mb_right))
+        {
+            state.stroke = false;
+            cutting_board_cut(state, layout, state.stroke_x, state.stroke_y, pointer_x, pointer_y);
+        }
+        return true;
+    }
+    if (!cutting_board_pointer_over(layout)) return false;
+    if (!_left_pressed && !_right_pressed) return true;
+    // 가방에서 끌어서 나눠 놓던 중이면 도마 클릭은 받지 않습니다.
+    if (_hero.inventory_drag_mode != "") return true;
+    _hero.inventory_last_click_slot = -1;
+    _hero.inventory_last_click_time = -1000;
+
+    if (_right_pressed)
+    {
+        if (state.phase == "ready" && array_length(state.pieces) > 0)
+        {
+            state.stroke = true;
+            state.stroke_x = pointer_x;
+            state.stroke_y = pointer_y;
+        }
+        else if (state.phase == "empty") cutting_board_say(state, "먼저 재료를 올려 주세요.");
+        return true;
+    }
+
+    var held = _hero.inventory_held_stack;
+    if (is_struct(held))
+    {
+        // 올리기: 들고 있는 것에서 하나만 도마에 놓습니다.
+        if (is_struct(state.slot)) { cutting_board_say(state, "도마에는 하나씩만 올릴 수 있어요."); return true; }
+        if (!cutting_board_accepts(held.id)) { cutting_board_say(state, "작물이나 열매만 올릴 수 있어요."); return true; }
+        cutting_board_set_slot(state, inventory_copy_stack(held, 1));
+        held.quantity -= 1;
+        if (held.quantity <= 0)
+        {
+            _hero.inventory_held_stack = undefined;
+            _hero.inventory_held_source = -1;
+        }
+        sfx_play(snd_pickup_item, 0.08);
+        return true;
+    }
+
+    // 꺼내기: 빈손 클릭은 손에, Shift+클릭은 가방으로. 자르던 것은 원래 재료로 돌아옵니다.
+    if (!is_struct(state.slot) || state.phase == "settle") return true;
+    var slot = state.slot;
+    if (keyboard_check(vk_shift))
+    {
+        if (inventory_stack_add(slot.id, slot.quantity) > 0) { cutting_board_say(state, "가방이 가득 찼어요."); return true; }
+        cutting_board_set_slot(state, undefined);
+    }
+    else
+    {
+        cutting_board_set_slot(state, undefined);
+        _hero.inventory_held_stack = slot;
+        _hero.inventory_held_source = -1;
+    }
+    sfx_play(snd_pickup_item, 0.08);
+    return true;
+}
+
+/// 도마 창이 열려 있을 때 가방 칸을 Shift+클릭하면 그 칸에서 하나를 도마에 올립니다.
+function cutting_board_store_from_bag(_hero, _slot_index)
+{
+    if (!cutting_board_open(_hero) || _slot_index < 0 || _slot_index >= array_length(global.inventory_slots)) return false;
+    var state = cutting_board_state(_hero);
+    var source = global.inventory_slots[_slot_index];
+    if (!is_struct(source)) return false;
+    if (is_struct(state.slot)) { cutting_board_say(state, "도마에는 하나씩만 올릴 수 있어요."); return false; }
+    if (!cutting_board_accepts(source.id)) { cutting_board_say(state, "작물이나 열매만 올릴 수 있어요."); return false; }
+    cutting_board_set_slot(state, inventory_copy_stack(source, 1));
+    source.quantity -= 1;
+    if (source.quantity <= 0) global.inventory_slots[_slot_index] = undefined;
+    sfx_play(snd_pickup_item, 0.08);
+    return true;
+}
+
+// ---- 도마 창 그리기 --------------------------------------------------------------
+
+/// 조각들을 픽셀 줄(span)마다 draw_sprite_part_ext로 그립니다. 그림자(검게 칠한 같은 조각)를 먼저, 그 위에 본체.
+function cutting_board_draw_pieces(_state, _cx, _cy, _k, _shadow, _alpha)
+{
+    var pieces = _state.pieces;
+    if (array_length(pieces) == 0 || !sprite_exists(_state.sprite)) return;
+    var spr = _state.sprite;
+    var frame = _state.frame;
+    var half_w = _state.sprite_w * 0.5;
+    var half_h = _state.sprite_h * 0.5;
+    for (var pass = 0; pass < 2; pass++)
+    {
+        var colour = pass == 0 ? c_black : c_white;
+        var alpha = pass == 0 ? _alpha * 0.3 : _alpha;
+        var offset = pass == 0 ? _shadow : 0;
+        for (var i = 0; i < array_length(pieces); i++)
+        {
+            var piece = pieces[i];
+            var spans = piece.spans;
+            var base_x = _cx + (piece.ox - half_w) * _k + offset;
+            var base_y = _cy + (piece.oy - half_h) * _k + offset;
+            for (var n = 0; n < array_length(spans); n += 3)
+            {
+                var row = spans[n];
+                var left = spans[n + 1];
+                draw_sprite_part_ext(spr, frame, left, row, spans[n + 2], 1,
+                    base_x + left * _k, base_y + row * _k, _k, _k, colour, alpha);
+            }
+        }
+    }
+}
+
+/// 흐르는 점선 (자르는 선 미리보기). 어두운 테두리 위에 밝은 선.
+function cutting_board_draw_dashes(_x1, _y1, _x2, _y2, _s, _alpha)
+{
+    var seg_len = point_distance(_x1, _y1, _x2, _y2);
+    if (seg_len < 1) return;
+    var ux = (_x2 - _x1) / seg_len;
+    var uy = (_y2 - _y1) / seg_len;
+    var dash = 6 * _s;
+    var period = dash + 4 * _s;
+    var shift = (current_time * 0.02 * _s) mod period;
+    var width = max(1, 2 * _s);
+    for (var pass = 0; pass < 2; pass++)
+    {
+        draw_set_color(pass == 0 ? c_black : c_white);
+        draw_set_alpha(_alpha * (pass == 0 ? 0.5 : 0.95));
+        var line_width = pass == 0 ? width + 2 * max(1, floor(_s)) : width;
+        for (var d = shift - period; d < seg_len; d += period)
+        {
+            var dash_from = max(0, d);
+            var dash_to = min(seg_len, d + dash);
+            if (dash_to <= dash_from) continue;
+            draw_line_width(_x1 + ux * dash_from, _y1 + uy * dash_from, _x1 + ux * dash_to, _y1 + uy * dash_to, line_width);
+        }
+    }
+}
+
+/// 글자를 너비에 맞춰 줄여 그림자와 함께 씁니다. 쓴 줄의 높이를 돌려줍니다.
+function cutting_board_text(_x, _y, _text, _max_width, _s, _colour, _shadow_colour, _alpha)
+{
+    var scale = ui_fit_scale(_text, _max_width, _s);
+    draw_set_alpha(_alpha);
+    draw_set_color(_shadow_colour);
+    ui_draw_text_smooth(_x + _s, _y + _s, _text, scale, scale, 0);
+    draw_set_color(_colour);
+    ui_draw_text_smooth(_x, _y, _text, scale, scale, 0);
+    return string_height(_text) * scale;
+}
+
+/// 플레이어 Draw GUI에서 인벤토리 패널을 그린 뒤 부릅니다 (상자 창과 같은 자리).
+function cutting_board_draw(_hero, _hover_enabled)
+{
+    if (!_hero.inventory_open || !cutting_board_open(_hero)) return;
+    var state = cutting_board_state(_hero);
+    var layout = cutting_board_layout(_hero);
+    var s = layout.scale;
+    var palette = _hero.inventory_colors;
+    var open_anim = _hero.ui_inv_anim;
+    var alpha = ui_ease_out_cubic(open_anim / 0.6);
+    var rise = round((1 - ui_ease_out_cubic(open_anim)) * 14 * s);
+    var x1 = layout.x;
+    var y1 = layout.y + rise;
+    var x2 = x1 + layout.width * s;
+    var y2 = y1 + layout.height * s;
+
+    var old_colour = draw_get_color();
+    var old_alpha = draw_get_alpha();
+    var old_font = draw_get_font();
+    var old_halign = draw_get_halign();
+    var old_valign = draw_get_valign();
+    var old_filter = gpu_get_texfilter();
+    gpu_set_texfilter(false);
+    draw_set_font(_hero.inventory_font);
+
+    // 인벤토리·상자 창과 같은 나무 틀
+    var ink = make_color_rgb(20, 15, 12);
+    var gold_dark = make_color_rgb(132, 93, 47);
+    draw_set_alpha(alpha * 0.45);
+    draw_set_color(c_black);
+    draw_rectangle(x1 + 3 * s, y1 + 3 * s, x2 + 3 * s, y2 + 3 * s, false);
+    draw_set_alpha(alpha);
+    draw_set_color(ink);
+    draw_rectangle(x1, y1, x2, y2, false);
+    draw_set_color(palette.wood);
+    draw_rectangle(x1 + s, y1 + s, x2 - s, y2 - s, false);
+    draw_set_color(palette.wood_highlight);
+    draw_rectangle(x1 + 6 * s, y1 + s, x2 - 6 * s, y1 + 2 * s, false);
+    draw_set_color(gold_dark);
+    draw_rectangle(x1 + 4 * s, y1 + 4 * s, x2 - 4 * s, y2 - 4 * s, true);
+    draw_set_color(palette.gold);
+    draw_rectangle(x1 + 5 * s, y1 + 5 * s, x2 - 5 * s, y2 - 5 * s, true);
+
+    // 제목 (패널 위에 붙임)
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_bottom);
+    var title_text = "나무 도마";
+    draw_set_color(palette.shadow);
+    ui_draw_text_smooth((x1 + x2) * 0.5 + s, y1 - 3 * s + s, title_text, s, s, 0);
+    draw_set_color(palette.parchment);
+    ui_draw_text_smooth((x1 + x2) * 0.5, y1 - 3 * s, title_text, s, s, 0);
+
+    // 나무판: 밝은 나무색, 모서리를 깎은 테두리, 결 무늬 세 줄
+    var bx1 = x1 + layout.board_x * s;
+    var by1 = y1 + layout.board_y * s;
+    var bx2 = bx1 + layout.board_w * s;
+    var by2 = by1 + layout.board_h * s;
+    var board_edge = make_color_rgb(106, 66, 38);
+    var board_fill = make_color_rgb(192, 138, 86);
+    var board_grain = make_color_rgb(172, 120, 72);
+    var board_light = make_color_rgb(214, 166, 112);
+    var holding = is_struct(_hero.inventory_held_stack);
+    var can_drop = holding && !is_struct(state.slot) && cutting_board_accepts(_hero.inventory_held_stack.id);
+    var hovering = _hover_enabled && open_anim >= 1 && cutting_board_pointer_over(layout);
+    draw_set_alpha(alpha * 0.35);
+    draw_set_color(c_black);
+    draw_rectangle(bx1 + 2 * s, by1 + 3 * s, bx2 + 2 * s, by2 + 3 * s, false);
+    draw_set_alpha(alpha);
+    draw_set_color(board_edge);
+    draw_rectangle(bx1 + 2 * s, by1, bx2 - 2 * s, by2, false);
+    draw_rectangle(bx1, by1 + 2 * s, bx2, by2 - 2 * s, false);
+    draw_set_color(board_fill);
+    draw_rectangle(bx1 + 2 * s, by1 + 2 * s, bx2 - 2 * s, by2 - 2 * s, false);
+    draw_set_color(board_light);
+    draw_rectangle(bx1 + 4 * s, by1 + 2 * s, bx2 - 4 * s, by1 + 3 * s, false);
+    draw_set_color(board_grain);
+    for (var g = 1; g <= 3; g++)
+    {
+        var grain_y = by1 + round(layout.board_h * g / 4) * s;
+        draw_rectangle(bx1 + 8 * s, grain_y, bx2 - 8 * s, grain_y + max(1, floor(s)) - 1, false);
+    }
+    // 올릴 수 있는 것을 들고 도마 위에 있으면 금색 테두리로 알려 줍니다.
+    if (can_drop && hovering)
+    {
+        draw_set_color(palette.gold);
+        draw_rectangle(bx1 - s, by1 - s, bx2 + s, by2 + s, true);
+        draw_rectangle(bx1 - 2 * s, by1 - 2 * s, bx2 + 2 * s, by2 + 2 * s, true);
+    }
+
+    // 재료 조각
+    var center = cutting_board_center(layout);
+    var item = is_struct(state.slot) ? inventory_get_item(state.slot.id) : undefined;
+    if (array_length(state.pieces) > 0)
+    {
+        var pop = state.pop >= 1 ? 1 : 0.55 + 0.45 * ui_ease_out_back(state.pop, 2.2);
+        cutting_board_draw_pieces(state, center[0], center[1] + rise, center[2] * pop, 2 * s, alpha);
+    }
+    else if (!is_undefined(item))
+    {
+        // 조각을 만들 수 없는 그림이면 아이콘이라도 보여 줍니다.
+        var icon = 32 * layout.pixel * s;
+        codex_draw_item(item, [center[0] - icon * 0.5, center[1] + rise - icon * 0.5,
+            center[0] + icon * 0.5, center[1] + rise + icon * 0.5], true, true, true, alpha);
+    }
+    else
+    {
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        cutting_board_text((bx1 + bx2) * 0.5, (by1 + by2) * 0.5, "재료를 올려 주세요",
+            (layout.board_w - 24) * s, s, board_edge, board_light, alpha * 0.9);
+    }
+
+    // 방금 자른 선이 잠깐 하얗게 빛납니다.
+    if (is_struct(state.flash))
+    {
+        draw_set_alpha(alpha * clamp(state.flash.t / 0.18, 0, 1));
+        draw_set_color(c_white);
+        draw_line_width(state.flash.x1, state.flash.y1 + rise, state.flash.x2, state.flash.y2 + rise, max(1, 2 * s));
+    }
+    // 오른쪽 버튼을 누르고 있는 동안 자를 선을 점선으로 보여 줍니다.
+    if (state.stroke)
+        cutting_board_draw_dashes(state.stroke_x, state.stroke_y, device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), s, alpha);
+
+    // 왼쪽: 조작 안내
+    var column_w = (layout.board_x - layout.pad - 8) * s;
+    var left_x = x1 + (layout.pad + 2) * s;
+    var line_y = y1 + (layout.pad + 4) * s;
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    var guide = [["올리기", "클릭 / Shift+클릭"], ["자르기", "우클릭 드래그"], ["꺼내기", "빈손 클릭"]];
+    for (var i = 0; i < array_length(guide); i++)
+    {
+        line_y += cutting_board_text(left_x, line_y, guide[i][0], column_w, s, palette.gold, palette.shadow, alpha);
+        line_y += cutting_board_text(left_x, line_y, guide[i][1], column_w, s, palette.parchment, palette.shadow, alpha) + 6 * s;
+    }
+
+    // 오른쪽: 재료 이름, 자른 횟수, 결과물
+    var right_x = bx2 + 10 * s;
+    var right_w = x2 - (layout.pad + 2) * s - right_x;
+    line_y = y1 + (layout.pad + 4) * s;
+    if (!is_undefined(item))
+    {
+        line_y += cutting_board_text(right_x, line_y, item.name, right_w, s, palette.parchment, palette.shadow, alpha) + 4 * s;
+        if (state.phase == "result")
+        {
+            line_y += cutting_board_text(right_x, line_y, "완성!", right_w, s, palette.gold, palette.shadow, alpha);
+        }
+        else
+        {
+            var result_id = cutting_board_result(state.slot.id);
+            // 자른 횟수: 칸 3개 (넘으면 숫자로)
+            var pip = 8 * s;
+            for (var p = 0; p < BOARD_CUTS_NEEDED; p++)
+            {
+                var pip_x = right_x + p * (pip + 4 * s);
+                draw_set_alpha(alpha);
+                draw_set_color(palette.shadow);
+                draw_rectangle(pip_x, line_y, pip_x + pip, line_y + pip, false);
+                draw_set_color(p < state.cuts ? palette.gold : palette.well);
+                draw_rectangle(pip_x + s, line_y + s, pip_x + pip - s, line_y + pip - s, false);
+            }
+            if (state.cuts > BOARD_CUTS_NEEDED)
+                cutting_board_text(right_x + BOARD_CUTS_NEEDED * (pip + 4 * s) + 2 * s, line_y - 3 * s, "+" + string(state.cuts - BOARD_CUTS_NEEDED),
+                    right_w * 0.4, s, palette.muted, palette.shadow, alpha);
+            line_y += pip + 8 * s;
+            var result_item = is_undefined(result_id) ? undefined : inventory_get_item(result_id);
+            if (!is_undefined(result_item))
+            {
+                line_y += cutting_board_text(right_x, line_y, string(BOARD_CUTS_NEEDED) + "번 자르면", right_w, s, palette.muted, palette.shadow, alpha);
+                line_y += cutting_board_text(right_x, line_y, result_item.name, right_w, s, palette.gold, palette.shadow, alpha);
+            }
+            else
+                line_y += cutting_board_text(right_x, line_y, "모양만 잘려요", right_w, s, palette.muted, palette.shadow, alpha);
+        }
+    }
+
+    // 잠깐 뜨는 안내 (나무판 아래쪽)
+    if (state.message_time > 0 && state.message != "")
+    {
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_bottom);
+        cutting_board_text((bx1 + bx2) * 0.5, by2 - 4 * s, state.message, (layout.board_w - 12) * s, s,
+            palette.parchment, palette.shadow, alpha * clamp(state.message_time / 0.3, 0, 1));
+    }
+
+    gpu_set_texfilter(old_filter);
+    draw_set_color(old_colour);
+    draw_set_alpha(old_alpha);
+    draw_set_font(old_font);
+    draw_set_halign(old_halign);
+    draw_set_valign(old_valign);
 }

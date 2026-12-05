@@ -94,6 +94,8 @@ function wild_world_begin(_seed = undefined)
     var rows = room_height div tile_size;
     tilemap_set_width(map, columns);
     tilemap_set_height(map, rows);
+    // [최적화] 이 방의 자원 칸 기록을 비웁니다 (scr_wild_resources wild_resource_grid).
+    wild_resource_grid_reset();
 
     // Re-entry: the map of this seed was already built this session. Reuse its data (terrain,
     // walls, minimap colours, water depth, tile numbers, tree/stone spots, and every cell
@@ -328,7 +330,7 @@ function wild_world_build_step(_job, _budget_us)
                 if (_job.restore)
                 {
                     // Re-entry: put back the trees and stones placed last time (row is the record index).
-                    if (_job.row == 0) with (obj_wild_resource) instance_destroy();
+                    if (_job.row == 0) { with (obj_wild_resource) instance_destroy(); wild_resource_grid_reset(); }
                     _job.row = wild_resources_restore(world, _job.row, 300);
                     if (_job.row >= array_length(world.spawn_records)) _job.stage = 8;
                     break;

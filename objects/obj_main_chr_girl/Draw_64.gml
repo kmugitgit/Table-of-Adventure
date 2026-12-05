@@ -229,11 +229,15 @@ if (variable_global_exists("inventory_gain_notices"))
     }
     var notice_scale = 3;
     var notice_spacing = 24 * notice_scale;
+    // 맨 아래 알림은 (닫힌) 핫바 위쪽에 놓아 핫바를 가리지 않게 합니다.
+    var notice_hotbar_top = display_get_gui_height()
+        - (inventory_slot_size + 2 * inventory_padding) * layout.scale;
+    var notice_bottom = min(display_get_gui_height() - 66, notice_hotbar_top - 10 * notice_scale);
     for (var n = 0; n < array_length(notices); n++)
     {
         var notice = notices[n];
         var alpha = notice.age <= 1 ? 1 : 1 - clamp((notice.age - 1) / 1.5, 0, 1);
-        var notice_y = display_get_gui_height() - 66
+        var notice_y = notice_bottom
             - (array_length(notices) - 1 - n) * notice_spacing;
         // During the fade, drift the line upward as it disappears.
         if (notice.age > 1)
@@ -444,6 +448,10 @@ if (!instance_exists(obj_title_menu) || !obj_title_menu.gameplay_input_blocked)
     }
 }
 
+// 나무 상자 창과 상자 칸 툴팁 (열려 있을 때만, scr_inventory "나무 상자")
+chest_draw(id, hover_enabled);
+// 나무 도마 창 (열려 있을 때만, scr_inventory "나무 도마")
+cutting_board_draw(id, hover_enabled);
 // 아이템 설명창(툴팁)과 기본 조합 패널은 핫바 위 아이템 이름보다 나중에 그려서 이름이 설명창을 가리지 않게 합니다.
 if (inventory_open && hover_enabled && ui_inv_anim >= 1)
     inventory_draw_hover_tooltip(inventory_hovered_item_data(id));

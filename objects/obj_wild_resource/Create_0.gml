@@ -23,3 +23,7 @@ since_hit = 0;
 particles = [];   // chips and leaves drawn on this resource's own layer   // seconds since the last hit (trees heal after 10 s)
 image_speed = 0;
 wild_resource_refresh_frame(id);
+// [최적화] Step은 실제로 흐른 시간으로 계산합니다: 화면 밖에서 꺼져 있던 동안도 나무가 회복됩니다.
+last_step_time = current_time;
+// [최적화] 칸 기록에 올려서 충돌·조준이 전체 자원을 돌지 않게 합니다 (scr_wild_resources).
+wild_resource_grid_add(id);

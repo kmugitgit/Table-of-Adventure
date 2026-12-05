@@ -106,7 +106,10 @@ function wild_register_items()
           place: { object: obj_wood_sapling, hits: 2, hit_reset: 1, outline: true, blocks: false,
                    anim_first: 1, anim_count: 1, anim_fps: 0, base_y: 23, base_inset: 4, shadow_dy: 0, shadow_w: 4, shadow_h: 1.5 } },
         { id: "obj_HoneyApple", object: obj_HoneyApple, name: "꿀사과", price: 4, description: "사과나무를 베면 얻는 달콤한 사과.", kind_label: "음식" },
-        { id: "obj_ShadowBerry", object: obj_ShadowBerry, name: "그림자베리", price: 3, description: "베리 덤불에서 딴 열매.", kind_label: "음식" }
+        { id: "obj_ShadowBerry", object: obj_ShadowBerry, name: "그림자베리", price: 3, description: "베리 덤불에서 딴 열매.", kind_label: "음식" },
+        // 그린 슬라임을 잡으면 1~3개 떨어집니다 (scr_monsters). 먹을 수 없는 재료.
+        { id: "obj_GreenSlime_jelly", object: obj_GreenSlime_jelly, sprite: spr_GreenSlime_jelly, name: "그린 슬라임 젤리", price: 3,
+          description: "그린 슬라임이 남긴 말랑한 젤리.", kind_label: "재료" }
     ];
     for (var i = 0; i < array_length(materials); i++)
     {
@@ -135,15 +138,109 @@ function wild_register_items()
 
 function wild_resource_footprint(_res)
 {
+    return wild_resource_footprint_at(_res.resource_kind, _res.cell_col, _res.cell_row);
+}
+
+/// Same as wild_resource_footprint, from the kind and cell only (no instance needed, so it also
+/// works for resources that are switched off outside the camera; see wild_resources_update_active).
+function wild_resource_footprint_at(_kind, _col, _row)
+{
     var ts = 16;
-    var left = _res.cell_col * ts;
-    var top = _res.cell_row * ts;
-    var family = wild_resource_family(_res);
+    var left = _col * ts;
+    var top = _row * ts;
+    var family = wild_resource_kind(_kind).family;
     // The sprite's bottom edge sits on the tile's bottom edge, so the trunk ends 4 px above it.
     if (family == "tree") return { x1: left + 3, y1: top + 5, x2: left + 13, y2: top + 11 };
-    if (_res.resource_kind == "heartbeet") return { x1: left + 2, y1: top + 6, x2: left + 14, y2: top + 15 };
+    if (_kind == "heartbeet") return { x1: left + 2, y1: top + 6, x2: left + 14, y2: top + 15 };
     if (family == "bush") return { x1: left + 3, y1: top + 17, x2: left + 29, y2: top + 30 };
     return { x1: left + 2, y1: top + 14, x2: left + 30, y2: top + 29 };
+}
+
+// ---- Cell grid (performance) ---------------------------------------------------
+// [최적화] 맵 칸마다 그 칸을 차지한 자원 기록 { kind, col, row, inst }을 둡니다.
+// 예전에는 충돌·조준 검사 때마다 맵의 나무·돌 수천 개를 모두 돌았는데(슬라임 32마리면 프레임당
+// 수십만 번), 이제는 검사 사각형이 걸친 몇 칸만 봅니다. 기록에 종류와 칸이 들어 있어서
+// 화면 밖에서 꺼 둔(비활성) 나무도 계속 길을 막습니다.
+
+/// Empties the grid for the current room (called whenever the room's resources are rebuilt).
+function wild_resource_grid_reset()
+{
+    var columns = max(1, room_width div 16);
+    var rows = max(1, room_height div 16);
+    global.wild_resource_grid = { columns: columns, rows: rows, cells: array_create(columns * rows, undefined) };
+    return global.wild_resource_grid;
+}
+
+function wild_resource_grid()
+{
+    if (!variable_global_exists("wild_resource_grid") || !is_struct(global.wild_resource_grid)
+        || global.wild_resource_grid.columns != room_width div 16 || global.wild_resource_grid.rows != room_height div 16)
+        return wild_resource_grid_reset();
+    return global.wild_resource_grid;
+}
+
+/// obj_wild_resource Create: marks every footprint cell of the resource (wild map only).
+function wild_resource_grid_add(_res)
+{
+    if (room != rm_survival) return;
+    var grid = wild_resource_grid();
+    var def = wild_resource_kind(_res.resource_kind);
+    var rec = { kind: _res.resource_kind, col: _res.cell_col, row: _res.cell_row, inst: _res.id };
+    for (var fy = 0; fy < def.footprint_h; fy++)
+        for (var fx = 0; fx < def.footprint_w; fx++)
+        {
+            var c = _res.cell_col + fx;
+            var r = _res.cell_row + fy;
+            if (c >= 0 && r >= 0 && c < grid.columns && r < grid.rows) grid.cells[r * grid.columns + c] = rec;
+        }
+}
+
+/// Call right before a resource is destroyed (broken stone, picked heartbeet).
+function wild_resource_grid_remove(_res)
+{
+    if (room != rm_survival) return;
+    var grid = wild_resource_grid();
+    var def = wild_resource_kind(_res.resource_kind);
+    for (var fy = 0; fy < def.footprint_h; fy++)
+        for (var fx = 0; fx < def.footprint_w; fx++)
+        {
+            var c = _res.cell_col + fx;
+            var r = _res.cell_row + fy;
+            if (c < 0 || r < 0 || c >= grid.columns || r >= grid.rows) continue;
+            var rec = grid.cells[r * grid.columns + c];
+            if (is_struct(rec) && rec.inst == _res.id) grid.cells[r * grid.columns + c] = undefined;
+        }
+}
+
+/// Record of the resource covering cell (_col, _row), or undefined.
+function wild_resource_grid_get(_col, _row)
+{
+    var grid = wild_resource_grid();
+    if (_col < 0 || _row < 0 || _col >= grid.columns || _row >= grid.rows) return undefined;
+    return grid.cells[_row * grid.columns + _col];
+}
+
+/// [최적화] 카메라 주변(화면 + 여유 160px)의 나무·돌·덤불만 켜 두고 나머지는 끕니다
+/// (instance_deactivate). 꺼진 것은 Step/Draw를 하지 않으니 수천 개가 매 프레임 돌던 비용이
+/// 사라집니다. 길막기는 칸 기록(wild_resource_grid)으로 하므로 화면 밖 슬라임도 나무를 못 지나갑니다.
+/// 카메라가 32px 넘게 움직였을 때만 다시 계산합니다 (여유가 160px라 가장자리에서 튀어나오지 않음).
+function wild_resources_update_active(_controller)
+{
+    if (view_camera[0] == -1) return;
+    var cam = view_camera[0];
+    var vx = camera_get_view_x(cam);
+    var vy = camera_get_view_y(cam);
+    var vw = camera_get_view_width(cam);
+    var vh = camera_get_view_height(cam);
+    if (abs(vx - _controller.active_view_x) < 32 && abs(vy - _controller.active_view_y) < 32
+        && vw == _controller.active_view_w && vh == _controller.active_view_h) return;
+    _controller.active_view_x = vx;
+    _controller.active_view_y = vy;
+    _controller.active_view_w = vw;
+    _controller.active_view_h = vh;
+    var margin = 160;
+    instance_deactivate_object(obj_wild_resource);
+    instance_activate_region(vx - margin, vy - margin, vw + margin * 2, vh + margin * 2, true);
 }
 
 /// Ground point where chips fly from and drops land.
@@ -156,16 +253,22 @@ function wild_resource_base(_res)
 function wild_resource_blocks(_x1, _y1, _x2, _y2)
 {
     if (room != rm_survival) return false;
-    var blocked = false;
-    with (obj_wild_resource)
-    {
-        if (blocked) continue;   // stumps keep blocking like the standing tree
-        if (wild_resource_family(id) == "bush") continue;   // bushes can be walked through
-        if (abs(x - _x1) > 64 || abs(y - _y1) > 64) continue;
-        var area = wild_resource_footprint(id);
-        if (_x2 > area.x1 && _x1 < area.x2 && _y2 > area.y1 && _y1 < area.y2) blocked = true;
-    }
-    return blocked;
+    // [최적화] 모든 자원을 도는 대신 사각형이 걸친 칸의 기록만 봅니다 (wild_resource_grid).
+    // Footprints never leave their own cells, so only the cells the rectangle touches matter.
+    var c1 = floor(_x1 / 16);
+    var c2 = floor(_x2 / 16);
+    var r1 = floor(_y1 / 16);
+    var r2 = floor(_y2 / 16);
+    for (var r = r1; r <= r2; r++)
+        for (var c = c1; c <= c2; c++)
+        {
+            var rec = wild_resource_grid_get(c, r);
+            if (!is_struct(rec)) continue;   // stumps stay in the grid: they keep blocking like the standing tree
+            if (wild_resource_kind(rec.kind).family == "bush") continue;   // bushes can be walked through
+            var area = wild_resource_footprint_at(rec.kind, rec.col, rec.row);
+            if (_x2 > area.x1 && _x1 < area.x2 && _y2 > area.y1 && _y1 < area.y2) return true;
+        }
+    return false;
 }
 
 function wild_resource_refresh_frame(_res)
@@ -223,6 +326,7 @@ function wild_world_spawn_resources(_world)
 function wild_resources_spawn_begin(_world)
 {
     with (obj_wild_resource) instance_destroy();
+    wild_resource_grid_reset();
     return {
         occupied: array_create(_world.columns * _world.rows, false),
         cells: wild_resource_state(_world.seed),
@@ -461,7 +565,11 @@ function wild_harvest_hit(_hero, _res, _controller)
         wild_resource_refresh_frame(_res);
         wild_resource_save(_res);
         wild_resource_paint_map(global.wild_world, _res);
-        if (_res.removed) instance_destroy(_res);
+        if (_res.removed)
+        {
+            wild_resource_grid_remove(_res);   // the cell no longer blocks (grid used for collision)
+            instance_destroy(_res);
+        }
         return true;
     }
     wild_particles_hit(_res, _res, def, base);
@@ -502,6 +610,7 @@ function wild_bush_pick(_hero, _res)
         _res.removed = true;
         wild_resource_save(_res);
         wild_resource_paint_map(global.wild_world, _res);
+        wild_resource_grid_remove(_res);
         instance_destroy(_res);
         return true;
     }
@@ -578,14 +687,11 @@ function wild_resource_in_reach(_res, _box)
 
 function wild_resource_at_cell(_col, _row)
 {
-    var found = noone;
-    with (obj_wild_resource)
-    {
-        if (found != noone || removed) continue;
-        var def = wild_resource_kind(resource_kind);
-        if (_col >= cell_col && _col < cell_col + def.footprint_w && _row >= cell_row && _row < cell_row + def.footprint_h) found = id;
-    }
-    return found;
+    // [최적화] 칸 기록으로 바로 찾습니다. 꺼져 있는(화면 밖) 자원은 instance_exists가 false라 noone.
+    var rec = wild_resource_grid_get(_col, _row);
+    if (!is_struct(rec) || !instance_exists(rec.inst)) return noone;
+    if (rec.inst.removed) return noone;
+    return rec.inst;
 }
 
 /// Aim like Core Keeper: the pointed tile is pinned inside the reach box.
@@ -602,14 +708,20 @@ function wild_harvest_target(_hero, _point)
 
     var pointed = noone;
     var best_depth = 100000000;
-    with (obj_wild_resource)
-    {
-        // 싼 검사(마우스가 상자 안인지)를 먼저 해서 매 프레임 모든 자원의 종류를 찾지 않게 합니다.
-        if (stump || removed) continue;
-        if (!point_in_rectangle(_point.x, _point.y, bbox_left, bbox_top, bbox_right, bbox_bottom)) continue;
-        if (wild_resource_family(id) != "stone") continue;
-        if (depth < best_depth) { pointed = id; best_depth = depth; }
-    }
+    // [최적화] 맵의 모든 자원 대신 마우스 주변 5x5칸의 돌만 봅니다. 돌 그림(32x32)은 자기 2x2칸
+    // 안에 들어가므로 이 범위면 충분합니다 (돌 그림을 크게 바꾸면 범위를 넓히세요).
+    var point_col = floor(_point.x / 16);
+    var point_row = floor(_point.y / 16);
+    for (var pr = point_row - 2; pr <= point_row + 2; pr++)
+        for (var pc = point_col - 2; pc <= point_col + 2; pc++)
+        {
+            var rec = wild_resource_grid_get(pc, pr);
+            if (!is_struct(rec) || wild_resource_kind(rec.kind).family != "stone") continue;
+            var candidate = rec.inst;
+            if (!instance_exists(candidate) || candidate.stump || candidate.removed) continue;
+            if (!point_in_rectangle(_point.x, _point.y, candidate.bbox_left, candidate.bbox_top, candidate.bbox_right, candidate.bbox_bottom)) continue;
+            if (candidate.depth < best_depth) { pointed = candidate; best_depth = candidate.depth; }
+        }
     var inst = noone;
     if (pointed != noone && wild_resource_in_reach(pointed, box)) inst = pointed;
     else
@@ -634,6 +746,13 @@ function wild_hero_attack(_hero, _point, _hover, _controller)
     else _hero.facing = dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
     _hero.start_attack();
 
+    // 마우스가 가리키는 슬라임이 손 닿는 곳에 있으면 나무·돌보다 먼저 맞습니다 (scr_monsters).
+    var monster = monster_attack_target(_hero, _point);
+    if (monster != noone)
+    {
+        monster_take_hit(monster, _hero, monster_player_damage(_hero), _controller);
+        return;
+    }
     if (target != noone && instance_exists(target)) wild_harvest_hit(_hero, target, _controller);
 }
 
@@ -644,7 +763,10 @@ function wild_resource_regenerate(_res, _dt)
     if (_res.stump || _res.removed || _res.hp >= _res.max_hp) return;
     var def = wild_resource_kind(_res.resource_kind);
     if (def.regen_per_second <= 0 || _res.since_hit < def.regen_delay) return;
-    _res.hp = min(_res.max_hp, _res.hp + def.regen_per_second * _dt);
+    // Only the time past regen_delay heals. _dt can be long after the tree was switched off
+    // outside the camera (wild_resources_update_active), so it catches up correctly.
+    var heal_time = min(_dt, _res.since_hit - def.regen_delay);
+    _res.hp = min(_res.max_hp, _res.hp + def.regen_per_second * heal_time);
     wild_resource_refresh_frame(_res);
     wild_resource_save(_res);
 }
@@ -805,6 +927,7 @@ function wild_draw_tile_cursor()
 {
     if (event_type != ev_draw || event_number != 0) return;
     if (!instance_exists(obj_wild_controller)) return;
+    terrain_decor_draw();   // grass/dirt/stone details (scr_terrain), under the cursor
     var hover = obj_wild_controller.hover;
     if (is_undefined(hover)) return;
     // 건축 구역을 고르면 커서 대신 구역에 흰 테두리가 생깁니다 (scr_building).

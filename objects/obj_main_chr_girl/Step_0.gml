@@ -1,5 +1,8 @@
 // Keep the field camera matched to the window (also fixes the first frames of a room).
 camera_zoom_watch();
+// 체력 0: 3초 쓰러짐 후 부활 (scr_monsters). 그동안 다른 조작은 막습니다.
+if (player_death_step(id)) exit;
+if (!(instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked)) hero_hurt_step(id);
 if (room == rm_market || (instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked)
     || (room == rm_survival && wild_world_loading()))
 {
@@ -32,6 +35,10 @@ if (keyboard_check_pressed(vk_tab))
 
 // 설치된 나무 작업대 근처에서 E: 작업대 제작 창 열기/닫기.
 workbench_step(id);
+// 설치된 나무 상자를 고르고 E: 27칸 상자 창 열기/닫기 (scr_inventory "나무 상자").
+chest_step(id);
+// 설치된 나무 도마를 고르고 E: 도마 창 열기/닫기, 우클릭 드래그로 자르기 (scr_inventory "나무 도마").
+cutting_board_step(id);
 
 var wheel_direction = mouse_wheel_down() - mouse_wheel_up();
 // Ctrl + wheel zooms the camera instead of changing the hotbar slot.
@@ -101,6 +108,10 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
         && has_held_item && inventory_held_stack.id == inventory_last_click_id;
     // 기본 조합 패널(scr_inventory 아래쪽): 칸을 왼쪽 클릭하면 제작합니다.
     var pointer_over_crafting = crafting_handle_input(id, left_pressed);
+    // 나무 상자 창(열려 있을 때만): 상자 칸을 클릭해 아이템을 넣고 뺍니다.
+    var pointer_over_chest = chest_handle_input(id, left_pressed, right_pressed);
+    // 나무 도마 창(열려 있을 때만): 재료 올리기/꺼내기, 우클릭 드래그로 자르기.
+    var pointer_over_board = cutting_board_handle_input(id, left_pressed, right_pressed, right_released);
 
     if (pointer_slot >= 0 && (left_pressed || right_pressed))
     {
@@ -115,7 +126,11 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
         }
         if (!click_handled && keyboard_check(vk_shift) && !has_held_item)
         {
-            inventory_quick_move(pointer_slot);
+            // 상자가 열려 있으면 Shift+클릭한 가방 칸을 상자로 옮깁니다.
+            if (chest_open(id)) chest_store_from_bag(id, pointer_slot);
+            // 도마가 열려 있으면 Shift+클릭한 가방 칸에서 하나를 도마에 올립니다.
+            else if (cutting_board_open(id)) cutting_board_store_from_bag(id, pointer_slot);
+            else inventory_quick_move(pointer_slot);
             inventory_last_click_time = -1000;
             click_handled = true;
         }
@@ -167,7 +182,7 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
     // Discard only outside the whole inventory panel, never in padding or slot gaps.
     var outside_inventory=!point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
         layout.x,layout.y,layout.x+layout.width*layout.scale,layout.y+layout.height*layout.scale);
-    if((room==rm_main||room==rm_survival)&&outside_inventory&&!pointer_over_crafting&&is_struct(inventory_held_stack)){
+    if((room==rm_main||room==rm_survival)&&outside_inventory&&!pointer_over_crafting&&!pointer_over_chest&&!pointer_over_board&&is_struct(inventory_held_stack)){
         // Press outside to discard a carried stack; releasing an actual drag works too.
         // Clearing drag_mode after a right-button press prevents a second drop on release.
         if(right_pressed||(right_released&&inventory_drag_mode=="right"))inventory_drop_held(id,1);

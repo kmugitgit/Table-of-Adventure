@@ -545,3 +545,250 @@ function terrain_use_tool(_player, _target, _refill)
     }
     return changed;
 }
+
+
+// ---- Ground decoration (grass tufts, soil specks, pebbles) ------------------------------
+// Drawn from a layer script, so it needs no object: rm_main hooks the "Tiles" layer (hero Create),
+// rm_survival is called from wild_draw_tile_cursor. The tile sprites are never changed; every cell
+// is decorated from its own position, so nothing needs saving and digging updates it at once.
+// Only plain interior cells get details: borders, water, walls and farmland stay clean.
+
+#macro TERRAIN_DECOR_TEST false  // true shows a magenta test dot in every decorated cell
+
+function terrain_decor_hash(_col, _row, _salt)
+{
+    var h = (_col * 374761393 + _row * 668265263 + _salt * 1274126177) & $FFFFFFFF;
+    h = ((h ^ (h >> 13)) * 1274126177) & $FFFFFFFF;
+    return (h ^ (h >> 16)) & $FFFF;
+}
+
+/// Smooth 0..1 noise, so details cluster instead of sitting evenly on every tile.
+function terrain_decor_noise(_col, _row, _scale)
+{
+    var fx = _col / _scale;
+    var fy = _row / _scale;
+    var x0 = floor(fx);
+    var y0 = floor(fy);
+    var tx = fx - x0;
+    var ty = fy - y0;
+    tx = tx * tx * (3 - 2 * tx);
+    ty = ty * ty * (3 - 2 * ty);
+    var a = terrain_decor_hash(x0, y0, 90) / 65535;
+    var b = terrain_decor_hash(x0 + 1, y0, 90) / 65535;
+    var c = terrain_decor_hash(x0, y0 + 1, 90) / 65535;
+    var d = terrain_decor_hash(x0 + 1, y0 + 1, 90) / 65535;
+    return lerp(lerp(a, b, tx), lerp(c, d, tx), ty);
+}
+
+function terrain_decor_px(_x, _y, _w, _h, _colour)
+{
+    // A quad of exactly _w x _h pixels. draw_rectangle(x, y, x + w - 1, y + h - 1) draws nothing for
+    // a 1 px wide or tall piece, and most details are 1 px thin.
+    // [최적화] 예전에는 조각마다 draw_primitive_begin/end를 따로 해서 화면의 풀·흙 조각 수만큼
+    // (프레임당 수천 번) 그리기 호출이 생겼습니다. 이제 terrain_decor_draw가 연 삼각형 목록 하나에
+    // 두 삼각형으로 이어 붙여서 한 번에 그립니다. 모양은 같습니다.
+    draw_vertex_colour(_x, _y, _colour, 1);
+    draw_vertex_colour(_x + _w, _y, _colour, 1);
+    draw_vertex_colour(_x, _y + _h, _colour, 1);
+    draw_vertex_colour(_x + _w, _y, _colour, 1);
+    draw_vertex_colour(_x + _w, _y + _h, _colour, 1);
+    draw_vertex_colour(_x, _y + _h, _colour, 1);
+}
+
+/// A tiny flat pebble, 3 or 4 px wide. _ground is the shadow shade of the soil under it.
+function terrain_decor_pebble(_x, _y, _size, _ground)
+{
+    var light = make_color_rgb(184, 184, 192);
+    var mid = make_color_rgb(140, 140, 150);
+    var dark = make_color_rgb(92, 92, 104);
+    if (_size == 0)
+    {
+        terrain_decor_px(_x, _y, 2, 1, light);
+        terrain_decor_px(_x, _y + 1, 3, 1, mid);
+        terrain_decor_px(_x + 1, _y + 2, 2, 1, _ground);
+    }
+    else
+    {
+        terrain_decor_px(_x + 1, _y, 2, 1, light);
+        terrain_decor_px(_x, _y + 1, 4, 1, mid);
+        terrain_decor_px(_x + 1, _y + 2, 3, 1, dark);
+        terrain_decor_px(_x + 1, _y + 3, 3, 1, _ground);
+    }
+}
+
+function terrain_decor_grass(_x, _y, _col, _row)
+{
+    var dark = make_color_rgb(10, 84, 28);
+    var mid = make_color_rgb(44, 160, 66);
+    var light = make_color_rgb(104, 200, 100);
+    var density = lerp(0.45, 1.55, terrain_decor_noise(_col, _row, 5));
+    var roll = terrain_decor_hash(_col, _row, 1) % 100;
+    var px = _x + 3 + terrain_decor_hash(_col, _row, 2) % 9;
+    var py = _y + 5 + terrain_decor_hash(_col, _row, 3) % 8;
+    if (roll < 15 * density)
+    {
+        terrain_decor_px(px - 2, py, 5, 1, dark);
+        terrain_decor_px(px, py - 3, 1, 3, light);
+        terrain_decor_px(px - 2, py - 2, 1, 2, mid);
+        terrain_decor_px(px + 2, py - 2, 1, 2, mid);
+    }
+    else if (roll < 26 * density)
+    {
+        terrain_decor_px(px, py, 3, 1, dark);
+        terrain_decor_px(px + 4, py - 3, 2, 1, mid);
+    }
+    else if (roll < 26 * density + 2)
+    {
+        terrain_decor_pebble(_x + 2 + terrain_decor_hash(_col, _row, 4) % 9, _y + 3 + terrain_decor_hash(_col, _row, 5) % 8,
+            terrain_decor_hash(_col, _row, 6) % 2, dark);
+    }
+}
+
+function terrain_decor_dirt(_x, _y, _col, _row)
+{
+    var dark = make_color_rgb(72, 34, 8);
+    var light = make_color_rgb(172, 106, 48);
+    var density = lerp(0.5, 1.5, terrain_decor_noise(_col + 40, _row + 40, 5));
+    var roll = terrain_decor_hash(_col, _row, 11) % 100;
+    var px = _x + 2 + terrain_decor_hash(_col, _row, 12) % 10;
+    var py = _y + 3 + terrain_decor_hash(_col, _row, 13) % 10;
+    if (roll < 17 * density)
+    {
+        terrain_decor_px(px, py, 3, 1, dark);
+        terrain_decor_px(px + 4, py + 2, 2, 1, light);
+        terrain_decor_px(px - 1, py + 3, 2, 1, dark);
+    }
+    else if (roll < 17 * density + 3)
+    {
+        terrain_decor_pebble(px - 1, py - 1, terrain_decor_hash(_col, _row, 14) % 2, dark);
+        if (terrain_decor_hash(_col, _row, 15) % 3 == 0) terrain_decor_pebble(px + 5, py + 3, 0, dark);
+    }
+    else if (roll < 17 * density + 4)
+    {
+        terrain_decor_px(px, py, 3, 1, dark);
+        terrain_decor_px(px + 3, py + 1, 2, 1, dark);
+    }
+}
+
+function terrain_decor_stone(_x, _y, _col, _row)
+{
+    var dark = make_color_rgb(64, 64, 64);
+    var light = make_color_rgb(142, 142, 142);
+    var roll = terrain_decor_hash(_col, _row, 21) % 100;
+    var px = _x + 2 + terrain_decor_hash(_col, _row, 22) % 10;
+    var py = _y + 3 + terrain_decor_hash(_col, _row, 23) % 10;
+    if (roll < 12)
+    {
+        terrain_decor_px(px, py, 2, 1, light);
+        terrain_decor_px(px - 3, py + 3, 2, 1, dark);
+    }
+    else if (roll < 16)
+    {
+        terrain_decor_px(px, py, 3, 1, dark);
+        terrain_decor_px(px + 3, py + 1, 2, 1, dark);
+        terrain_decor_px(px + 5, py + 2, 1, 1, dark);
+    }
+}
+
+/// Layer end script. Draws the details of the cells in view: 1 grass, 2 dirt, 3 stone floor.
+function terrain_decor_draw()
+{
+    if (event_type != ev_draw || event_number != 0) return;
+    var camera = view_camera[view_current];
+    if (camera == -1) return;
+    // The wild floor-side layer's shader can still be set when its end script was replaced.
+    if (shader_current() != -1) shader_reset();
+
+    var wild = room == rm_survival;
+    var world = undefined;
+    var map = -1;
+    var columns = 0;
+    var rows = 0;
+    var tile = 16;
+    var interior_grass = -1;
+    var interior_dirt = -1;
+    if (wild)
+    {
+        if (!variable_global_exists("wild_world") || !is_struct(global.wild_world)) return;
+        world = global.wild_world;
+        columns = world.columns;
+        rows = world.rows;
+        tile = world.tile_size;
+    }
+    else
+    {
+        var layer_id = layer_get_id("Tiles");
+        if (layer_id == -1) return;
+        map = layer_tilemap_get_id(layer_id);
+        if (map == -1) return;
+        terrain_autotile_initialize();
+        interior_grass = global.terrain_autotile_families[0][0];
+        interior_dirt = global.terrain_autotile_families[1][0];
+        columns = tilemap_get_width(map);
+        rows = tilemap_get_height(map);
+        tile = tilemap_get_tile_width(map);
+    }
+
+    var view_left = camera_get_view_x(camera);
+    var view_top = camera_get_view_y(camera);
+    var first_col = max(0, floor(view_left / tile));
+    var first_row = max(0, floor(view_top / tile));
+    var last_col = min(columns - 1, floor((view_left + camera_get_view_width(camera)) / tile));
+    var last_row = min(rows - 1, floor((view_top + camera_get_view_height(camera)) / tile));
+
+    var previous_colour = draw_get_color();
+    var previous_alpha = draw_get_alpha();
+    draw_set_alpha(1);
+    var drawn = 0;
+    // [최적화] 모든 조각을 삼각형 목록 하나로 모읍니다 (terrain_decor_px). 셀 64개마다 한 번씩
+    // 끊어서 그려 한 묶음이 너무 커지지 않게 합니다.
+    draw_primitive_begin(pr_trianglelist);
+    for (var row = first_row; row <= last_row; row++)
+    {
+        for (var col = first_col; col <= last_col; col++)
+        {
+            var kind = 0;
+            if (wild)
+            {
+                if (col < 1 || row < 1 || col >= columns - 1 || row >= rows - 1) continue;
+                var family = world.family_map[row * columns + col];
+                if (family == WILD_GRASS) kind = 1;
+                else if (family == WILD_DIRT) kind = 2;
+                else if (family == WILD_STONE) kind = 3;
+                if (kind == 0) continue;
+                // Plain interior only: the eight neighbours are the same ground, with no wall edge.
+                for (var dy = -1; dy <= 1 && kind != 0; dy++)
+                {
+                    for (var dx = -1; dx <= 1; dx++)
+                    {
+                        var n = (row + dy) * columns + col + dx;
+                        if (world.family_map[n] != family || world.wall_map[n] != WILD_EDGE_NONE) { kind = 0; break; }
+                    }
+                }
+            }
+            else
+            {
+                var index = tile_get_index(tilemap_get(map, col, row));
+                if (index == interior_grass) kind = 1;
+                else if (index == interior_dirt) kind = 2;
+            }
+            if (kind == 0) continue;
+            drawn++;
+            if (drawn mod 64 == 0) { draw_primitive_end(); draw_primitive_begin(pr_trianglelist); }
+            // TEMP test: a bright 4x4 square in every decorated cell. Remove with TERRAIN_DECOR_TEST.
+            if (TERRAIN_DECOR_TEST) terrain_decor_px(col * tile + 6, row * tile + 6, 4, 4, c_fuchsia);
+            if (kind == 1) terrain_decor_grass(col * tile, row * tile, col, row);
+            else if (kind == 2) terrain_decor_dirt(col * tile, row * tile, col, row);
+            else terrain_decor_stone(col * tile, row * tile, col, row);
+        }
+    }
+    draw_primitive_end();
+    draw_set_color(previous_colour);
+    draw_set_alpha(previous_alpha);
+
+    if (!variable_global_exists("terrain_decor_logged"))
+    {
+        global.terrain_decor_logged = true;
+        show_debug_message("terrain_decor_draw: room=" + room_get_name(room) + " decorated cells in view=" + string(drawn));
+    }
+}
