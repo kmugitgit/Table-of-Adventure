@@ -141,6 +141,15 @@ function monster_attack_target(_hero, _point)
     return best;
 }
 
+/// 지금 마우스로 공격할 수 있는 슬라임 (흰 테두리용). 야생에서만, 쓰러졌거나 인벤토리가 열려 있으면 noone.
+function monster_hover_target()
+{
+    if (room != rm_survival) return noone;
+    var hero = instance_find(obj_main_chr_girl, 0);
+    if (hero == noone || player_is_dead() || hero.inventory_open) return noone;
+    return monster_attack_target(hero, wild_pointer_room());
+}
+
 /// 슬라임에게 피해를 줍니다: 흰색 플래시, 넉백, 머리 위 체력바, 화남. 죽으면 드롭·경험치.
 function monster_take_hit(_monster, _hero, _damage, _controller)
 {

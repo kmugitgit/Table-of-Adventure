@@ -10,6 +10,10 @@ var foot = sprite_get_bbox_bottom(sprite_index) + 1 - sprite_get_yoffset(sprite_
 var draw_y = y + foot * (1 - sy);
 draw_sprite_ext(sprite_index, image_index, x, draw_y, sx, sy, 0, c_white, 1);
 
+// 손이 닿는 곳에서 가리켜 공격할 수 있으면 흰 테두리 (맨 앞에서 그림, scr_outline)
+if (!dying && monster_hover_target() == id)
+    outline_request_sprite(sprite_index, image_index, x, draw_y, sx, sy);
+
 // 흰색 플래시
 if (flash > 0)
 {

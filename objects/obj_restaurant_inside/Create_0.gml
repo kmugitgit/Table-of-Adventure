@@ -3,6 +3,9 @@
 swing_timer = 0;
 hover = undefined;
 depth = 150;   // 배경(200) 위, 건축 구역(40)·설치 아이템·주인공 아래
+// 배경 색 레이어가 바닥·벽을 덮지 않도록 항상 맨 뒤(200)에 둡니다.
+var background_layer = layer_get_id("Background");
+if (background_layer != -1) layer_depth(background_layer, 200);
 var door = restaurant_inside_door_point();
 with (obj_main_chr_girl)
 {

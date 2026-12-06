@@ -191,6 +191,9 @@ function building_restore(_saved)
         var level = variable_struct_get(area, "level");
         if (is_numeric(uid) && uid >= 1) record.uid = floor(uid);
         if (is_numeric(level)) record.level = clamp(floor(level), 1, 99);
+        if (variable_struct_get(area, "shelves_done") == true) record.shelves_done = true;
+        var shelves_ver = variable_struct_get(area, "shelves_ver");
+        if (is_numeric(shelves_ver)) record.shelves_ver = floor(shelves_ver);
         array_push(global.build_areas, record);
     }
 }
@@ -243,7 +246,7 @@ function building_front_depth()
 
 /// 칸 영역 [col, col+w) x [row, row+h)에 설치할 수 있으면 true.
 /// _ignore: 겹침 검사에서 뺄 구역 기록 (이동 중인 자기 자신).
-function building_area_free(_col, _row, _w, _h, _ignore = undefined)
+function building_area_free(_col, _row, _w, _h, _ignore = undefined, _on_shelf = false, _over_hero = false)
 {
     if (_col < 0 || _row < 0) return false;
     if ((_col + _w) * BUILD_TILE > room_width || (_row + _h) * BUILD_TILE > room_height) return false;
@@ -263,12 +266,15 @@ function building_area_free(_col, _row, _w, _h, _ignore = undefined)
     {
         var p = placed[i];
         if (p.room_name != room_name) continue;
+        // _on_shelf(나무 도마): 선반 위에는 놓을 수 있습니다.
+        if (_on_shelf && p.item_id == "obj_wooden_shelf") continue;
         if (p.col >= _col && p.col < _col + _w && p.row >= _row && p.row < _row + _h) return false;
     }
 
     // 주인공이 서 있는 자리(발 상자, 이동 충돌과 같은 크기)에는 설치할 수 없습니다.
+    // _over_hero: 길을 막지 않는 설치물(횃불·도마)은 캐릭터와 겹쳐도 놓을 수 있습니다.
     var hero = instance_find(obj_main_chr_girl, 0);
-    if (hero != noone)
+    if (hero != noone && !_over_hero)
     {
         var feet = building_hero_feet_box(hero, hero.x, hero.y);
         if (feet.x2 > _col * BUILD_TILE && feet.x1 < (_col + _w) * BUILD_TILE
@@ -766,7 +772,7 @@ function building_draw_gui()
     {
         // 구역 위쪽 가운데에 붙여서 그립니다. 건설된 식당은 지붕 위에 붙입니다.
         var has_structure = building_area_has_structure(target);
-        var anchor = building_room_to_gui(target.x + target.cell_w * BUILD_TILE * 0.5, target.y - (has_structure ? 14 : 0));
+        var anchor = building_room_to_gui(target.x + target.cell_w * BUILD_TILE * 0.5, has_structure ? target.y + target.cell_h * BUILD_TILE - restaurant_structure_height() - 2 : target.y);
         var blueprint = building_blueprint(target.blueprint_id);
         var title = is_undefined(blueprint) ? "건축 구역" : blueprint.name;
         if (ui.menu == target && !is_undefined(blueprint))
@@ -906,7 +912,7 @@ function placeable_records()
 function placeable_ui()
 {
     if (!variable_global_exists("placeable_ui_state") || !is_struct(global.placeable_ui_state))
-        global.placeable_ui_state = { preview: undefined, target: noone, hit_cooldown: 0 };
+        global.placeable_ui_state = { preview: undefined, target: noone, hit_cooldown: 0, version: 0 };
     return global.placeable_ui_state;
 }
 
@@ -974,6 +980,7 @@ function placeable_spawn_room()
     var ui = placeable_ui();
     ui.preview = undefined;
     ui.target = noone;
+    ui.version += 1;
     if (!room_is_field()) return;
     var records = placeable_records();
     var room_name = building_room_key();
@@ -985,7 +992,19 @@ function placeable_spawn_room()
 /// 그리는 순서(depth)도 이 줄로 정해서, 주인공의 발이 이보다 아래면 주인공이 앞에 보입니다.
 function placeable_base_y(_info, _row)
 {
-    return (_row + 1) * BUILD_TILE - _info.base_inset;
+    return (_row + placeable_cell_h(_info)) * BUILD_TILE - _info.base_inset;
+}
+
+/// 설치물이 차지하는 칸 수 (기본 1x1, 나무 테이블은 2x2). 기록의 col,row는 왼쪽 위 칸입니다.
+function placeable_cell_w(_info) { return variable_struct_exists(_info, "cell_w") ? _info.cell_w : 1; }
+function placeable_cell_h(_info) { return variable_struct_exists(_info, "cell_h") ? _info.cell_h : 1; }
+
+/// 선반 위에 놓이는 것(도마)이 바닥에 놓은 것보다 위로 떠 보이는 높이(px).
+#macro PLACEABLE_SHELF_LIFT 6
+function placeable_lift(_info, _col, _row)
+{
+    if (!variable_struct_exists(_info, "on_shelf") || !_info.on_shelf) return 0;
+    return placeable_has_at("obj_wooden_shelf", _col, _row) ? PLACEABLE_SHELF_LIFT : 0;
 }
 
 /// 맨 아래 픽셀(base_y)이 placeable_base_y에 오도록 하는 인스턴스 y.
@@ -1000,14 +1019,19 @@ function placeable_create(_record)
 {
     var info = placeable_info(_record.item_id);
     if (is_undefined(info) || !object_exists(info.object)) return noone;
-    var px = _record.col * BUILD_TILE + BUILD_TILE * 0.5;
-    var py = placeable_origin_y(info, _record.row);
+    var px = _record.col * BUILD_TILE + placeable_cell_w(info) * BUILD_TILE * 0.5;
+    var lift = placeable_lift(info, _record.col, _record.row);
+    var py = placeable_origin_y(info, _record.row) - lift;
     // 주인공 depth는 -발 y입니다 (obj_main_chr_girl Step). 같은 기준으로 맨 아래 픽셀 줄을 씁니다.
     // place.flat: 바닥에 놓인 것(도마)은 주인공·나무보다 늘 아래에 그립니다 (건설 구역 depth 40 바로 위).
     var inst_depth = (variable_struct_exists(info, "flat") && info.flat) ? 30 : -placeable_base_y(info, _record.row);
+    // 선반 위에 놓인 것(도마)은 선반보다 한 단계 앞에 그립니다.
+    if (variable_struct_exists(info, "on_shelf") && info.on_shelf && placeable_has_at("obj_wooden_shelf", _record.col, _record.row))
+        inst_depth = -placeable_base_y(placeable_info("obj_wooden_shelf"), _record.row) - 1;
     var inst = instance_create_depth(px, py, inst_depth, info.object, {
         placed_record: _record, item_id: _record.item_id, cell_col: _record.col, cell_row: _record.row,
-        hits_taken: 0, last_hit_time: -100000, flash: 0, shake_time: 0
+        hits_taken: 0, last_hit_time: -100000, flash: 0, shake_time: 0, lift: lift,
+        cell_w: placeable_cell_w(info), cell_h: placeable_cell_h(info)
     });
     inst.image_speed = 0;
     inst.image_index = placeable_frame(info);
@@ -1024,13 +1048,15 @@ function placeable_frame(_info)
 function placeable_at_cell(_col, _row)
 {
     var found = noone;
-    var objects = [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling, obj_wood_chest];
+    var objects = [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling, obj_wood_chest, obj_wooden_shelf, obj_wooden_chair, obj_wooden_table];
     for (var o = 0; o < array_length(objects); o++)
     {
         with (objects[o])
         {
             if (found != noone || !variable_instance_exists(id, "placed_record")) continue;
-            if (cell_col == _col && cell_row == _row) found = id;
+            var fw = variable_instance_exists(id, "cell_w") ? cell_w : 1;
+            var fh = variable_instance_exists(id, "cell_h") ? cell_h : 1;
+            if (_col >= cell_col && _col < cell_col + fw && _row >= cell_row && _row < cell_row + fh) found = id;
         }
     }
     return found;
@@ -1048,8 +1074,11 @@ function placeable_blocks_rect(_x1, _y1, _x2, _y2)
         var info = placeable_info(p.item_id);
         if (is_undefined(info) || !info.blocks) continue;
         var left = p.col * BUILD_TILE;
-        var top = p.row * BUILD_TILE + BUILD_TILE * 0.5;
-        if (_x2 > left && _x1 < left + BUILD_TILE && _y2 > top && _y1 < (p.row + 1) * BUILD_TILE) return true;
+        var right = left + placeable_cell_w(info) * BUILD_TILE;
+        var bottom = (p.row + placeable_cell_h(info)) * BUILD_TILE;
+        // full_block(선반·테이블): 칸 전체를 막되 위쪽 4px은 비워 둡니다. 그 밖의 설치물은 맨 아래 칸의 아래쪽 절반만 막습니다.
+        var top = (variable_struct_exists(info, "full_block") && info.full_block) ? p.row * BUILD_TILE + 4 : bottom - BUILD_TILE * 0.5;
+        if (_x2 > left && _x1 < right && _y2 > top && _y1 < bottom) return true;
     }
     return false;
 }
@@ -1083,7 +1112,7 @@ function placeable_step(_hero, _allowed)
     ui.target = noone;
 
     // 설치된 것의 애니메이션 (횃불: place.anim_first부터 anim_count장 반복)과 맞은 효과
-    var objects = [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling, obj_wood_chest];
+    var objects = [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling, obj_wood_chest, obj_wooden_shelf, obj_wooden_chair, obj_wooden_table];
     for (var o = 0; o < array_length(objects); o++)
     {
         with (objects[o])
@@ -1110,10 +1139,21 @@ function placeable_step(_hero, _allowed)
         var point = wild_pointer_room();
         if (!is_undefined(point))
         {
-            var col = floor(point.x / BUILD_TILE);
-            var row = floor(point.y / BUILD_TILE);
-            var ok = building_area_free(col, row, 1, 1);
-            ui.preview = { col: col, row: row, item_id: held_id, ok: ok };
+            var held_info = placeable_info(held_id);
+            var fw = placeable_cell_w(held_info);
+            var fh = placeable_cell_h(held_info);
+            // 큰 설치물(테이블 2x2)은 마우스가 가운데쯤 오도록 왼쪽 위 칸을 정합니다.
+            var col = floor((point.x - (fw - 1) * BUILD_TILE * 0.5) / BUILD_TILE);
+            var row = floor((point.y - (fh - 1) * BUILD_TILE * 0.5) / BUILD_TILE);
+            var ok = building_area_free(col, row, fw, fh, undefined, variable_struct_exists(held_info, "on_shelf") && held_info.on_shelf, !held_info.blocks);
+            // 칸 전체를 막는 것(선반)은 주인공 발이 있는 칸에는 놓을 수 없습니다 (안 그러면 안에 갇힙니다).
+            if (ok && variable_struct_exists(placeable_info(held_id), "full_block") && placeable_info(held_id).full_block)
+            {
+                var feet = wild_hero_feet(_hero);
+                if (_hero.x + 6 > col * BUILD_TILE && _hero.x - 6 < (col + fw) * BUILD_TILE
+                    && feet > row * BUILD_TILE && feet - 4 < (row + fh) * BUILD_TILE) ok = false;
+            }
+            ui.preview = { col: col, row: row, item_id: held_id, ok: ok, w: fw, h: fh };
             if (ok && mouse_check_button_pressed(mb_right)) placeable_place(_hero, held_id, col, row);
         }
     }
@@ -1143,6 +1183,7 @@ function placeable_place(_hero, _item_id, _col, _row)
 {
     var record = { kind: "placeable", room_name: building_room_key(), item_id: _item_id, col: _col, row: _row };
     array_push(placeable_records(), record);
+    placeable_ui().version += 1;
     placeable_create(record);
     var slot = global.inventory_slots[_hero.inventory_selected_slot];
     if (is_struct(slot))
@@ -1169,8 +1210,8 @@ function placeable_hit(_hero, _inst)
     var records = placeable_records();
     for (var i = array_length(records) - 1; i >= 0; i--)
         if (records[i] == _inst.placed_record) array_delete(records, i, 1);
-    var drop_x = _inst.cell_col * BUILD_TILE + BUILD_TILE * 0.5;
-    var drop_y = (_inst.cell_row + 1) * BUILD_TILE + 4;
+    var drop_x = _inst.cell_col * BUILD_TILE + _inst.cell_w * BUILD_TILE * 0.5;
+    var drop_y = (_inst.cell_row + _inst.cell_h) * BUILD_TILE + 4;
     item_drop_create(_inst.item_id, 1, drop_x, drop_y, building_room_key());
     // 나무 상자: 안에 든 것도 함께 바닥에 떨어뜨립니다 (도구의 물·범위 값은 그대로).
     if (variable_struct_exists(_inst.placed_record, "items") && is_array(_inst.placed_record.items))
@@ -1185,6 +1226,7 @@ function placeable_hit(_hero, _inst)
     }
     instance_destroy(_inst);
     placeable_ui().target = noone;
+    placeable_ui().version += 1;
 }
 
 /// 설치된 것 그리기 (obj_wood_crafting_table Draw에서 호출, 횃불은 기본 그리기를 씁니다).
@@ -1197,6 +1239,7 @@ function placeable_draw_instance(_inst)
         var info = placeable_info(item_id);
         var wobble = shake_time > 0 ? round(sin(shake_time * 70) * 1 * (shake_time / 0.2)) : 0;
         var bottom = is_undefined(info) ? (cell_row + 1) * BUILD_TILE - 1 : placeable_base_y(info, cell_row);
+        if (variable_instance_exists(id, "lift")) bottom -= lift;   // 선반 위에 놓인 것은 그림자도 같이 올립니다
         // 횃불은 떨어진 아이템 그림자와 비슷한 크기(가로 4, 세로 1.5), 작업대는 조금 더 큽니다.
         if (object_index == obj_torch) draw_ground_shadow(x, bottom, 4, 1.5);
         else if (!is_undefined(info) && variable_struct_exists(info, "shadow_dy"))
@@ -1204,12 +1247,7 @@ function placeable_draw_instance(_inst)
         else draw_ground_shadow(x, bottom, 6, 2);
         if (!is_undefined(info) && info.outline && placeable_ui().target == id)
         {
-            gpu_set_fog(true, c_white, 0, 1);
-            draw_sprite_ext(sprite_index, image_index, x + wobble - 1, y, image_xscale, image_yscale, 0, c_white, 1);
-            draw_sprite_ext(sprite_index, image_index, x + wobble + 1, y, image_xscale, image_yscale, 0, c_white, 1);
-            draw_sprite_ext(sprite_index, image_index, x + wobble, y - 1, image_xscale, image_yscale, 0, c_white, 1);
-            draw_sprite_ext(sprite_index, image_index, x + wobble, y + 1, image_xscale, image_yscale, 0, c_white, 1);
-            gpu_set_fog(false, c_white, 0, 1);
+            outline_request_sprite(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale);
         }
         draw_sprite_ext(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale, 0, c_white, 1);
         if (flash > 0)
@@ -1218,6 +1256,128 @@ function placeable_draw_instance(_inst)
             draw_sprite_ext(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale, 0, c_white, flash * 0.6);
             gpu_set_fog(false, c_white, 0, 1);
         }
+    }
+}
+
+// ---- 나무 의자 (앉기) ------------------------------------------------------------------
+// 설치한 의자를 마우스로 가리키고(흰 테두리) E를 누르면 앉습니다. 앉는 그림이 없어서 의자와 겹쳐서 서 있고,
+// E를 다시 누르면 일어납니다. 앉아서 이동키를 누르면 바라보는 방향만 바뀝니다.
+
+/// 앉은 동안 주인공을 의자 위에 붙잡아 둡니다.
+function seat_hold(_hero)
+{
+    var chair = _hero.seat;
+    var foot = wild_hero_feet(_hero) - _hero.y;
+    _hero.x = chair.x;
+    _hero.y = chair.y + 6 - foot;   // 발이 의자 아래쪽 근처에 오도록 (몸이 의자 등받이에 겹침)
+    _hero.image_index = _hero.idle_frame(_hero.facing);
+    _hero.depth = chair.depth - 1;   // 의자보다 한 단계 앞
+}
+
+/// 일어납니다. 의자는 지나다닐 수 없는 칸이라, 앉기 전에 서 있던 자리로 돌려보냅니다.
+function seat_stand(_hero)
+{
+    if (variable_instance_exists(_hero, "seat_from_x"))
+    {
+        _hero.x = _hero.seat_from_x;
+        _hero.y = _hero.seat_from_y;
+    }
+    _hero.seat = noone;
+}
+
+/// 플레이어 Step에서 부릅니다 (cutting_board_step 바로 뒤).
+function seat_step(_hero)
+{
+    if (!variable_instance_exists(_hero, "seat")) _hero.seat = noone;
+    var pressed = keyboard_check_pressed(ord("E"));
+    if (_hero.seat != noone)
+    {
+        // 이동키로는 일어나지 않습니다 (바라보는 방향만 바뀜). E로 일어납니다.
+        if (!instance_exists(_hero.seat) || pressed) { seat_stand(_hero); return; }
+        seat_hold(_hero);
+        return;
+    }
+    if (!pressed || _hero.inventory_open || !room_is_field()) return;
+    if (building_ui().selected != noone || !is_undefined(building_held_blueprint(_hero))) return;
+    var target = placeable_ui().target;
+    if (!instance_exists(target) || target.object_index != obj_wooden_chair
+        || point_distance(_hero.x, _hero.y, target.x, target.y) > BOARD_REACH) return;
+    _hero.seat = target;
+    _hero.seat_from_x = _hero.x;   // 일어날 때 돌아올 자리
+    _hero.seat_from_y = _hero.y;
+    _hero.facing = HeroFacing.Down;
+    seat_hold(_hero);
+}
+
+// ---- 나무 선반 (오토타일) ------------------------------------------------------------
+
+/// 이 방에 같은 아이템이 이 칸에 설치돼 있으면 true.
+function placeable_has_at(_item_id, _col, _row)
+{
+    var records = placeable_records();
+    var room_name = building_room_key();
+    for (var i = 0; i < array_length(records); i++)
+    {
+        var p = records[i];
+        if (p.item_id == _item_id && p.col == _col && p.row == _row && p.room_name == room_name) return true;
+    }
+    return false;
+}
+
+/// 이 칸의 선반 오토타일 칸 번호 (이웃 8칸: 모서리는 양옆이 모두 선반일 때만 셉니다).
+function placeable_autotile_cell(_item_id, _col, _row)
+{
+    var n = placeable_has_at(_item_id, _col, _row - 1);
+    var e = placeable_has_at(_item_id, _col + 1, _row);
+    var so = placeable_has_at(_item_id, _col, _row + 1);
+    var w = placeable_has_at(_item_id, _col - 1, _row);
+    var mask = (n ? 1 : 0) | (e ? 4 : 0) | (so ? 16 : 0) | (w ? 64 : 0);
+    if (n && e && placeable_has_at(_item_id, _col + 1, _row - 1)) mask |= 2;
+    if (e && so && placeable_has_at(_item_id, _col + 1, _row + 1)) mask |= 8;
+    if (so && w && placeable_has_at(_item_id, _col - 1, _row + 1)) mask |= 32;
+    if (w && n && placeable_has_at(_item_id, _col - 1, _row - 1)) mask |= 128;
+    terrain_autotile_initialize();
+    return global.terrain_autotile_lookup[mask];
+}
+
+/// 선반 오토타일 한 칸을 그립니다 (시트는 9칸 너비, 0번 열은 비어 있음 = 야생 벽 타일과 같은 배치).
+function placeable_shelf_draw_cell(_cell, _x, _y, _alpha, _colour)
+{
+    var sheet = wild_sheet_tile(_cell);
+    draw_sprite_part_ext(spr_wooden_shelf_tile, 0, (sheet mod 9) * BUILD_TILE, (sheet div 9) * BUILD_TILE,
+        BUILD_TILE, BUILD_TILE, _x, _y, 1, 1, _colour, _alpha);
+}
+
+/// obj_wooden_shelf Draw: 이웃이 바뀔 때만 칸 번호를 다시 구합니다 (placeable_ui().version).
+function placeable_shelf_draw(_inst)
+{
+    with (_inst)
+    {
+        if (!variable_instance_exists(id, "placed_record")) return;
+        var info = placeable_info(item_id);
+        var ui = placeable_ui();
+        if (!variable_instance_exists(id, "shelf_version") || shelf_version != ui.version)
+        {
+            shelf_version = ui.version;
+            shelf_cell = placeable_autotile_cell(item_id, cell_col, cell_row);
+        }
+        var wobble = shake_time > 0 ? round(sin(shake_time * 70) * 1 * (shake_time / 0.2)) : 0;
+        var gx = cell_col * BUILD_TILE + wobble;
+        var gy = cell_row * BUILD_TILE;
+        var previous_filter = gpu_get_texfilter();
+        gpu_set_texfilter(false);
+        if (!is_undefined(info) && info.outline && ui.target == id)
+        {
+            outline_request_cell(shelf_cell, gx, gy);
+        }
+        placeable_shelf_draw_cell(shelf_cell, gx, gy, 1, c_white);
+        if (flash > 0)
+        {
+            gpu_set_fog(true, c_white, 0, 1);
+            placeable_shelf_draw_cell(shelf_cell, gx, gy, flash * 0.6, c_white);
+            gpu_set_fog(false, c_white, 0, 1);
+        }
+        gpu_set_texfilter(previous_filter);
     }
 }
 
@@ -1233,12 +1393,20 @@ function placeable_draw_preview()
     gpu_set_texfilter(false);
     var cell_x = preview.col * BUILD_TILE;
     var cell_y = preview.row * BUILD_TILE;
-    building_draw_overlay(preview.ok ? BUILD_OVERLAY_OK : BUILD_OVERLAY_BLOCKED, cell_x, cell_y, 1, 1, 1);
+    building_draw_overlay(preview.ok ? BUILD_OVERLAY_OK : BUILD_OVERLAY_BLOCKED, cell_x, cell_y, preview.w, preview.h, 1);
+    if (variable_struct_exists(info, "autotile") && info.autotile)
+    {
+        // 이웃 선반에 맞춘 오토타일 모양으로 미리 보여 줍니다.
+        placeable_shelf_draw_cell(placeable_autotile_cell(preview.item_id, preview.col, preview.row), cell_x, cell_y, 0.6,
+            preview.ok ? c_white : make_color_rgb(255, 120, 110));
+        gpu_set_texfilter(previous_filter);
+        return;
+    }
     var sprite = object_get_sprite(info.object);
     if (sprite_exists(sprite))
     {
-        var px = cell_x + BUILD_TILE * 0.5;
-        var py = placeable_origin_y(info, preview.row);
+        var px = cell_x + preview.w * BUILD_TILE * 0.5;
+        var py = placeable_origin_y(info, preview.row) - placeable_lift(info, preview.col, preview.row);
         var frame = placeable_frame(info);
         draw_sprite_ext(sprite, frame, px, py, 1, 1, 0, preview.ok ? c_white : make_color_rgb(255, 120, 110), 0.6);
     }

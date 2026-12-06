@@ -39,6 +39,8 @@ workbench_step(id);
 chest_step(id);
 // 설치된 나무 도마를 고르고 E: 도마 창 열기/닫기, 우클릭 드래그로 자르기 (scr_inventory "나무 도마").
 cutting_board_step(id);
+// 설치한 나무 의자를 고르고 E: 앉기, 이동키 또는 E: 일어나기 (scr_building "나무 의자").
+seat_step(id);
 
 var wheel_direction = mouse_wheel_down() - mouse_wheel_up();
 // Ctrl + wheel zooms the camera instead of changing the hotbar slot.
@@ -369,7 +371,8 @@ else
         facing = pointer_dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
 }
 
-if (move_x != 0 || move_y != 0)
+// 앉아 있는 동안은 걷지 않습니다. 이동키는 바라보는 방향만 바꿉니다 (위의 설정 "바라보는 방향").
+if (seat == noone && (move_x != 0 || move_y != 0))
 {
 
     // Keep the visible sprite inside the room, including its head and feet.
@@ -386,36 +389,45 @@ if (move_x != 0 || move_y != 0)
     var next_x = clamp(x + move_x * move_step, left_margin, room_width - right_margin);
     var next_y = clamp(y + move_y * move_step, top_margin, room_height - bottom_margin);
 
-    // Use only the hero's feet to test the solid tower, not the head or the rotor.
-    var feet_y = next_y + (sprite_get_bbox_bottom(sprite_index) - origin_y) * image_yscale;
-    var feet_half_width = 6 * abs(image_xscale);
-    var current_feet_y = y + (sprite_get_bbox_bottom(sprite_index) - origin_y) * image_yscale;
-    var crosses_water = terrain_water_rectangle(terrain_tilemap,
-        min(x, next_x) - feet_half_width,
-        min(current_feet_y, feet_y) - 4 * abs(image_yscale),
-        max(x, next_x) + feet_half_width, max(current_feet_y, feet_y));
-    if ((next_x != x || next_y != y) && (global.developer.noclip || (!crosses_water && collision_rectangle(
-        next_x - feet_half_width, feet_y - 4 * abs(image_yscale),
-        next_x + feet_half_width, feet_y, obj_windmill, false, true) == noone
-        && !cooking_building_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
-        && !wild_resource_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
-        && !wild_wall_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
-        && !building_blocks_rect(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
-        && !restaurant_inside_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y))))
+    // 대각선으로 가다 벽에 막히면 멈추지 않고 벽을 따라 미끄러집니다 (먼저 둘 다, 안 되면 가로만, 세로만).
+    var full_next_x = next_x;
+    var full_next_y = next_y;
+    var move_attempts = (move_x != 0 && move_y != 0) ? 3 : 1;
+    for (var move_attempt = 0; move_attempt < move_attempts; move_attempt++)
     {
-        controls_complete("move");
-        x = next_x;
-        y = next_y;
-        var feet_depth = -round(feet_y);
-        // Beside a wall, also stay behind the wall cell diagonally behind (wild map only).
-        feet_depth = wild_hero_wall_depth(id, feet_y, feet_depth);
-        if (depth != feet_depth) depth = feet_depth;
-        image_index = walk_frame(facing);
-        var available_walk_frames = max(1, min(walk_frame_count,
-            sprite_get_number(sprite_index) - walk_start_frames[facing]));
-        // Keep the animation loop inside the frames available for this direction.
-        walk_phase = (walk_phase + walk_frames_per_step) mod available_walk_frames;
-        exit;
+        if (move_attempt == 1) { next_x = full_next_x; next_y = y; }
+        else if (move_attempt == 2) { next_x = x; next_y = full_next_y; }
+        // Use only the hero's feet to test the solid tower, not the head or the rotor.
+        var feet_y = next_y + (sprite_get_bbox_bottom(sprite_index) - origin_y) * image_yscale;
+        var feet_half_width = 6 * abs(image_xscale);
+        var current_feet_y = y + (sprite_get_bbox_bottom(sprite_index) - origin_y) * image_yscale;
+        var crosses_water = terrain_water_rectangle(terrain_tilemap,
+            min(x, next_x) - feet_half_width,
+            min(current_feet_y, feet_y) - 4 * abs(image_yscale),
+            max(x, next_x) + feet_half_width, max(current_feet_y, feet_y));
+        if ((next_x != x || next_y != y) && (global.developer.noclip || (!crosses_water && collision_rectangle(
+            next_x - feet_half_width, feet_y - 4 * abs(image_yscale),
+            next_x + feet_half_width, feet_y, obj_windmill, false, true) == noone
+            && !cooking_building_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
+            && !wild_resource_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
+            && !wild_wall_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
+            && !building_blocks_rect(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
+            && !restaurant_inside_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y))))
+        {
+            controls_complete("move");
+            x = next_x;
+            y = next_y;
+            var feet_depth = -round(feet_y);
+            // Beside a wall, also stay behind the wall cell diagonally behind (wild map only).
+            feet_depth = wild_hero_wall_depth(id, feet_y, feet_depth);
+            if (depth != feet_depth) depth = feet_depth;
+            image_index = walk_frame(facing);
+            var available_walk_frames = max(1, min(walk_frame_count,
+                sprite_get_number(sprite_index) - walk_start_frames[facing]));
+            // Keep the animation loop inside the frames available for this direction.
+            walk_phase = (walk_phase + walk_frames_per_step) mod available_walk_frames;
+            exit;
+        }
     }
 }
 

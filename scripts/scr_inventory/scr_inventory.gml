@@ -1325,7 +1325,13 @@ function workbench_recipes()
         { result: "obj_wooden_shovel", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 10 }] },
         { result: "obj_wood_chest", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 12 }, { id: "obj_stone", quantity: 4 }] }
+          materials: [{ id: "obj_wood", quantity: 12 }, { id: "obj_stone", quantity: 4 }] },
+        { result: "obj_wooden_shelf", quantity: 2,
+          materials: [{ id: "obj_wood", quantity: 6 }] },
+        { result: "obj_wooden_chair", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 6 }] },
+        { result: "obj_wooden_table", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 12 }] }
     ];
     return recipes;
 }
@@ -1422,7 +1428,7 @@ function crafting_item_entries()
           name: "나무 도마", price: 12, world_frame: 1,
           description: "요리 재료를 써는 나무 도마.",
           place: { object: obj_wood_board, hits: 3, hit_reset: 1, outline: true, blocks: false,
-                   anim_first: 0, anim_count: 0, anim_fps: 0, frame: 1, base_y: 21, base_inset: 1, flat: true } },
+                   anim_first: 0, anim_count: 0, anim_fps: 0, frame: 1, base_y: 21, base_inset: 1, flat: true, on_shelf: true } },
         // 나무 상자: 작업대에서 만들고 들고 오른쪽 클릭하면 설치, 고르고 E를 누르면 18칸 상자 창이 열립니다.
         // spr_wood_chest: 1번 프레임 인벤토리, 2번 프레임 설치·손·바닥(닫힘), 3번 프레임 열림. 2·3번 프레임의 맨 아래 픽셀은 y 22입니다.
         { id: "obj_wood_chest", object: obj_wood_chest, kind: "structure",
@@ -1430,6 +1436,26 @@ function crafting_item_entries()
           description: "물건을 18칸까지 넣어 두는 나무 상자.",
           place: { object: obj_wood_chest, hits: 3, hit_reset: 1, outline: true, blocks: true,
                    anim_first: 0, anim_count: 0, anim_fps: 0, frame: 1, base_y: 22, base_inset: 1, chest: true } },
+        // 나무 선반: 작업대에서 나무 6개로 2개를 만듭니다. 설치하면 이웃 선반과 이어지는 오토타일로 그려집니다
+        // (spr_wooden_shelf_tile, 야생 벽 윗면과 같은 47칸 배치). spr_wooden_shelf: 1번 프레임 인벤토리, 2번 프레임 손·바닥·미리보기.
+        { id: "obj_wooden_shelf", object: obj_wooden_shelf, kind: "structure",
+          name: "나무 선반", price: 10, world_frame: 1,
+          description: "나란히 놓으면 이어지는 나무 선반.",
+          place: { object: obj_wooden_shelf, hits: 3, hit_reset: 1, outline: true, blocks: true,
+                   anim_first: 0, anim_count: 0, anim_fps: 0, frame: 1, base_y: 22, base_inset: 1, autotile: true, full_block: true } },
+        // 나무 의자(1x1): 1번 프레임 인벤토리, 2번 프레임 설치·손·바닥. E로 앉습니다 (scr_building "의자").
+        { id: "obj_wooden_chair", object: obj_wooden_chair, kind: "structure",
+          name: "나무 의자", price: 8, world_frame: 1,
+          description: "앉을 수 있는 나무 의자. 설치한 의자를 가리키고 E. 지나다닐 수는 없습니다.",
+          place: { object: obj_wooden_chair, hits: 3, hit_reset: 1, outline: true, blocks: true, full_block: true,
+                   anim_first: 0, anim_count: 0, anim_fps: 0, frame: 1, base_y: 23, base_inset: 1, chair: true } },
+        // 나무 테이블(2x2): 설치된 모습은 1번 프레임, 손·바닥은 2번 프레임. 맨 아래 픽셀은 y 30입니다.
+        { id: "obj_wooden_table", object: obj_wooden_table, kind: "structure",
+          name: "나무 테이블", price: 16, world_frame: 1,
+          description: "2x2칸을 차지하는 나무 테이블.",
+          place: { object: obj_wooden_table, hits: 3, hit_reset: 1, outline: true, blocks: true,
+                   anim_first: 0, anim_count: 0, anim_fps: 0, frame: 0, base_y: 30, base_inset: 2,
+                   cell_w: 2, cell_h: 2, full_block: true, shadow_dy: 0, shadow_w: 13, shadow_h: 3 } },
         // 횃불 스프라이트: 1번 프레임은 인벤토리 아이콘, 2번 프레임은 손에 들거나 바닥에 떨어졌을 때,
         // 설치하면 2~7번 프레임(index 1~6)을 반복합니다. 2~7번 프레임의 맨 아래 픽셀은 y 22입니다.
         { id: "obj_torch", object: obj_torch, kind: "structure",

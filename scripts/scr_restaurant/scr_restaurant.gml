@@ -22,9 +22,15 @@
 #macro RESTAURANT_DOOR_COL0 49      // 아래 벽 문 (2칸: 49, 50열)
 #macro RESTAURANT_DOOR_COLS 2
 
-// true: spr_restaurant 그림이 아직 비어 있어서 임시 건물 모양을 코드로 그립니다.
-// spr_restaurant를 그리고 나면 false로 바꾸세요 (그림의 아래쪽 가운데가 구역 아래쪽 가운데에 맞춰집니다).
+// true: spr_restaurant 대신 임시 건물 모양을 코드로 그립니다. spr_restaurant를 그렸으니 false입니다.
+// false: spr_restaurant 그림의 아래쪽 가운데가 구역 아래쪽 가운데에 맞춰집니다.
 #macro RESTAURANT_PLACEHOLDER_ART false
+
+// 식당 안 나무 타일 (spr_wood_tile, 9칸 너비 시트의 칸 번호): 0~46 벽 윗면(47칸 오토타일),
+// 48 맨 아래 한 칸 = 벽 옆면이자 바닥 (바닥은 옆면 없이 한 면만 깝니다).
+#macro RESTAURANT_WALL_SIDE_CELL 48
+#macro RESTAURANT_FLOOR_CELL 48
+#macro RESTAURANT_STONE_ROWS 3   // 바닥 맨 위에서부터 돌 벽돌을 까는 줄 수
 
 // ---- 방 이름 / 상태 -----------------------------------------------------------------
 
@@ -222,9 +228,39 @@ function restaurant_try_door(_hero)
     return true;
 }
 
+/// 식당 안 기본 선반: 위에서 4번째 줄의 가장 왼쪽 칸만 빼고 모두. 식당마다 처음 들어갈 때 한 번만 놓습니다
+/// (area.shelves_done가 저장에 남아서, 부수고 나면 다시 생기지 않습니다).
+/// 예전 버전(shelves_ver 1)은 한 줄 위(3번째 줄)에 놓았으므로, 처음 들어갈 때 그 줄의 선반(과 그 위 도마)을 한 칸 내립니다.
+#macro RESTAURANT_SHELF_ROW 3
+function restaurant_seed_shelves(_area)
+{
+    var room_name = restaurant_inside_key(restaurant_area_uid(_area));
+    var row = RESTAURANT_IN_ROW0 + RESTAURANT_SHELF_ROW;
+    var done = variable_struct_exists(_area, "shelves_done") && _area.shelves_done;
+    var version = variable_struct_exists(_area, "shelves_ver") && is_numeric(_area.shelves_ver) ? _area.shelves_ver : 1;
+    if (done && version >= 2) return;
+    _area.shelves_done = true;
+    _area.shelves_ver = 2;
+    var records = placeable_records();
+    if (done)
+    {
+        var old_row = RESTAURANT_IN_ROW0 + 2;
+        for (var i = 0; i < array_length(records); i++)
+        {
+            var p = records[i];
+            if (p.room_name == room_name && p.row == old_row
+                && (p.item_id == "obj_wooden_shelf" || p.item_id == "obj_wood_board")) p.row = row;
+        }
+        return;
+    }
+    for (var c = RESTAURANT_IN_COL0 + 1; c < RESTAURANT_IN_COL0 + RESTAURANT_IN_COLS; c++)
+        array_push(records, { kind: "placeable", room_name: room_name, item_id: "obj_wooden_shelf", col: c, row: row });
+}
+
 function restaurant_enter(_hero, _building)
 {
     with (_hero) inventory_close();
+    restaurant_seed_shelves(_building.area_inst.area);
     global.restaurant_inside = {
         uid: restaurant_area_uid(_building.area_inst.area),
         return_room: room, return_x: _hero.x, return_y: _hero.y
@@ -328,7 +364,7 @@ function restaurant_inside_blocks(_x1, _y1, _x2, _y2)
 {
     if (!restaurant_inside_room()) return false;
     return _x1 < RESTAURANT_IN_COL0 * BUILD_TILE || _x2 > (RESTAURANT_IN_COL0 + RESTAURANT_IN_COLS) * BUILD_TILE
-        || _y1 < RESTAURANT_IN_ROW0 * BUILD_TILE || _y2 > (RESTAURANT_IN_ROW0 + RESTAURANT_IN_ROWS) * BUILD_TILE;
+        || _y1 < RESTAURANT_IN_ROW0 * BUILD_TILE || _y2 > (RESTAURANT_IN_ROW0 + RESTAURANT_IN_ROWS + 1) * BUILD_TILE;   // 아래 벽 윗면 칸까지 걸어갈 수 있음
 }
 
 /// 설치 가능 판정 (building_area_free에서): 모든 칸이 바닥이면 됩니다.
@@ -371,13 +407,9 @@ function restaurant_inside_aim(_hero, _point)
 /// 카메라 위치: 방 안(벽 포함)이 화면보다 작으면 가운데에 두고, 크면(확대) 주인공을 따라가되 벽 밖은 안 보이게.
 function restaurant_inside_camera(_x, _y, _w, _h)
 {
-    var left = (RESTAURANT_IN_COL0 - 1) * BUILD_TILE;
-    var right = (RESTAURANT_IN_COL0 + RESTAURANT_IN_COLS + 1) * BUILD_TILE;
-    var top = (RESTAURANT_IN_ROW0 - 2) * BUILD_TILE;
-    var bottom = (RESTAURANT_IN_ROW0 + RESTAURANT_IN_ROWS + 2) * BUILD_TILE;
-    var cx = right - left <= _w ? (left + right - _w) * 0.5 : clamp(_x - _w * 0.5, left, right - _w);
-    var cy = bottom - top <= _h ? (top + bottom - _h) * 0.5 : clamp(_y - _h * 0.5, top, bottom - _h);
-    return { x: round(cx), y: round(cy) };
+    // 항상 주인공을 따라갑니다 (방 가장자리 밖은 어두운 배경).
+    // 반올림하지 않습니다: 주인공은 소수 위치로 움직이니 카메라도 같은 소수 위치여야 대각선에서 떨리지 않습니다.
+    return { x: clamp(_x - _w * 0.5, 0, max(0, room_width - _w)), y: clamp(_y - _h * 0.5, 0, max(0, room_height - _h)) };
 }
 
 /// obj_restaurant_inside Step: 야생 컨트롤러처럼 손이 닿는 칸을 고르고, 왼쪽 버튼으로 휘두릅니다.
@@ -427,6 +459,95 @@ function restaurant_draw_sheet_cell(_sprite, _cell, _col, _row, _colour = c_whit
     draw_sprite_part_ext(_sprite, 0, sx, sy, BUILD_TILE, BUILD_TILE, _col * BUILD_TILE, _row * BUILD_TILE, 1, 1, _colour, 1);
 }
 
+/// 바닥 한 칸: 벽(세로 널빤지)과 구분되도록 90도 돌려서 가로 널빤지로 깝니다.
+function restaurant_draw_floor_cell(_col, _row)
+{
+    // 맨 위 3줄은 돌 벽돌 바닥(spr_stone_brick_tile, 16x16 한 장).
+    if (_row < RESTAURANT_IN_ROW0 + RESTAURANT_STONE_ROWS)
+    {
+        draw_sprite(spr_stone_brick_tile, 0, _col * BUILD_TILE + sprite_get_xoffset(spr_stone_brick_tile),
+            _row * BUILD_TILE + sprite_get_yoffset(spr_stone_brick_tile));
+        return;
+    }
+    var sheet = wild_sheet_tile(RESTAURANT_FLOOR_CELL);
+    draw_sprite_general(spr_wood_tile, 0, (sheet mod 9) * BUILD_TILE, (sheet div 9) * BUILD_TILE, BUILD_TILE, BUILD_TILE,
+        _col * BUILD_TILE, (_row + 1) * BUILD_TILE, 1, 1, 90, c_white, c_white, c_white, c_white, 1);
+}
+
+/// 벽 칸: 바닥을 둘러싼 한 줄. 아래 벽은 바닥에서 한 칸 띄운 줄(바로 아래 줄은 그 벽의 윗면이 덮음)이고,
+/// 문 자리는 비웁니다. 왼쪽·오른쪽 벽은 위 벽부터 아래 벽까지 이어집니다.
+function restaurant_inside_wall_cell(_col, _row)
+{
+    var c0 = RESTAURANT_IN_COL0 - 1;
+    var c1 = RESTAURANT_IN_COL0 + RESTAURANT_IN_COLS;
+    var r0 = RESTAURANT_IN_ROW0 - 1;
+    var r1 = RESTAURANT_IN_ROW0 + RESTAURANT_IN_ROWS + 1;
+    if (_col < c0 || _col > c1 || _row < r0 || _row > r1) return false;
+    if (_col == c0 || _col == c1 || _row == r0) return true;
+    if (_row == r1) return _col < RESTAURANT_DOOR_COL0 || _col >= RESTAURANT_DOOR_COL0 + RESTAURANT_DOOR_COLS;
+    return false;
+}
+
+/// 벽 칸의 8방향 오토타일 번호 (칸 번호 0~46).
+function restaurant_inside_wall_tile(_c, _r)
+{
+    var n = restaurant_inside_wall_cell(_c, _r - 1);
+    var e = restaurant_inside_wall_cell(_c + 1, _r);
+    var so = restaurant_inside_wall_cell(_c, _r + 1);
+    var w = restaurant_inside_wall_cell(_c - 1, _r);
+    var mask = (n ? 1 : 0) | (e ? 4 : 0) | (so ? 16 : 0) | (w ? 64 : 0);
+    if (n && e && restaurant_inside_wall_cell(_c + 1, _r - 1)) mask |= 2;
+    if (e && so && restaurant_inside_wall_cell(_c + 1, _r + 1)) mask |= 8;
+    if (so && w && restaurant_inside_wall_cell(_c - 1, _r + 1)) mask |= 32;
+    if (w && n && restaurant_inside_wall_cell(_c - 1, _r - 1)) mask |= 128;
+    terrain_autotile_initialize();
+    return global.terrain_autotile_lookup[mask];
+}
+
+/// 벽 한 칸: 옆면(아래가 벽이 아닐 때, 자기 칸)과 윗면(한 칸 위)을 그립니다.
+function restaurant_inside_draw_wall_cell(_c, _r)
+{
+    if (!restaurant_inside_wall_cell(_c, _r)) return;
+    if (!restaurant_inside_wall_cell(_c, _r + 1))
+    {
+        restaurant_draw_sheet_cell(spr_wood_tile, RESTAURANT_WALL_SIDE_CELL, _c, _r);
+        // 옆면은 바닥과 같은 널빤지라 구분되도록 한 톤 어둡게(통으로), 윗면과 맞닿는 위쪽 3픽셀만 한 단계 더 어둡게.
+        // draw_rectangle은 맨 아래·오른쪽 1픽셀이 빠지므로, 같은 타일을 어두운 색 안개로 다시 그려 딱 맞게 덮습니다.
+        var shade_sheet = wild_sheet_tile(RESTAURANT_WALL_SIDE_CELL);
+        var shade_x = (shade_sheet mod 9) * BUILD_TILE;
+        var shade_y = (shade_sheet div 9) * BUILD_TILE;
+        gpu_set_fog(true, make_color_rgb(20, 10, 4), 0, 1);
+        draw_sprite_part_ext(spr_wood_tile, 0, shade_x, shade_y, BUILD_TILE, BUILD_TILE, _c * BUILD_TILE, _r * BUILD_TILE, 1, 1, c_white, 0.30);
+        draw_sprite_part_ext(spr_wood_tile, 0, shade_x, shade_y, BUILD_TILE, 3, _c * BUILD_TILE, _r * BUILD_TILE, 1, 1, c_white, 0.22);
+        gpu_set_fog(false, c_white, 0, 1);
+        draw_set_color(c_white);
+    }
+    restaurant_draw_sheet_cell(spr_wood_tile, restaurant_inside_wall_tile(_c, _r), _c, _r - 1);
+}
+
+/// 아래 벽의 문 (spr_restaurant_door): 문 자리 가운데에, 아래 벽 옆면 줄의 맨 아래에 맞춰 그립니다.
+function restaurant_inside_draw_door()
+{
+    var bottom = (RESTAURANT_IN_ROW0 + RESTAURANT_IN_ROWS + 2) * BUILD_TILE;
+    var centre = (RESTAURANT_DOOR_COL0 + RESTAURANT_DOOR_COLS * 0.5) * BUILD_TILE;
+    draw_sprite(spr_restaurant_door, 0, centre, bottom - sprite_get_height(spr_restaurant_door) + sprite_get_yoffset(spr_restaurant_door));
+}
+
+/// 주인공 Draw 끝: 문은 항상 주인공보다 앞에 그립니다. 바닥 아래 줄(아래 벽 윗면 칸)까지 내려가면
+/// 아래 벽(윗면·옆면)도 주인공 위에 다시 그려서, 발 그림자가 윗면과 옆면 사이에 비치지 않게 합니다.
+function restaurant_inside_draw_cover(_hero)
+{
+    if (!restaurant_inside_room()) return;
+    var floor_bottom = (RESTAURANT_IN_ROW0 + RESTAURANT_IN_ROWS) * BUILD_TILE;
+    if (wild_hero_feet(_hero) > floor_bottom)
+    {
+        var wall_row = RESTAURANT_IN_ROW0 + RESTAURANT_IN_ROWS + 1;
+        for (var c = RESTAURANT_IN_COL0 - 1; c <= RESTAURANT_IN_COL0 + RESTAURANT_IN_COLS; c++)
+            restaurant_inside_draw_wall_cell(c, wall_row);
+    }
+    restaurant_inside_draw_door();
+}
+
 /// 바닥·벽·문·타일 커서 (obj_restaurant_inside Draw, 모든 오브젝트 아래).
 /// 벽은 야생 벽처럼 한 칸 높이로 보입니다: 윗면은 한 칸 위에, 남쪽을 보는 옆면은 자기 칸에 그립니다.
 function restaurant_inside_draw(_controller)
@@ -435,55 +556,26 @@ function restaurant_inside_draw(_controller)
     gpu_set_texfilter(false);
     var c0 = RESTAURANT_IN_COL0;
     var r0 = RESTAURANT_IN_ROW0;
+    var door_c1 = RESTAURANT_DOOR_COL0 + RESTAURANT_DOOR_COLS - 1;
     var c1 = c0 + RESTAURANT_IN_COLS - 1;   // 마지막 바닥 열
     var r1 = r0 + RESTAURANT_IN_ROWS - 1;   // 마지막 바닥 행
-    var wall_top = make_color_rgb(150, 140, 135);
-    var door_c1 = RESTAURANT_DOOR_COL0 + RESTAURANT_DOOR_COLS - 1;
 
-    // 바닥 (흙 바닥 타일)
+    // 바닥: spr_wood_tile 맨 아래 한 칸을 깔기만 합니다 (양탄자처럼 얹는 바닥이라 옆면 없음).
     for (var r = r0; r <= r1; r++)
         for (var c = c0; c <= c1; c++)
-            restaurant_draw_sheet_cell(spr_dirt_tile, 0, c, r);
-    // 위 벽 그림자
-    draw_set_color(c_black);
-    draw_set_alpha(0.22);
-    draw_rectangle(c0 * BUILD_TILE, r0 * BUILD_TILE, (c1 + 1) * BUILD_TILE - 1, r0 * BUILD_TILE + 5, false);
-    draw_set_alpha(1);
+            restaurant_draw_floor_cell(c, r);
     // 문 앞 깔개
     draw_set_color(make_color_rgb(120, 52, 40));
     draw_rectangle(RESTAURANT_DOOR_COL0 * BUILD_TILE + 2, r1 * BUILD_TILE + 8, (door_c1 + 1) * BUILD_TILE - 3, (r1 + 1) * BUILD_TILE - 2, false);
 
-    // 위 벽: 옆면(바닥 바로 위 줄), 윗면(그 위 줄)
-    for (var c = c0; c <= c1; c++) restaurant_draw_sheet_cell(spr_stone_tile, 48, c, r0 - 1);
-    for (var c = c0 - 1; c <= c1 + 1; c++) restaurant_draw_sheet_cell(spr_stone_tile, 0, c, r0 - 2, wall_top);
-    // 왼쪽·오른쪽 벽 윗면
-    for (var r = r0 - 1; r <= r1 + 1; r++)
-    {
-        restaurant_draw_sheet_cell(spr_stone_tile, 0, c0 - 1, r, wall_top);
-        restaurant_draw_sheet_cell(spr_stone_tile, 0, c1 + 1, r, wall_top);
-    }
-    // 아래 벽: 윗면(바닥 바로 아래 줄)과 바깥 옆면(그 아래 줄). 문 자리는 비워 둡니다.
-    for (var c = c0 - 1; c <= c1 + 1; c++)
-    {
-        var is_door = c >= RESTAURANT_DOOR_COL0 && c <= door_c1;
-        if (!is_door) restaurant_draw_sheet_cell(spr_stone_tile, 0, c, r1 + 1, wall_top);
-        restaurant_draw_sheet_cell(spr_stone_tile, 48, c, r1 + 2);
-    }
-    // 문 (나무 문)
-    var dx1 = RESTAURANT_DOOR_COL0 * BUILD_TILE;
-    var dx2 = (door_c1 + 1) * BUILD_TILE - 1;
-    var dy1 = (r1 + 1) * BUILD_TILE;
-    var dy2 = (r1 + 3) * BUILD_TILE - 1;
-    draw_set_color(make_color_rgb(54, 34, 22));
-    draw_rectangle(dx1, dy1, dx2, dy2, false);
-    draw_set_color(make_color_rgb(128, 82, 48));
-    draw_rectangle(dx1 + 2, dy1 + 2, dx2 - 2, dy2, false);
-    draw_set_color(make_color_rgb(96, 60, 36));
-    draw_line(dx1 + BUILD_TILE, dy1 + 2, dx1 + BUILD_TILE, dy2);
-    draw_set_color(make_color_rgb(236, 188, 103));
-    draw_rectangle(dx1 + BUILD_TILE - 4, dy1 + 18, dx1 + BUILD_TILE - 3, dy1 + 19, false);
-    draw_rectangle(dx1 + BUILD_TILE + 2, dy1 + 18, dx1 + BUILD_TILE + 3, dy1 + 19, false);
-    draw_set_color(c_white);
+    // 나무 벽 (spr_wood_tile): 야생 벽처럼 한 칸 높이입니다. 벽 칸의 윗면(47칸 오토타일)은 한 칸 위에,
+    // 아래가 벽이 아닌 칸은 자기 칸에 옆면(맨 아래 한 칸)을 그립니다.
+    for (var r = r0 - 1; r <= r1 + 2; r++)
+        for (var c = c0 - 1; c <= c1 + 1; c++)
+        {
+            restaurant_inside_draw_wall_cell(c, r);
+        }
+    restaurant_inside_draw_door();
 
     // 타일 커서 (야생과 같은 커서). 건축 구역을 고르거나 설치 아이템을 들면 숨깁니다.
     var hover = _controller.hover;
@@ -517,12 +609,7 @@ function restaurant_structure_draw(_inst)
             var sy = y - sprite_get_height(spr_restaurant) + sprite_get_yoffset(spr_restaurant);
             if (selected)
             {
-                gpu_set_fog(true, c_white, 0, 1);
-                draw_sprite_ext(spr_restaurant, 0, sx - 1, sy, 1, 1, 0, c_white, 1);
-                draw_sprite_ext(spr_restaurant, 0, sx + 1, sy, 1, 1, 0, c_white, 1);
-                draw_sprite_ext(spr_restaurant, 0, sx, sy - 1, 1, 1, 0, c_white, 1);
-                draw_sprite_ext(spr_restaurant, 0, sx, sy + 1, 1, 1, 0, c_white, 1);
-                gpu_set_fog(false, c_white, 0, 1);
+                outline_request_sprite(spr_restaurant, 0, sx, sy, 1, 1);
             }
             draw_sprite_ext(spr_restaurant, 0, sx, sy, 1, 1, 0, tint, alpha);
         }
@@ -645,4 +732,11 @@ function restaurant_map_landmarks(_map)
         });
     }
     return result;
+}
+
+/// 건물 그림의 높이 (메뉴를 지붕 위에 띄울 때 씀).
+function restaurant_structure_height()
+{
+    if (RESTAURANT_PLACEHOLDER_ART || !sprite_exists(spr_restaurant)) return 58;
+    return sprite_get_height(spr_restaurant);
 }

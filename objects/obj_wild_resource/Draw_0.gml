@@ -6,14 +6,11 @@ if (shake_time > 0) wobble = round(sin(shake_time * 70) * 2 * (shake_time / 0.2)
 // The resource the hero can act on gets a 1 px white outline around its silhouette.
 var targeted = instance_exists(obj_wild_controller) && !is_undefined(obj_wild_controller.hover)
     && obj_wild_controller.hover.inst == id;
-if (targeted)
+// 슬라임이 손 닿는 곳에서 가리켜지면 슬라임이 먼저 맞으니 나무·돌 테두리는 숨깁니다.
+if (targeted && monster_hover_target() == noone)
 {
-    gpu_set_fog(true, c_white, 0, 1);
-    draw_sprite_ext(sprite_index, image_index, x + wobble - 1, y, image_xscale, image_yscale, 0, c_white, 1);
-    draw_sprite_ext(sprite_index, image_index, x + wobble + 1, y, image_xscale, image_yscale, 0, c_white, 1);
-    draw_sprite_ext(sprite_index, image_index, x + wobble, y - 1, image_xscale, image_yscale, 0, c_white, 1);
-    draw_sprite_ext(sprite_index, image_index, x + wobble, y + 1, image_xscale, image_yscale, 0, c_white, 1);
-    gpu_set_fog(false, c_white, 0, 1);
+    // 옆의 오브젝트가 테두리를 가리지 않도록 맨 앞에서 그립니다 (scr_outline).
+    outline_request_sprite(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale);
 }
 draw_sprite_ext(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale, 0, c_white, 1);
 if (flash > 0)

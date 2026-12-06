@@ -19,4 +19,5 @@ if (hurt_flash > 0)
 terrain_draw_held_tool(id, false);
 // Wild map: walls straight behind a wall the hero touches are drawn over the hero (scr_wild_walls).
 wild_hero_draw_wall_cover(id);
+restaurant_inside_draw_cover(id);
 gpu_set_texfilter(previous_filter);

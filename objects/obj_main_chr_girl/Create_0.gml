@@ -35,6 +35,7 @@ developer_initialize();
 if(global.developer.speed_override>=0)move_speed=global.developer.speed_override/game_get_speed(gamespeed_fps);
 facing = HeroFacing.Down;
 
+seat = noone;   // 앉아 있는 나무 의자 (scr_building seat_step)
 tool_use_timer = 0;
 // 몬스터에게 맞았을 때 (scr_monsters): 무적 시간, 넉백 속도.
 hurt_timer = 0;
@@ -100,6 +101,8 @@ if (room_is_field() && view_enabled && view_camera[0] != -1)
     camera_set_update_script(follow_camera, camera_follow_update);
 }
 camera_zoom_apply();
+// 선택 테두리를 맨 앞에서 그리는 오브젝트 (scr_outline)
+if (room_is_field() && !instance_exists(obj_outline_overlay)) instance_create_depth(0, 0, -10000, obj_outline_overlay);
 
 inventory_initialize();
 // 이 방에 설치된 건축 구역과 설계도 미리보기를 만듭니다 (scr_building).
