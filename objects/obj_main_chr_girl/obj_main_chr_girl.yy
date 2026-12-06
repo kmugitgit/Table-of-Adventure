@@ -13,8 +13,8 @@
   "name":"obj_main_chr_girl",
   "overriddenProperties":[],
   "parent":{
-    "name":"Objects",
-    "path":"folders/Objects.yy",
+    "name":"main_character",
+    "path":"folders/Objects/main_character.yy",
   },
   "parentObjectId":null,
   "persistent":false,

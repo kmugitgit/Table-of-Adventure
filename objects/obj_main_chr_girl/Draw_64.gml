@@ -459,7 +459,7 @@ if (inventory_open && hover_enabled && ui_inv_anim >= 1)
 crafting_draw(id, hover_enabled);
 
 // Draw the picked-up item just above and to the right of the pointer.
-if ((inventory_open || room == rm_restaurant) && is_struct(inventory_held_stack))
+if ((inventory_open || room == rm_restaurant_test) && is_struct(inventory_held_stack))
 {
     var dragged_item = inventory_get_item(inventory_held_stack.id);
     if (!is_undefined(dragged_item))
@@ -540,6 +540,9 @@ if (!inventory_open && !input_blocked && windmill != noone && windmill.player_at
     draw_set_alpha(previous_alpha);
     draw_set_color(previous_colour);
 }
+
+// 야생 식당 문 앞 F 안내 (scr_restaurant)
+restaurant_draw_door_hint(id);
 
 fishing_draw_gui(id);
 

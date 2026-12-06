@@ -6,8 +6,8 @@
   "name":"obj_inventory_expansion",
   "overriddenProperties":[],
   "parent":{
-    "name":"Objects",
-    "path":"folders/Objects.yy",
+    "name":"system",
+    "path":"folders/Objects/system.yy",
   },
   "parentObjectId":null,
   "persistent":false,

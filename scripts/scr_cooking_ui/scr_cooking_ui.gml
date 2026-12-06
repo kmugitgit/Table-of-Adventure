@@ -23,7 +23,7 @@ function cooking_ui_hit(_point,_bounds)
 
 function cooking_ui_inventory_at(_point)
 {
-    if(room!=rm_kitchen&&room!=rm_restaurant)return -1;
+    if(room!=rm_kitchen&&room!=rm_restaurant_test)return -1;
     var hero=instance_find(obj_main_chr_girl,0);if(hero==noone)return -1;
     var outer=cooking_ui_layout();var inv=hero.inventory_layout();
     for(var row=0;row<inv.rows;row++)for(var col=0;col<hero.inventory_columns;col++){
@@ -165,7 +165,7 @@ function cooking_ui_draw(_ui)
     cooking_initialize();var point=cooking_ui_pointer();var state=global.cooking_state;
     var hero=instance_find(obj_main_chr_girl,0);if(hero==noone)return;
     draw_set_font(hero.inventory_font);draw_set_alpha(1);gpu_set_texfilter(false);
-    if(room==rm_restaurant)
+    if(room==rm_restaurant_test)
     {
         draw_clear_alpha(c_black,1);draw_set_halign(fa_center);draw_set_valign(fa_middle);
         draw_set_color(make_color_rgb(210,184,138));draw_text(480,118,"손님 "+string(state.customer_number)+" · 주문");
@@ -219,7 +219,7 @@ function cooking_ui_draw(_ui)
         draw_set_color(c_black);draw_text(481,68,_ui.inventory_error);
         draw_set_color(make_color_rgb(255,72,62));draw_text(480,67,_ui.inventory_error);
     }
-    if(room!=rm_kitchen&&room!=rm_restaurant&&is_struct(_ui.drag)&&_ui.drag.moved&&!cooking_input_blocked())
+    if(room!=rm_kitchen&&room!=rm_restaurant_test&&is_struct(_ui.drag)&&_ui.drag.moved&&!cooking_input_blocked())
     {
         var item=inventory_get_item(_ui.drag.id);if(!is_undefined(item))codex_draw_item(item,[point.x-22,point.y-22,point.x+22,point.y+22],true);
     }
@@ -234,7 +234,7 @@ function cooking_ui_inventory_layout()
 }
 function cooking_ui_inventory_contains(_point)
 {
-    if(room!=rm_kitchen&&room!=rm_restaurant)return false;
+    if(room!=rm_kitchen&&room!=rm_restaurant_test)return false;
     var hero=instance_find(obj_main_chr_girl,0);if(hero==noone)return false;
     var outer=cooking_ui_layout();var inv=hero.inventory_layout();
     var left=(inv.x-outer.left)/outer.scale;var top=(inv.y-outer.top)/outer.scale;
@@ -322,10 +322,10 @@ function cooking_ui_step(_ui)
     if(cooking_input_blocked()){_ui.drag=undefined;_ui.table_drag=undefined;return;}
     cooking_initialize();var point=cooking_ui_pointer();var state=global.cooking_state;var hero=instance_find(obj_main_chr_girl,0);
     _ui.inventory_error_timer=max(0,_ui.inventory_error_timer-delta_time/1000000);
-    if(room==rm_restaurant&&state.phase=="none")cooking_new_customer();
+    if(room==rm_restaurant_test&&state.phase=="none")cooking_new_customer();
     // Inventory owns wheel input. The counter pans only via a left-button tabletop drag.
     if(mouse_check_button_pressed(mb_right)){_ui.drag=undefined;_ui.table_drag=undefined;return;}
-    if(room==rm_restaurant&&mouse_check_button_released(mb_left)
+    if(room==rm_restaurant_test&&mouse_check_button_released(mb_left)
         &&state.accepted&&state.phase=="accepted"&&is_struct(hero.inventory_held_stack)
         &&cooking_ui_hit(point,[250,280,710,354])){
         var served_id=hero.inventory_held_stack.id;
@@ -383,10 +383,10 @@ function cooking_ui_step(_ui)
     }
     if(mouse_check_button_pressed(mb_left)){
         if(cooking_ui_hit(point,room==rm_kitchen?[24,20,136,50]:[24,380,168,414])){_ui.drag=undefined;cooking_leave();return;}
-        if(room==rm_restaurant){
+        if(room==rm_restaurant_test){
             if(state.phase=="offer"&&cooking_ui_hit(point,[370,286,590,328])){cooking_accept_order();return;}
             if(state.accepted&&state.phase=="accepted"&&cooking_ui_hit(point,[768,380,936,414])){with(hero)inventory_close();room_goto(rm_kitchen);return;}
-        }else if(room==rm_kitchen&&cooking_ui_hit(point,[148,20,284,50])){with(hero)inventory_close();room_goto(rm_restaurant);return;}
+        }else if(room==rm_kitchen&&cooking_ui_hit(point,[148,20,284,50])){with(hero)inventory_close();room_goto(rm_restaurant_test);return;}
         if(room==rm_kitchen&&!is_struct(hero.inventory_held_stack)){
             if(!hero.inventory_open){
                 var hotbar_bar=cooking_ui_hotbar_scrollbar_bounds();
@@ -457,7 +457,7 @@ function cooking_ui_step(_ui)
 function cooking_draw_exterior_hint(_player)
 {
     if(room!=rm_main)return;
-    var building=instance_nearest(_player.x,_player.y,obj_restaurant);
+    var building=instance_nearest(_player.x,_player.y,obj_restaurant_test);
     var feet_y=_player.y+(sprite_get_bbox_bottom(_player.sprite_index)-sprite_get_yoffset(_player.sprite_index))*_player.image_yscale;
     if(building==noone||_player.inventory_open||cooking_input_blocked())return;
     var camera=view_camera[0];if(camera==-1)return;

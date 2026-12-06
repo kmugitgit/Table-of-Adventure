@@ -3,7 +3,8 @@
 if (!is_undefined(wild_job))
 {
     if (loading_wait > 0) { loading_wait--; exit; }
-    if (wild_world_build_step(wild_job, 30000)) wild_job = undefined;
+    // 다시 들어올 때(지도 재사용)는 한 번에 더 많이 해서 빨리 끝냅니다. 로딩 화면은 조금 덜 매끄럽게 움직입니다.
+    if (wild_world_build_step(wild_job, wild_job.restore ? 120000 : 30000)) wild_job = undefined;
     exit;
 }
 if (loading_fade > 0) loading_fade = max(0, loading_fade - delta_time / 1000000 / 0.35);

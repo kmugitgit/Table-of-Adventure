@@ -44,6 +44,14 @@ function building_blueprints()
             materials: [
                 { id: "obj_wood", count: 30 },
                 { id: "obj_stone", count: 15 }
+            ],
+            // 건설하면 생기는 건물 (scr_restaurant). 건물이 있는 구역은 E 메뉴가 업그레이드 메뉴가 됩니다.
+            structure: "restaurant",
+            structure_name: "식당",
+            // 업그레이드: n번째 항목이 n레벨 -> n+1레벨에 드는 재료. 항목 수 + 1이 최대 레벨입니다.
+            upgrades: [
+                { materials: [ { id: "obj_wood", count: 40 }, { id: "obj_stone", count: 20 } ] },
+                { materials: [ { id: "obj_wood", count: 60 }, { id: "obj_stone", count: 40 } ] }
             ]
         }
     };
@@ -173,11 +181,17 @@ function building_restore(_saved)
         if (!is_string(room_name) || !is_string(blueprint_id)) continue;
         if (!is_numeric(col) || !is_numeric(row) || !is_numeric(width) || !is_numeric(height)) continue;
         if (col < 0 || row < 0 || width < 1 || height < 1 || width > 64 || height > 64) continue;
-        array_push(global.build_areas, {
+        var record = {
             room_name: room_name, blueprint_id: blueprint_id,
             col: floor(col), row: floor(row), width: floor(width), height: floor(height),
             built: variable_struct_get(area, "built") == true
-        });
+        };
+        // 식당 번호(안쪽 방을 나눔)와 업그레이드 레벨 (scr_restaurant)
+        var uid = variable_struct_get(area, "uid");
+        var level = variable_struct_get(area, "level");
+        if (is_numeric(uid) && uid >= 1) record.uid = floor(uid);
+        if (is_numeric(level)) record.level = clamp(floor(level), 1, 99);
+        array_push(global.build_areas, record);
     }
 }
 
@@ -187,14 +201,15 @@ function building_spawn_room()
     with (obj_blueprint_area) instance_destroy();
     if (!variable_global_exists("build_click_block")) global.build_click_block = false;
     building_ui_reset();
-    if (room != rm_main && room != rm_survival) return;
+    if (!room_is_field()) return;
     var areas = building_areas();
-    var room_name = room_get_name(room);
+    var room_name = building_room_key();
     for (var i = 0; i < array_length(areas); i++)
     {
         var area = areas[i];
         if (area.room_name != room_name) continue;
-        building_create_area(area, true);
+        var inst = building_create_area(area, true);
+        restaurant_spawn_structure(inst);   // 건설된 식당은 건물로 (scr_restaurant)
     }
     placeable_spawn_room();
     // 미리보기는 설계도를 들었을 때만 보입니다. 설치 전이라 벽·오브젝트보다 앞에 그립니다.
@@ -235,7 +250,7 @@ function building_area_free(_col, _row, _w, _h, _ignore = undefined)
 
     // 다른 건축 구역과 겹치면 불가.
     var areas = building_areas();
-    var room_name = room_get_name(room);
+    var room_name = building_room_key();
     for (var i = 0; i < array_length(areas); i++)
     {
         var a = areas[i];
@@ -265,6 +280,7 @@ function building_area_free(_col, _row, _w, _h, _ignore = undefined)
 
     if (room == rm_survival) return building_area_free_wild(_col, _row, _w, _h);
     if (room == rm_main) return building_area_free_farm(_col, _row, _w, _h);
+    if (room == rm_restaurant_inside) return restaurant_inside_free(_col, _row, _w, _h);
     return false;
 }
 
@@ -366,7 +382,7 @@ function building_blocks_attack(_hero)
 /// 미리보기가 마우스를 따라갈 수 있는 상태인지 (메뉴·인벤토리·지도·로딩 중이 아님).
 function building_preview_allowed(_hero)
 {
-    if (room != rm_main && room != rm_survival) return false;
+    if (!room_is_field()) return false;
     if (_hero == noone || _hero.inventory_open) return false;
     if (instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked) return false;
     if (variable_global_exists("developer") && global.developer.open) return false;
@@ -387,7 +403,7 @@ function building_preview_allowed(_hero)
 function building_place(_hero, _blueprint_item, _col, _row, _w, _h)
 {
     var area = {
-        room_name: room_get_name(room), blueprint_id: _blueprint_item.blueprint_id,
+        room_name: building_room_key(), blueprint_id: _blueprint_item.blueprint_id,
         col: _col, row: _row, width: _w, height: _h, built: false
     };
     array_push(building_areas(), area);
@@ -502,6 +518,11 @@ function building_aim_cell(_hero)
         var aim = selector.cursor_target(_hero);
         return is_undefined(aim) ? undefined : { col: aim.column, row: aim.row };
     }
+    if (room == rm_restaurant_inside)
+    {
+        var inside = restaurant_inside_aim(_hero, wild_pointer_room());
+        return is_undefined(inside) ? undefined : { col: inside.col, row: inside.row };
+    }
     return undefined;
 }
 
@@ -544,7 +565,12 @@ function building_select_step(_hero, _allowed)
     }
     if (keyboard_check_pressed(ord("X"))) building_remove(_hero, ui.menu);
     else if (keyboard_check_pressed(ord("C"))) building_move_start(ui.menu);
-    else if (keyboard_check_pressed(ord("E"))) building_construct(ui.menu);
+    else if (keyboard_check_pressed(ord("E")))
+    {
+        // 건설된 식당은 E가 업그레이드입니다 (scr_restaurant).
+        if (building_area_has_structure(ui.menu)) restaurant_upgrade(ui.menu);
+        else building_construct(ui.menu);
+    }
     else if (mouse_check_button_pressed(mb_right)) ui.menu = noone;
 }
 
@@ -552,6 +578,13 @@ function building_select_step(_hero, _allowed)
 function building_remove(_hero, _inst)
 {
     var ui = building_ui();
+    // 건설된 식당 철거: 건물을 없애고, 안에 있던 것은 문 앞에 떨어뜨립니다 (scr_restaurant).
+    if (building_area_has_structure(_inst))
+    {
+        restaurant_spill_inside(_inst.area);
+        with (obj_restaurant) if (area_inst == _inst) instance_destroy();
+        building_message("식당을 철거했어요. 설계도는 돌려받아요.");
+    }
     var areas = building_areas();
     for (var i = array_length(areas) - 1; i >= 0; i--)
         if (areas[i] == _inst.area) array_delete(areas, i, 1);
@@ -564,7 +597,7 @@ function building_remove(_hero, _inst)
     else
     {
         var feet = item_drop_hero_point(_hero);
-        item_drop_create(item_id, 1, feet.x, feet.y, room_get_name(room));
+        item_drop_create(item_id, 1, feet.x, feet.y, building_room_key());
         building_message("가방이 가득 차서 설계도를 바닥에 내려놨어요.");
     }
 }
@@ -648,7 +681,7 @@ function building_take_items(_id, _count)
     }
 }
 
-/// 건설: 지금은 재료만 소비하고 건설됨으로 표시합니다.
+/// 건설: 재료를 소비하고 건설됨으로 표시합니다. 설계도에 structure가 있으면 건물이 생깁니다 (식당, scr_restaurant).
 function building_construct(_inst)
 {
     var blueprint = building_blueprint(_inst.blueprint_id);
@@ -663,7 +696,15 @@ function building_construct(_inst)
         }
     for (var i = 0; i < array_length(materials); i++) building_take_items(materials[i].id, materials[i].count);
     _inst.area.built = true;
-    building_message("재료를 사용해 건설했어요.");
+    if (variable_struct_exists(blueprint, "structure"))
+    {
+        _inst.area.level = 1;
+        restaurant_area_uid(_inst.area);
+        restaurant_spawn_structure(_inst);
+        building_message(blueprint.structure_name + "을 지었어요! 문 앞에서 F로 들어가요.");
+        sfx_play(snd_pickup_item, 0.08);
+    }
+    else building_message("재료를 사용해 건설했어요.");
     building_ui().menu = noone;
 }
 
@@ -723,22 +764,43 @@ function building_draw_gui()
     var target = ui.menu != noone ? ui.menu : (ui.moving != noone ? ui.moving : ui.selected);
     if (target != noone && instance_exists(target))
     {
-        // 구역 위쪽 가운데에 붙여서 그립니다.
-        var anchor = building_room_to_gui(target.x + target.cell_w * BUILD_TILE * 0.5, target.y);
+        // 구역 위쪽 가운데에 붙여서 그립니다. 건설된 식당은 지붕 위에 붙입니다.
+        var has_structure = building_area_has_structure(target);
+        var anchor = building_room_to_gui(target.x + target.cell_w * BUILD_TILE * 0.5, target.y - (has_structure ? 14 : 0));
         var blueprint = building_blueprint(target.blueprint_id);
         var title = is_undefined(blueprint) ? "건축 구역" : blueprint.name;
         if (ui.menu == target && !is_undefined(blueprint))
         {
             var line_h = 18;
             var pad = 8;
-            var rows = [
-                { key: "X", text: "제거" },
-                { key: "C", text: "이동" },
-                { key: "E", text: target.area.built ? "건설 완료" : "건설" }
-            ];
-            var materials = blueprint.materials;
+            var rows;
+            var materials;
+            var menu_done;   // true: 재료 목록 없이 E 줄을 흐리게 (건설 완료 / 최대 레벨)
+            if (has_structure)
+            {
+                // 식당 업그레이드 창 (scr_restaurant): E 업그레이드 / C 이동 / X 철거, 다음 레벨 재료
+                var upgrade_next = restaurant_next_upgrade(target);
+                menu_done = is_undefined(upgrade_next);
+                materials = menu_done ? [] : upgrade_next.materials;
+                title = blueprint.structure_name + "  Lv." + string(restaurant_area_level(target.area));
+                rows = [
+                    { key: "E", text: menu_done ? "최대 레벨" : "업그레이드", dim: menu_done },
+                    { key: "C", text: "이동", dim: false },
+                    { key: "X", text: "철거", dim: false }
+                ];
+            }
+            else
+            {
+                menu_done = target.area.built;
+                materials = menu_done ? [] : blueprint.materials;
+                rows = [
+                    { key: "X", text: "제거", dim: false },
+                    { key: "C", text: "이동", dim: false },
+                    { key: "E", text: menu_done ? "건설 완료" : "건설", dim: menu_done }
+                ];
+            }
             var w = 150;
-            var h = pad + 16 + 6 + array_length(rows) * line_h + (target.area.built ? 0 : array_length(materials) * 16) + pad;
+            var h = pad + 16 + 6 + array_length(rows) * line_h + array_length(materials) * 16 + pad;
             var left = round(clamp(anchor.x - w * s * 0.5, 4, display_get_gui_width() - w * s - 4));
             var top = round(clamp(anchor.y - h * s - 6 * s, 4, display_get_gui_height() - h * s - 4));
             // 그림자, 테두리, 나무판, 금테 (아이템 툴팁과 같은 모양)
@@ -763,14 +825,13 @@ function building_draw_gui()
             cy += 6 * s;
             for (var i = 0; i < array_length(rows); i++)
             {
-                var dim = i == 2 && target.area.built;
+                var dim = rows[i].dim;
                 building_draw_key(cx, cy, rows[i].key, s, palette, dim ? 0.5 : 1);
                 draw_set_color(dim ? palette.muted : palette.parchment);
                 ui_draw_text_smooth(cx + 20 * s, cy, rows[i].text, s, s, 0);
                 cy += line_h * s;
             }
-            // 건설에 필요한 재료: 아이콘, 이름, 가진 수 / 필요한 수 (모자라면 빨강)
-            if (!target.area.built)
+            // 건설(업그레이드)에 필요한 재료: 아이콘, 이름, 가진 수 / 필요한 수 (모자라면 빨강)
             {
                 for (var m = 0; m < array_length(materials); m++)
                 {
@@ -788,7 +849,7 @@ function building_draw_gui()
         else
         {
             // 고르기만 한 상태: [E] 메뉴 / 이동 중: [C] 취소 안내
-            var hint = ui.moving == target ? "우클릭: 놓기   C: 이동 취소" : "E: 메뉴";
+            var hint = ui.moving == target ? "우클릭: 놓기   C: 이동 취소" : (has_structure ? "E: 업그레이드   F: 들어가기" : "E: 메뉴");
             var tw = string_width(hint) * s * 0.85 + 12 * s;
             var th = 16 * s;
             var hl = round(anchor.x - tw * 0.5);
@@ -913,9 +974,9 @@ function placeable_spawn_room()
     var ui = placeable_ui();
     ui.preview = undefined;
     ui.target = noone;
-    if (room != rm_main && room != rm_survival) return;
+    if (!room_is_field()) return;
     var records = placeable_records();
-    var room_name = room_get_name(room);
+    var room_name = building_room_key();
     for (var i = 0; i < array_length(records); i++)
         if (records[i].room_name == room_name) placeable_create(records[i]);
 }
@@ -979,7 +1040,7 @@ function placeable_at_cell(_col, _row)
 function placeable_blocks_rect(_x1, _y1, _x2, _y2)
 {
     var records = placeable_records();
-    var room_name = room_get_name(room);
+    var room_name = building_room_key();
     for (var i = 0; i < array_length(records); i++)
     {
         var p = records[i];
@@ -1080,7 +1141,7 @@ function placeable_step(_hero, _allowed)
 
 function placeable_place(_hero, _item_id, _col, _row)
 {
-    var record = { kind: "placeable", room_name: room_get_name(room), item_id: _item_id, col: _col, row: _row };
+    var record = { kind: "placeable", room_name: building_room_key(), item_id: _item_id, col: _col, row: _row };
     array_push(placeable_records(), record);
     placeable_create(record);
     var slot = global.inventory_slots[_hero.inventory_selected_slot];
@@ -1110,7 +1171,7 @@ function placeable_hit(_hero, _inst)
         if (records[i] == _inst.placed_record) array_delete(records, i, 1);
     var drop_x = _inst.cell_col * BUILD_TILE + BUILD_TILE * 0.5;
     var drop_y = (_inst.cell_row + 1) * BUILD_TILE + 4;
-    item_drop_create(_inst.item_id, 1, drop_x, drop_y, room_get_name(room));
+    item_drop_create(_inst.item_id, 1, drop_x, drop_y, building_room_key());
     // 나무 상자: 안에 든 것도 함께 바닥에 떨어뜨립니다 (도구의 물·범위 값은 그대로).
     if (variable_struct_exists(_inst.placed_record, "items") && is_array(_inst.placed_record.items))
     {
@@ -1118,7 +1179,7 @@ function placeable_hit(_hero, _inst)
         for (var c = 0; c < array_length(chest_slots); c++)
         {
             var stack = chest_slots[c];
-            if (is_struct(stack)) item_drop_create(stack.id, stack.quantity, drop_x, drop_y, room_get_name(room), stack);
+            if (is_struct(stack)) item_drop_create(stack.id, stack.quantity, drop_x, drop_y, building_room_key(), stack);
         }
         _inst.placed_record.items = [];
     }

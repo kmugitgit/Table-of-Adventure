@@ -384,6 +384,19 @@ function wild_map_draw_marker(_x, _y, _size, _mark)
         draw_circle(_x, _y - _size * 0.15, max(1, _size * 0.4), false);
         return;
     }
+    if (_mark.kind == "wild_restaurant")
+    {
+        // 야생 식당 (scr_restaurant): 지붕 있는 작은 집. 건설 전에는 흐린 색입니다.
+        draw_set_color(pal.ink);
+        draw_rectangle(_x - _size - 2, _y - _size * 0.4 - 1, _x + _size + 2, _y + _size + 2, false);
+        draw_triangle(_x - _size - 3, _y - _size * 0.4, _x + _size + 3, _y - _size * 0.4, _x, _y - _size * 1.5 - 2, false);
+        draw_set_color(_mark.colour);
+        draw_rectangle(_x - _size, _y - _size * 0.4, _x + _size, _y + _size, false);
+        draw_triangle(_x - _size - 1, _y - _size * 0.4, _x + _size + 1, _y - _size * 0.4, _x, _y - _size * 1.5, false);
+        draw_set_color(pal.ink);
+        draw_rectangle(_x - max(1, _size * 0.3), _y + _size * 0.1, _x + max(1, _size * 0.3), _y + _size, false);
+        return;
+    }
     // Any other point of interest: a gold-rimmed diamond in its own colour.
     draw_set_color(pal.ink);
     draw_triangle(_x, _y - _size - 2, _x + _size + 2, _y, _x - _size - 2, _y, false);

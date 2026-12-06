@@ -529,7 +529,8 @@ draw_pause_summary = function()
     {
         case "rm_main": place = "농장"; break;
         case "rm_survival": place = "야생"; break;
-        case "rm_restaurant": place = "식당"; break;
+        case "rm_restaurant_test": place = "식당"; break;
+        case "rm_restaurant_inside": place = "식당"; break;
         case "rm_kitchen": place = "주방"; break;
         case "rm_market": place = "상점"; break;
     }
@@ -789,6 +790,15 @@ write_progress = function(_name, _files, _previous)
         wild: wild_world_snapshot()
     };
 
+    // 야생 식당 안에서 저장하면 바깥 문 앞에서 이어 합니다 (scr_restaurant).
+    var restaurant_outside = restaurant_save_position();
+    if (is_struct(restaurant_outside))
+    {
+        data.room_name = restaurant_outside.room_name;
+        data.x = restaurant_outside.x;
+        data.y = restaurant_outside.y;
+    }
+
     // Write to the other slot so a failed write leaves the last valid save intact.
     var filename = _files[slot];
     var handle = -1;
@@ -853,7 +863,7 @@ game_clock_read = function()
 
 draw_game_hud = function()
 {
-    if (room != rm_main && room != rm_restaurant && room != rm_kitchen) return;
+    if (room != rm_main && room != rm_restaurant_test && room != rm_kitchen) return;
     if (!surface_exists(game_hud_surface)) game_hud_surface = surface_create(216, 84);
     if (!surface_exists(game_hud_surface)) return;
     var old_filter = gpu_get_texfilter();

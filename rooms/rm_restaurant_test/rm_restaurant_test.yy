@@ -1,13 +1,13 @@
 {
   "$GMRoom":"v1",
-  "%Name":"rm_restaurant",
+  "%Name":"rm_restaurant_test",
   "creationCodeFile":"",
   "inheritCode":false,
   "inheritCreationOrder":false,
   "inheritLayers":false,
   "instanceCreationOrder":[
-    {"name":"inst_BC34DC3E","path":"rooms/rm_restaurant/rm_restaurant.yy",},
-    {"name":"inst_30C8DA53","path":"rooms/rm_restaurant/rm_restaurant.yy",},
+    {"name":"inst_BC34DC3E","path":"rooms/rm_restaurant_test/rm_restaurant_test.yy",},
+    {"name":"inst_30C8DA53","path":"rooms/rm_restaurant_test/rm_restaurant_test.yy",},
   ],
   "isDnd":false,
   "layers":[
@@ -17,7 +17,7 @@
       ],"layers":[],"name":"Instances","properties":[],"resourceType":"GMRInstanceLayer","resourceVersion":"2.0","userdefinedDepth":false,"visible":true,},
     {"$GMRBackgroundLayer":"","%Name":"Background","animationFPS":15.0,"animationSpeedType":0,"colour":4280822841,"depth":100,"effectEnabled":true,"effectType":null,"gridX":32,"gridY":32,"hierarchyFrozen":false,"hspeed":0.0,"htiled":false,"inheritLayerDepth":false,"inheritLayerSettings":false,"inheritSubLayers":true,"inheritVisibility":true,"layers":[],"name":"Background","properties":[],"resourceType":"GMRBackgroundLayer","resourceVersion":"2.0","spriteId":null,"stretch":false,"userdefinedAnimFPS":false,"userdefinedDepth":false,"visible":true,"vspeed":0.0,"vtiled":false,"x":0,"y":0,},
   ],
-  "name":"rm_restaurant",
+  "name":"rm_restaurant_test",
   "parent":{
     "name":"Rooms",
     "path":"folders/Rooms.yy",

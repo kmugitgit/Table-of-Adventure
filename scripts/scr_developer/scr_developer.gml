@@ -18,8 +18,9 @@ function developer_hit(_p,_x,_y,_w,_h){return point_in_rectangle(_p.x,_p.y,_x,_y
 function developer_items()
 {
     inventory_initialize();var result=[];var keys=variable_struct_get_names(global.inventory_definitions);
-    var kinds=["seed","tool","crop","prepared","food","fish","item"];
-    var kind=kinds[global.developer.category];
+    // 분류별 아이템 kind. "기타"는 다른 분류에 없는 kind도 모두 보여 줍니다 (새 아이템이 빠지지 않게).
+    var groups=developer_item_groups();
+    var kind=groups[global.developer.category][0];
     if(kind=="crop"){
         // Explicit display order: struct key enumeration is not ordered.
         var crop_order=["HeartBeet","Hellapeno","CloudPotato","IceCarrot","Magmato"];
@@ -32,9 +33,18 @@ function developer_items()
         }
         return result;
     }
+    var wanted=groups[global.developer.category];var known=[];
+    for(var g=0;g<array_length(groups);g++)for(var k=0;k<array_length(groups[g]);k++)array_push(known,groups[g][k]);
     for(var i=0;i<array_length(keys);i++){
-        var item=inventory_get_item(keys[i]);if(item.kind==kind)array_push(result,item.id);
-    }return result;
+        var item=inventory_get_item(keys[i]);
+        if(array_contains(wanted,item.kind)||(kind=="item"&&!array_contains(known,item.kind)))array_push(result,item.id);
+    }
+    array_sort(result,true);return result;
+}
+/// 아이템 탭 분류 (첫 값이 대표 kind). 이름은 developer_draw의 kinds와 같은 순서입니다.
+function developer_item_groups()
+{
+    return [["seed"],["tool","gear"],["crop"],["prepared"],["food"],["fish"],["item"],["blueprint","structure"]];
 }
 function developer_refresh_shop()
 {
@@ -120,7 +130,8 @@ function developer_rows()
                 ["모든 조리 즉시 완료","finish","action"],
                 ["완료된 요리 모두 받기","collect","action"],["새 손님 부르기","customer","action"],
                 ["선택 요리 판매 가격","price","number"],["첫 조리 단계 시간 (초)","duration","number"],
-                ["현재 주문 정답 요리 지급","answer","action"],["현재 주문 정답 제출","serve","action"]];break;
+                ["현재 주문 정답 요리 지급","answer","action"],["현재 주문 정답 제출","serve","action"],
+                ["야생 식당: 설계도 + 목재·돌 150개 지급","wild_restaurant_kit","action"]];break;
         case 4:
             var entry=global.fishing_entries[d.fish];var status=h==noone?"없음":h.fishing.state;
             rows=[["이전 물고기","fish_prev","action"],["다음 물고기","fish_next","action"],
@@ -136,7 +147,7 @@ function developer_room(_destination)
         global.cooking_state.outside={room_name:room_get_name(room),x:h.x,y:h.y};
         global.windmill_return={room_id:room,x:h.x,y:h.y};
     }
-    if(_destination==rm_restaurant||_destination==rm_kitchen){
+    if(_destination==rm_restaurant_test||_destination==rm_kitchen){
         if(global.cooking_state.phase=="none")cooking_new_customer();
         if(_destination==rm_kitchen){if(global.cooking_state.phase!="accepted")global.cooking_state.phase="offer";cooking_accept_order();}
     }
@@ -159,7 +170,7 @@ function developer_action(_key)
         case "main":developer_room(rm_main);break;case "market":developer_room(rm_market);break;
         case "survival":developer_room(rm_survival);break;
         case "reveal_map":d.message=wild_minimap_reveal_all_begin();break;
-        case "restaurant":developer_room(rm_restaurant);break;case "kitchen":developer_room(rm_kitchen);break;
+        case "restaurant":developer_room(rm_restaurant_test);break;case "kitchen":developer_room(rm_kitchen);break;
         case "grow":for(var i=0;i<array_length(global.planted_crops);i++){var crop=global.planted_crops[i];crop.watered=true;crop.growth_minutes=farming_definition(crop.seed_id).growth_minutes;}break;
         case "water_crops":for(var i=0;i<array_length(global.planted_crops);i++)global.planted_crops[i].watered=true;break;
         case "harvest":var total=0;for(var i=array_length(global.planted_crops)-1;i>=0;i--)if(farming_harvest(i))total++;d.message=string(total)+"개 수확 (성장 및 가방 공간 필요)";break;
@@ -202,6 +213,11 @@ function developer_action(_key)
         case "cancel_fish":if(h!=noone)fishing_result(h,"낚시를 취소했습니다.",false);break;
         case "rod":developer_give("rod_wood",1);break;case "rod_max":developer_give("rod_titanium",1);break;
         case "give":developer_give(d.item_id,d.quantity);break;
+        case "wild_restaurant_kit":
+            // 야생 식당 테스트용: 설계도 1장, 건설·업그레이드 재료 (건설 30/15 + 업그레이드 40/20, 60/40)
+            developer_give(building_item_id("restaurant"),1);
+            for(var k=0;k<2;k++){developer_give("obj_wood",75);developer_give("obj_stone",75);}
+            d.message="식당 설계도 1장, 목재·돌 150개씩 지급 (가방 공간이 모자라면 덜 들어가요)";break;
         case "bag":var old=array_length(global.inventory_slots);if(old<INVENTORY_MAX_SLOTS){array_resize(global.inventory_slots,INVENTORY_MAX_SLOTS);for(var i=old;i<INVENTORY_MAX_SLOTS;i++)global.inventory_slots[i]=undefined;}developer_refresh_shop();break;
         case "delete_slot":global.inventory_slots[d.slot]=undefined;developer_refresh_shop();break;
         case "select_slot":if(h!=noone)h.inventory_selected_slot=d.slot;break;
@@ -245,7 +261,7 @@ function developer_step(_controller)
     if(developer_hit(point,882,18,54,28)){d.open=false;return true;}
     for(var i=0;i<5;i++)if(developer_hit(point,24+i*184,60,176,32)){d.tab=i;return true;}
     if(d.tab==1){
-        for(var i=0;i<7;i++)if(developer_hit(point,28+i*130,108,124,28)){d.category=i;d.item_page=0;d.item_id="";return true;}
+        for(var i=0;i<8;i++)if(developer_hit(point,28+i*114,108,108,28)){d.category=i;d.item_page=0;d.item_id="";return true;}
         var items=developer_items();var pages=max(1,ceil(array_length(items)/9));d.item_page=clamp(d.item_page,0,pages-1);
         for(var i=0;i<9;i++)if(d.item_page*9+i<array_length(items)&&developer_hit(point,28,146+i*34,480,30)){d.item_id=items[d.item_page*9+i];return true;}
         if(developer_hit(point,28,458,90,28)){d.item_page=max(0,d.item_page-1);return true;}
@@ -283,8 +299,8 @@ function developer_draw()
         var tabs=["세계 · 이동","아이템","농사","식당 · 조리","낚시"];
         for(var i=0;i<5;i++)developer_button(24+i*184,60,176,32,tabs[i],d.tab==i);
         if(d.tab==1){
-            var kinds=["씨앗","농기구","수확 작물","손질 재료","완성 요리","물고기","기타"];
-            for(var i=0;i<7;i++)developer_button(28+i*130,108,124,28,kinds[i],d.category==i);
+            var kinds=["씨앗","도구","수확 작물","손질 재료","완성 요리","물고기","재료·기타","건축·설치"];
+            for(var i=0;i<8;i++)developer_button(28+i*114,108,108,28,kinds[i],d.category==i);
             var items=developer_items();var pages=max(1,ceil(array_length(items)/9));d.item_page=clamp(d.item_page,0,pages-1);
             for(var i=0;i<9;i++)if(d.item_page*9+i<array_length(items)){
                 var item=inventory_get_item(items[d.item_page*9+i]);developer_button(28,146+i*34,480,30,"     "+item.name,d.item_id==item.id);

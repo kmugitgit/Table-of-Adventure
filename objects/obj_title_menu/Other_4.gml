@@ -1,3 +1,5 @@
+// 야생 식당에서 나와 보관해 둔 야생 방으로 돌아온 경우 (scr_restaurant). true면 방을 새로 다시 엽니다.
+if (restaurant_survival_room_start()) exit;
 menu_page = room == rm_title ? TitleMenuPage.Title : TitleMenuPage.Playing;
 ui_title_intro = 0;
 ui_panel_last_page = menu_page;

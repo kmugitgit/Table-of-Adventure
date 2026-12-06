@@ -13,7 +13,7 @@ if (room == rm_market || (instance_exists(obj_title_menu) && obj_title_menu.game
 
 if (tool_cooldown_timer > 0) tool_cooldown_timer--;
 
-if (room != rm_kitchen && room != rm_restaurant && fishing_handle_input(id))
+if (room != rm_kitchen && room != rm_restaurant_test && fishing_handle_input(id))
 {
     walk_phase = (walk_phase + walk_frames_per_step) mod walk_frame_count;
     image_index = idle_frame(facing);
@@ -68,7 +68,7 @@ for (var slot_index = 0; slot_index < inventory_columns; slot_index++)
     }
 }
 
-if (inventory_open || room == rm_kitchen || room == rm_restaurant)
+if (inventory_open || room == rm_kitchen || room == rm_restaurant_test)
 {
     var direction_x = keyboard_check_pressed(vk_right) - keyboard_check_pressed(vk_left);
     var direction_y = keyboard_check_pressed(vk_down) - keyboard_check_pressed(vk_up);
@@ -182,7 +182,7 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
     // Discard only outside the whole inventory panel, never in padding or slot gaps.
     var outside_inventory=!point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
         layout.x,layout.y,layout.x+layout.width*layout.scale,layout.y+layout.height*layout.scale);
-    if((room==rm_main||room==rm_survival)&&outside_inventory&&!pointer_over_crafting&&!pointer_over_chest&&!pointer_over_board&&is_struct(inventory_held_stack)){
+    if(room_is_field()&&outside_inventory&&!pointer_over_crafting&&!pointer_over_chest&&!pointer_over_board&&is_struct(inventory_held_stack)){
         // Press outside to discard a carried stack; releasing an actual drag works too.
         // Clearing drag_mode after a right-button press prevents a second drop on release.
         if(right_pressed||(right_released&&inventory_drag_mode=="right"))inventory_drop_held(id,1);
@@ -217,7 +217,7 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant)
 }
 
 // Kitchen and restaurant rooms keep the shared inventory controls and block world actions.
-if (room == rm_kitchen || room == rm_restaurant)
+if (room == rm_kitchen || room == rm_restaurant_test)
 {
     walk_phase = 0;
     image_index = idle_frame(facing);
@@ -310,7 +310,9 @@ if (selector != noone && !selector.pointer_over_hotbar(id))
 
 if (keyboard_check_pressed(ord("F")))
 {
-    var restaurant=instance_nearest(x,y,obj_restaurant);
+    // 야생 식당: 문 앞이면 들어가기, 식당 안 문 앞이면 나가기 (scr_restaurant).
+    if (restaurant_try_door(id)) exit;
+    var restaurant=instance_nearest(x,y,obj_restaurant_test);
     var restaurant_feet=y+(sprite_get_bbox_bottom(sprite_index)-sprite_get_yoffset(sprite_index))*image_yscale;
     if(restaurant!=noone&&restaurant.player_at_door(x,restaurant_feet))
     {
@@ -398,7 +400,8 @@ if (move_x != 0 || move_y != 0)
         && !cooking_building_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
         && !wild_resource_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
         && !wild_wall_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
-        && !building_blocks_rect(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y))))
+        && !building_blocks_rect(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
+        && !restaurant_inside_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y))))
     {
         controls_complete("move");
         x = next_x;

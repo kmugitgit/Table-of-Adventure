@@ -128,10 +128,12 @@ function minimap_landmarks(){
   var building=instance_find(obj_windmill,i);var door=building.windmill_point(0);
   array_push(result,{col:(door.x-tilemap_get_x(map))/tw,row:(door.y-tilemap_get_y(map))/th,kind:"shop",name:"상점",colour:make_color_rgb(242,194,77)});
  }
- for(var i=0;i<instance_number(obj_restaurant);i++){
-  var building=instance_find(obj_restaurant,i);var door=building.restaurant_point(53,203);
+ for(var i=0;i<instance_number(obj_restaurant_test);i++){
+  var building=instance_find(obj_restaurant_test,i);var door=building.restaurant_point(53,203);
   array_push(result,{col:(door.x-tilemap_get_x(map))/tw,row:(door.y-tilemap_get_y(map))/th,kind:"restaurant",name:"식당",colour:make_color_rgb(224,105,78)});
  }
+ // 야생 식당: 설계도를 설치한 자리부터 표시합니다 (scr_restaurant).
+ var restaurant_marks=restaurant_map_landmarks(map);for(var i=0;i<array_length(restaurant_marks);i++)array_push(result,restaurant_marks[i]);
  if(room==rm_survival){var wild_marks=wild_minimap_landmarks(map);for(var i=0;i<array_length(wild_marks);i++)array_push(result,wild_marks[i]);}
  return result;
 }

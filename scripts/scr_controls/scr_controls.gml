@@ -82,7 +82,7 @@ function controls_draw(_menu)
             var feet = hero.y + (sprite_get_bbox_bottom(hero.sprite_index)
                 - sprite_get_yoffset(hero.sprite_index)) * hero.image_yscale;
             var mill = instance_nearest(hero.x, hero.y, obj_windmill);
-            var restaurant = instance_nearest(hero.x, hero.y, obj_restaurant);
+            var restaurant = instance_nearest(hero.x, hero.y, obj_restaurant_test);
             if ((mill != noone && mill.player_at_door(hero.x, feet))
                 || (restaurant != noone && restaurant.player_at_door(hero.x, feet))) message = "";
         }

@@ -32,6 +32,12 @@ if (is_undefined(held))
 ui.selected = noone;
 ui.menu = noone;
 if (!allowed) exit;
+// 식당 안에서는 설계도를 쓸 수 없습니다 (scr_restaurant).
+if (restaurant_inside_room())
+{
+    if (mouse_check_button_pressed(mb_right)) building_message("식당 안에서는 설계도를 쓸 수 없어요.");
+    exit;
+}
 var blueprint = building_blueprint(held.blueprint_id);
 if (is_undefined(blueprint)) exit;
 var point = wild_pointer_room();

@@ -24,7 +24,7 @@ function camera_zoom_apply()
 {
     var state = camera_zoom_state();
     if (!view_enabled || view_camera[0] == -1) return;
-    if (room != rm_main && room != rm_survival) { camera_zoom_restore(); return; }
+    if (!room_is_field()) { camera_zoom_restore(); return; }
     var camera = view_camera[0];
     if (state.base_w <= 0)
     {
@@ -59,7 +59,7 @@ function camera_zoom_restore()
 /// Re-applies the zoom when the window size changes (fullscreen toggle, resize).
 function camera_zoom_watch()
 {
-    if (room != rm_main && room != rm_survival) return;
+    if (!room_is_field()) return;
     var state = camera_zoom_state();
     if (state.base_w <= 0) return;
     // GameMaker can reset the game surface or the view port when a room starts (after the
@@ -77,7 +77,7 @@ function camera_zoom_watch()
 /// _direction: +1 zooms in, -1 zooms out.
 function camera_zoom_step(_direction)
 {
-    if (room != rm_main && room != rm_survival) return;
+    if (!room_is_field()) return;
     var state = camera_zoom_state();
     if (state.base_w <= 0) camera_zoom_apply();
     var base = camera_zoom_base_factor(state);

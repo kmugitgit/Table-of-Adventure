@@ -75,20 +75,29 @@ depth = -round(y + (sprite_get_bbox_bottom(sprite_index)
     - sprite_get_yoffset(sprite_index)) * image_yscale);
 
 // Keep the camera and the drawn sprite on the same subpixel position.
+// 카메라 따라가기 (식당에서 나와 보관해 둔 야생 방으로 돌아올 때도 다시 씁니다, scr_restaurant).
+camera_follow_update = function()
+{
+    var width = camera_get_view_width(follow_camera);
+    var height = camera_get_view_height(follow_camera);
+    var camera_x = clamp(x - width * 0.5, 0, max(0, room_width - width));
+    var camera_y = clamp(y - height * 0.5, 0, max(0, room_height - height));
+    // 식당 안: 방(벽 포함)을 화면 가운데에 둡니다 (scr_restaurant).
+    if (room == rm_restaurant_inside)
+    {
+        var inside_camera = restaurant_inside_camera(x, y, width, height);
+        camera_x = inside_camera.x;
+        camera_y = inside_camera.y;
+    }
+    camera_set_view_pos(follow_camera, camera_x, camera_y);
+};
 follow_camera = -1;
 previous_camera_update = -1;
-if ((room == rm_main || room == rm_survival) && view_enabled && view_camera[0] != -1)
+if (room_is_field() && view_enabled && view_camera[0] != -1)
 {
     follow_camera = view_camera[0];
     previous_camera_update = camera_get_update_script(follow_camera);
-    camera_set_update_script(follow_camera, function()
-    {
-        var width = camera_get_view_width(follow_camera);
-        var height = camera_get_view_height(follow_camera);
-        var camera_x = clamp(x - width * 0.5, 0, max(0, room_width - width));
-        var camera_y = clamp(y - height * 0.5, 0, max(0, room_height - height));
-        camera_set_view_pos(follow_camera, camera_x, camera_y);
-    });
+    camera_set_update_script(follow_camera, camera_follow_update);
 }
 camera_zoom_apply();
 

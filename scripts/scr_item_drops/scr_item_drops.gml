@@ -13,20 +13,20 @@ function item_drop_hero_point(_hero){
 // Drops are picked up as soon as the hero is near; inventory_drop_held disarms player-thrown stacks.
 function item_drop_create(_item_id,_quantity,_px,_py,_room_name,_slot_data=undefined,_armed=true){
  item_drops_initialize();var definition=inventory_get_item(_item_id);
- if(is_undefined(definition)||!is_numeric(_quantity)||_quantity<1||!is_numeric(_px)||!is_numeric(_py)||!room_exists(asset_get_index(_room_name)))return false;
+ if(is_undefined(definition)||!is_numeric(_quantity)||_quantity<1||!is_numeric(_px)||!is_numeric(_py)||!room_exists(asset_get_index(building_room_base(_room_name))))return false;
  var drop={uid:global.item_drop_next_uid,item_id:_item_id,quantity:floor(_quantity),room_name:_room_name,
   home_x:_px+random_range(-3,3),home_y:_py+random_range(-2,2),start_x:_px,start_y:_py,x:_px,y:_py,
   phase:"launch",armed:_armed,age:0,z:0,speed:0,retry:0,
   stack_data:is_struct(_slot_data)?inventory_copy_stack(_slot_data,floor(_quantity)):inventory_make_slot(_item_id,floor(_quantity))};
  global.item_drop_next_uid++;array_push(global.item_drops,drop);
- if(room_get_name(room)==_room_name)instance_create_depth(drop.x,drop.y,-round(drop.home_y),obj_item_drop,{drop_data:drop});
+ if(building_room_key()==_room_name)instance_create_depth(drop.x,drop.y,-round(drop.home_y),obj_item_drop,{drop_data:drop});
  return true;
 }
 function item_drops_sync(){
  item_drops_initialize();with(obj_item_drop)instance_destroy();
- if(room!=rm_main&&room!=rm_survival)return;
+ if(!room_is_field())return;
  for(var i=0;i<array_length(global.item_drops);i++){
-  var drop=global.item_drops[i];if(drop.room_name!=room_get_name(room))continue;
+  var drop=global.item_drops[i];if(drop.room_name!=building_room_key())continue;
   drop.phase="ground";drop.x=drop.home_x;drop.y=drop.home_y;drop.z=0;drop.speed=0;drop.retry=0;
   instance_create_depth(drop.x,drop.y,-round(drop.home_y),obj_item_drop,{drop_data:drop});
  }
@@ -120,7 +120,7 @@ function item_drops_restore(_saved){
   var item_id=variable_struct_get(saved,"item_id");var qty=variable_struct_get(saved,"quantity");
   var room_name=variable_struct_get(saved,"room_name");var px=variable_struct_get(saved,"x");var py=variable_struct_get(saved,"y");
   if(!is_string(item_id)||!is_numeric(qty)||qty<1||qty>999999||!is_string(room_name)||!is_numeric(px)||!is_numeric(py)||abs(px)>1000000||abs(py)>1000000)continue;
-  item_id=inventory_migrate_item_id(item_id);if(is_undefined(inventory_get_item(item_id))||!room_exists(asset_get_index(room_name)))continue;
+  item_id=inventory_migrate_item_id(item_id);if(is_undefined(inventory_get_item(item_id))||!room_exists(asset_get_index(building_room_base(room_name))))continue;
   var armed=variable_struct_get(saved,"armed");
   var stack=inventory_make_slot(item_id,floor(qty));var saved_stack=variable_struct_get(saved,"stack_data");var definition=inventory_get_item(item_id);
   if(is_struct(saved_stack)&&definition.kind=="tool"){

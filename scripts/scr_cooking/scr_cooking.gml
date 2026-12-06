@@ -190,7 +190,7 @@ function cooking_try_enter(_player, _building)
     global.cooking_state.outside = { room_name: room_get_name(room), x: _player.x, y: _player.y };
     with (_player) inventory_close();
     if (global.cooking_state.phase == "none") cooking_new_customer();
-    room_goto(rm_restaurant); return true;
+    room_goto(rm_restaurant_test); return true;
 }
 
 function cooking_leave()
@@ -199,7 +199,7 @@ function cooking_leave()
     var hero=instance_find(obj_main_chr_girl,0);if(hero!=noone)with(hero)inventory_close();
     var destination = rm_main; var px = 1440; var py = 396;
     if (is_struct(point)) { destination = asset_get_index(point.room_name); px = point.x; py = point.y; }
-    if (!room_exists(destination) || destination == rm_restaurant || destination == rm_kitchen) destination = rm_main;
+    if (!room_exists(destination) || destination == rm_restaurant_test || destination == rm_kitchen) destination = rm_main;
     global.restaurant_return = { room_id: destination, x: px, y: py };
     room_goto(destination);
 }
@@ -408,9 +408,9 @@ function cooking_restore(_saved)
 
 function cooking_building_blocks(_left,_top,_right,_bottom)
 {
-    for(var i=0;i<instance_number(obj_restaurant);i++)
+    for(var i=0;i<instance_number(obj_restaurant_test);i++)
     {
-        var building=instance_find(obj_restaurant,i);var a=building.restaurant_point(20,170);var b=building.restaurant_point(146,201);
+        var building=instance_find(obj_restaurant_test,i);var a=building.restaurant_point(20,170);var b=building.restaurant_point(146,201);
         if(_left<=max(a.x,b.x)&&_right>=min(a.x,b.x)&&_top<=max(a.y,b.y)&&_bottom>=min(a.y,b.y))return true;
     }
     return false;

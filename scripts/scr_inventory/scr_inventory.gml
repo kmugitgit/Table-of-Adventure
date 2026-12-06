@@ -765,7 +765,7 @@ function inventory_copy_stack(_slot,_quantity)
 }
 function inventory_drop_held(_player,_quantity=undefined)
 {
-    if((room!=rm_main&&room!=rm_survival)||!_player.inventory_open||!is_struct(_player.inventory_held_stack))return false;
+    if(!room_is_field()||!_player.inventory_open||!is_struct(_player.inventory_held_stack))return false;
     if(instance_exists(obj_title_menu)&&obj_title_menu.gameplay_input_blocked)return false;
     // Undo only uncommitted distribution previews before transferring the held stack.
     if(_player.inventory_drag_mode=="left"&&is_struct(_player.inventory_drag_baseline))inventory_drag_restore_preview(_player);
@@ -781,7 +781,7 @@ function inventory_drop_held(_player,_quantity=undefined)
         landing_x=feet.x;landing_y=feet.y;
     }
     var discard_quantity=is_undefined(_quantity)?held.quantity:clamp(floor(_quantity),1,held.quantity);
-    if(!item_drop_create(held.id,discard_quantity,landing_x,landing_y,room_get_name(room),held))return false;
+    if(!item_drop_create(held.id,discard_quantity,landing_x,landing_y,building_room_key(),held))return false;
     var drop=global.item_drops[array_length(global.item_drops)-1];
     drop.start_x=feet.x;drop.start_y=feet.y-6;drop.x=drop.start_x;drop.y=drop.start_y;
     // Only stacks the player throws away must leave the pickup circle before they can return.
@@ -1028,10 +1028,10 @@ function inventory_cancel_hold(_player)
         held.quantity = left;
         // 가방이 가득 차서 돌려놓지 못한 아이템(조합해서 손에 든 아이템 등)은
         // 사라지지 않게 발밑에 떨어뜨립니다.
-        if (room == rm_main || room == rm_survival)
+        if (room_is_field())
         {
             var feet = item_drop_hero_point(_player);
-            if (item_drop_create(held.id, held.quantity, feet.x, feet.y, room_get_name(room), held, false))
+            if (item_drop_create(held.id, held.quantity, feet.x, feet.y, building_room_key(), held, false))
             {
                 _player.inventory_held_stack = undefined;
                 _player.inventory_held_source = -1;
@@ -1365,7 +1365,7 @@ function workbench_step(_hero)
         return;
     }
     if (!pressed || _hero.inventory_open) return;
-    if (room == rm_kitchen || room == rm_restaurant || room == rm_market) return;
+    if (room == rm_kitchen || room == rm_restaurant_test || room == rm_market) return;
     // 설계도 구역 메뉴(E)와 겹치지 않게, 구역을 가리키거나 설계도를 들고 있을 때는 건드리지 않습니다.
     if (building_ui().selected != noone || !is_undefined(building_held_blueprint(_hero))) return;
     // 마우스로 고른(흰 테두리가 보이는) 나무 작업대에서만 열립니다. 멀리 있는 것은 제외.
@@ -2087,7 +2087,7 @@ function chest_step(_hero)
         return;
     }
     if (!pressed || _hero.inventory_open) return;
-    if (room != rm_main && room != rm_survival) return;
+    if (!room_is_field()) return;
     // 설계도 구역 메뉴(E)와 겹치지 않게, 구역을 가리키거나 설계도를 들고 있을 때는 건드리지 않습니다.
     if (building_ui().selected != noone || !is_undefined(building_held_blueprint(_hero))) return;
     // 마우스로 고른(흰 테두리가 보이는) 나무 상자에서만 열립니다. 멀리 있는 것은 제외.
@@ -2624,7 +2624,7 @@ function cutting_board_return_item(_hero)
     if (left > 0)
     {
         var feet = item_drop_hero_point(_hero);
-        item_drop_create(slot.id, left, feet.x, feet.y, room_get_name(room), slot);
+        item_drop_create(slot.id, left, feet.x, feet.y, building_room_key(), slot);
     }
 }
 
@@ -2663,7 +2663,7 @@ function cutting_board_step(_hero)
         return;
     }
     if (!pressed || _hero.inventory_open) return;
-    if (room != rm_main && room != rm_survival) return;
+    if (!room_is_field()) return;
     // 설계도 구역 메뉴(E)와 겹치지 않게, 구역을 가리키거나 설계도를 들고 있을 때는 건드리지 않습니다.
     if (building_ui().selected != noone || !is_undefined(building_held_blueprint(_hero))) return;
     // 마우스로 고른(흰 테두리가 보이는) 나무 도마에서만 열립니다. 멀리 있는 것은 제외.
