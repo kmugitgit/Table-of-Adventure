@@ -877,7 +877,17 @@ function restaurant_menu_draw(_hero, _hover_enabled)
         if (slots[i] == "") continue;
         var entry = restaurant_menu_entry(slots[i]);
         var icon_item = restaurant_menu_icon_item(entry);
-        if (!is_undefined(icon_item)) ui_draw_item_icon(icon_item, (left + right) * 0.5, (top + bottom) * 0.5, (layout.size - 14) * sc, alpha);
+        // 아이콘: 나무 상자 창(chest_draw)·인벤토리와 같은 크기 계산과 같은 그리기(codex_draw_item, 같은 프레임)를 씁니다.
+        if (!is_undefined(icon_item) && icon_item.sprite != noone && sprite_exists(icon_item.sprite))
+        {
+            var icon_box = (layout.size - 6) * sc;
+            var icon_source = max(sprite_get_width(icon_item.sprite), sprite_get_height(icon_item.sprite));
+            var icon_size = icon_source * max(1, floor((icon_box - 2) / icon_source));
+            var icon_cx = (left + right) * 0.5;
+            var icon_cy = (top + bottom) * 0.5;
+            codex_draw_item(icon_item, [icon_cx - icon_size * 0.5 - 1, icon_cy - icon_size * 0.5 - 1,
+                icon_cx + icon_size * 0.5 + 1, icon_cy + icon_size * 0.5 + 1], true, true, true, alpha);
+        }
     }
 
     // 아래 줄: 마우스를 올린 메뉴(이름·판매가), 알림, 또는 손님·빈 의자 수 / 영업 버튼
@@ -1012,6 +1022,10 @@ function restaurant_service_draw_gui(_hero)
 
     // 건네기 안내는 말풍선(방 안에 그림) 바로 위에 붙입니다.
     var target_top = undefined;
+    // 주인공 Step이 이번 프레임에 돌지 않으면(일시정지·낚시 등) 대상이 지난 프레임 값으로 남습니다.
+    // 그 사이 손님이 식사를 시작하거나 나가서 주문(order)이 없어졌으면 안내를 그리지 않습니다.
+    if (instance_exists(s.serve_target) && (s.serve_target.kind != "customer" || s.serve_target.state != "wait" || !is_struct(s.serve_target.order)))
+        s.serve_target = noone;
     if (instance_exists(s.serve_target))
         target_top = building_room_to_gui(s.serve_target.x, restaurant_bubble_bottom(s.serve_target) - 3 - RESTAURANT_BUBBLE_SIZE - 1).y;
 

@@ -10,7 +10,9 @@ wild_job = wild_world_begin();
 
 // Draw the tile cursor between the ground tiles and the objects: after the side layer
 // (the topmost ground layer, made by wild_world_begin), or after "Tiles" without it.
-var cursor_layer = layer_get_id("WildSide");
+// 경작지·젖은 땅 레이어(scr_wild_farm)가 있으면 그 위에 그려서 경작지에 가려지지 않게 합니다.
+var cursor_layer = layer_get_id("WildWetland");
+if (cursor_layer == -1) cursor_layer = layer_get_id("WildSide");
 if (cursor_layer == -1) cursor_layer = layer_get_id("Tiles");
 if (cursor_layer != -1) layer_script_end(cursor_layer, wild_draw_tile_cursor);
 loading_fade = 1;          // overlay alpha; fades out once the map is ready

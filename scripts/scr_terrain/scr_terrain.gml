@@ -707,6 +707,7 @@ function terrain_decor_draw()
     var tile = 16;
     var interior_grass = -1;
     var interior_dirt = -1;
+    var farm_tiles = undefined;
     if (wild)
     {
         if (!variable_global_exists("wild_world") || !is_struct(global.wild_world)) return;
@@ -714,6 +715,10 @@ function terrain_decor_draw()
         columns = world.columns;
         rows = world.rows;
         tile = world.tile_size;
+        // 괭이로 간 경작지에는 풀·흙·돌 장식을 그리지 않습니다 (scr_wild_farm).
+        if (variable_global_exists("wild_farm") && is_struct(global.wild_farm)
+            && variable_struct_names_count(global.wild_farm.tiles) > 0)
+            farm_tiles = global.wild_farm.tiles;
     }
     else
     {
@@ -756,6 +761,7 @@ function terrain_decor_draw()
                 else if (family == WILD_DIRT) kind = 2;
                 else if (family == WILD_STONE) kind = 3;
                 if (kind == 0) continue;
+                if (!is_undefined(farm_tiles) && variable_struct_exists(farm_tiles, string(col) + "_" + string(row))) continue;
                 // Plain interior only: the eight neighbours are the same ground, with no wall edge.
                 for (var dy = -1; dy <= 1 && kind != 0; dy++)
                 {

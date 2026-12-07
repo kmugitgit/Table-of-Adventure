@@ -462,7 +462,7 @@ function wild_wall_layers_begin(_world)
         var name = layer_get_name(all_layers[i]);
         if (string_pos("WildTop_", name) == 1 || name == "WildFloor" || name == "WildSide" || name == "WildWater"
             || name == "WildShadow" || name == "WildWaterDepth" || name == "WildShore" || name == "WildSideShade" || name == "WildWallFoot"
-            || name == "WildWallShadow")
+            || name == "WildWallShadow" || name == "WildFarmland" || name == "WildWetland")
             layer_destroy(all_layers[i]);
     }
     var settings = wild_wall_settings();
@@ -491,6 +491,8 @@ function wild_wall_layers_begin(_world)
     var contact = layer_create(settings.layer_contact_shadow_depth, "WildWallShadow");
     layer_script_begin(contact, method({ world: _world }, wild_wall_contact_shadow_draw));
     layer_tilemap_create(contact, 0, 0, ts_water, 1, 1);   // empty element, so the layer is never skipped
+    // 경작지(가운데)와 젖은 땅(맨 위) 레이어: 바닥 위, 모든 오브젝트 아래 (scr_wild_farm).
+    wild_farm_layers_begin(_world);
 }
 
 /// Layer begin script of "WildWallShadow" (bound to { world }): for the visible cells, darkens
@@ -624,6 +626,8 @@ function wild_wall_layer_shader_begin()
     shader_set_uniform_f(u_top_shade, top_shade);
     shader_set_uniform_f(u_col0, col0);
     if (mode == 0) shader_set_uniform_f_array(u_ends, ends);
+    // 주인공이 벽 뒤에 가려지면 주인공 둘레를 투명하게 그립니다 (scr_see_through). 옆면·물가 층은 구멍 없음.
+    see_through_wall_uniform(mode == 0 ? wild_wall_top_depth(world, bottom) : 100000);
 }
 
 /// Layer end script of the shaded layers.
@@ -923,6 +927,7 @@ function wild_hero_draw_wall_cover(_hero)
                     shader_set_uniform_f(u_mode, 0);
                     shader_set_uniform_f(u_side_y, world.rows * ts + ts);   // every pixel is a top
                     shader_set_uniform_f(u_top_shade, wild_wall_settings().wall_top_shade);
+                    see_through_wall_uniform(_hero.depth - 1);   // 주인공 위에 다시 그리는 벽도 구멍을 적용합니다
                     shading = true;
                 }
                 draw_tile(tilemap_get_tileset(maps[m]), data, 0, col * ts, (r - 1) * ts);

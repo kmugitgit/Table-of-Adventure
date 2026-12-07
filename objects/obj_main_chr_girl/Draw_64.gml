@@ -149,7 +149,7 @@ for (var row = 0; row < layout.rows; row++)
             else
             {
                 codex_draw_item(item, [left + 3, top + 3, right - 3, bottom - 3], true, true);
-                if (item.kind == "tool" && item.tool_kind == "can")
+                if (inventory_holds_water(item))
                 {
                     var amount = inventory_water_amount(slot);
                     var gauge_left = left + 5;
@@ -328,7 +328,7 @@ for (var i = 0; i < array_length(slot_icons); i++)
         codex_draw_item(icon_item, [icx - size * 0.5 - 1, icy - size * 0.5 - 1, icx + size * 0.5 + 1, icy + size * 0.5 + 1],
             true, true, abs(icon_pop - 1) < 0.001, panel_alpha);
     }
-    if (icon_item.kind == "tool" && icon_item.tool_kind == "can")
+    if (inventory_holds_water(icon_item))
     {
         var amount = inventory_water_amount(icon.slot);
         var gx1 = panel_x + (icon.left + 5) * panel_scale;

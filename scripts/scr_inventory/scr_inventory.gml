@@ -90,7 +90,7 @@ function inventory_initialize()
     if (!variable_struct_exists(global.inventory_definitions, "obj_ShadowBerry")) wild_register_items();
     if (!variable_struct_exists(global.inventory_definitions, building_item_id("restaurant"))) building_register_items();
     // 기본 조합법으로 만드는 아이템(나무 작업대·횃불·나무 곡괭이·나무 도끼)
-    if (!variable_struct_exists(global.inventory_definitions, "obj_wooden_axe")) crafting_register_items();
+    if (!variable_struct_exists(global.inventory_definitions, "obj_wooden_watering_can")) crafting_register_items();
     if (!variable_global_exists("inventory_objects_bound"))
     {
         inventory_bind_objects();
@@ -289,7 +289,7 @@ function inventory_draw_hover_tooltip(_data)
             if (variable_struct_exists(food_effects, food_keys[i]))
                 array_push(rows, { kind: "line", text: food_names[i] + " +" + string(food_effects[$ food_keys[i]]) });
     }
-    // 설계도: 짓는 데 드는 재료를 "목재 x30"처럼 적습니다 (조합법과 달리 보유량은 안 적음).
+    // 설계도: 짓는 데 드는 재료를 "나무 x30"처럼 적습니다 (조합법과 달리 보유량은 안 적음).
     if (item.kind == "blueprint" && variable_struct_exists(item, "blueprint_id"))
     {
         var plan = building_blueprint(item.blueprint_id);
@@ -317,7 +317,7 @@ function inventory_draw_hover_tooltip(_data)
     }
     var extra_line = "";
     var slot = variable_struct_exists(_data, "slot") ? _data.slot : undefined;
-    if (is_struct(slot) && item.kind == "tool" && variable_struct_exists(item, "tool_kind") && item.tool_kind == "can")
+    if (is_struct(slot) && inventory_holds_water(item))
         extra_line = "물 " + string(inventory_water_amount(slot)) + " / " + string(inventory_water_capacity(slot));
     else if (is_struct(slot) && variable_struct_exists(slot, "quantity") && slot.quantity > 1)
         extra_line = "보유 " + string(slot.quantity) + "개";
@@ -1092,7 +1092,7 @@ function inventory_snapshot()
         {
             result[i] = { id: slot.id, quantity: slot.quantity };
             var item = inventory_get_item(slot.id);
-            if (item.kind == "tool" && item.tool_kind == "can") result[i].water = inventory_water_amount(slot);
+            if (inventory_holds_water(item)) result[i].water = inventory_water_amount(slot);
             if (item.kind == "tool") result[i].area_level = inventory_tool_area_level(slot);
         }
     }
@@ -1161,7 +1161,7 @@ function inventory_restore(_saved, _grant_starters = true)
             restore_slot = inventory_empty_slot();
             if (restore_slot != -1) global.inventory_slots[restore_slot] = inventory_make_slot(item_id, 1);
         }
-        if (item.kind == "tool" && item.tool_kind == "can" && restore_slot != -1)
+        if (inventory_holds_water(item) && restore_slot != -1)
             global.inventory_slots[restore_slot].water = inventory_water_amount(saved);
         if (item.kind == "tool" && restore_slot != -1)
         {
@@ -1255,9 +1255,18 @@ function market_stock_catalog()
 }
 
 
+/// 물을 담는 아이템이면 true: 농장 물뿌리개(tool can)와 water_capacity가 있는 아이템(나무 물뿌리개).
+function inventory_holds_water(_item)
+{
+    if (is_undefined(_item)) return false;
+    if (variable_struct_exists(_item, "water_capacity")) return true;
+    return _item.kind == "tool" && variable_struct_exists(_item, "tool_kind") && _item.tool_kind == "can";
+}
+
 function inventory_water_capacity(_slot)
 {
     var item = inventory_get_item(_slot.id);
+    if (!is_undefined(item) && variable_struct_exists(item, "water_capacity")) return item.water_capacity;
     var tier = !is_undefined(item) && item.kind == "tool" && item.tool_kind == "can"
         ? clamp(item.tier, 0, 4) : 0;
     var capacities = [6, 12, 18, 24, 36];
@@ -1268,6 +1277,9 @@ function inventory_water_amount(_slot)
 {
     var water = variable_struct_get(_slot, "water");
     var capacity = inventory_water_capacity(_slot);
+    // 나무 물뿌리개는 빈 채로 만들어집니다 (물 칸에서 채움).
+    var item = inventory_get_item(_slot.id);
+    if (!is_numeric(water) && !is_undefined(item) && variable_struct_exists(item, "water_capacity")) return 0;
     return is_numeric(water) ? clamp(floor(water), 0, capacity) : capacity;
 }
 
@@ -1366,7 +1378,10 @@ function workbench_recipes()
     static recipes = [
         { result: "obj_wood_board", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 10 }] },
+        // 나무 괭이(나무 10)·나무 물뿌리개(나무 8): 야생 경작 도구 (scr_wild_farm)
         { result: "obj_wooden_hoe", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 10 }] },
+        { result: "obj_wooden_watering_can", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 8 }] },
         { result: "obj_wooden_shovel", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 10 }] },
@@ -1518,11 +1533,17 @@ function crafting_item_entries()
           name: "나무 도끼", price: 15, world_frame: 1,
           description: "나무를 베는 나무 도끼.",
           stats: [{ label: "공격력", value: 10 }, { label: "벌목", value: 7 }], chop_power: 7 },
-        // 작업대에서 만드는 나무 괭이·삽: 지금은 공격력만 있고 도구 기능은 아직 없습니다 (분류는 "도구").
+        // 나무 괭이: 야생에서 들고 우클릭하면 잔디·흙·돌 바닥을 경작지로 만듭니다 (scr_wild_farm).
         { id: "obj_wooden_hoe", object: obj_wooden_hoe, kind: "gear", stackable: false,
           name: "나무 괭이", price: 12, world_frame: 1,
-          description: "나무로 만든 괭이.",
+          description: "잔디·흙·돌 바닥을 우클릭하면 경작지로 만듭니다.",
           stats: [{ label: "공격력", value: 6 }] },
+        // 나무 물뿌리개: 물 칸을 우클릭하면 물이 차고, 경작지를 우클릭하면 물 1을 써서 적십니다 (scr_wild_farm).
+        // water_capacity가 있는 아이템은 칸에 물(water)을 저장하고 핫바에 물 막대를 그립니다.
+        { id: "obj_wooden_watering_can", object: obj_wooden_watering_can, kind: "gear", stackable: false,
+          name: "나무 물뿌리개", price: 12, world_frame: 1, water_capacity: 10,
+          description: "물 칸을 우클릭해 채우고, 경작지를 우클릭해 물을 줍니다.",
+          stats: [{ label: "물 용량", value: 10 }] },
         { id: "obj_wooden_shovel", object: obj_wooden_shovel, kind: "gear", stackable: false,
           name: "나무 삽", price: 15, world_frame: 1,
           description: "나무로 만든 삽.",
@@ -1545,7 +1566,7 @@ function crafting_register_items()
             stackable: variable_struct_exists(entry, "stackable") ? entry.stackable : true
         };
         var definition = global.inventory_definitions[$ entry.id];
-        var extra_keys = ["place", "stats", "chop_power", "mine_power"];
+        var extra_keys = ["place", "stats", "chop_power", "mine_power", "water_capacity"];
         for (var k = 0; k < array_length(extra_keys); k++)
             if (variable_struct_exists(entry, extra_keys[k])) definition[$ extra_keys[k]] = entry[$ extra_keys[k]];
         // 능력치가 있는 도구는 툴팁에 설명도 보여 줍니다.

@@ -12,7 +12,10 @@ if (targeted && monster_hover_target() == noone)
     // 옆의 오브젝트가 테두리를 가리지 않도록 맨 앞에서 그립니다 (scr_outline).
     outline_request_sprite(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale);
 }
+// 주인공을 가리면 주인공 둘레만 투명하게 그립니다 (scr_see_through).
+var see_hole = stump ? false : see_through_begin(depth);   // 밑동은 투명하게 만들지 않습니다
 draw_sprite_ext(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale, 0, c_white, 1);
+see_through_end(see_hole);
 if (flash > 0)
 {
     gpu_set_fog(true, c_white, 0, 1);

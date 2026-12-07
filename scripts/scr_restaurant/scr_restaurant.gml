@@ -616,7 +616,9 @@ function restaurant_structure_draw(_inst)
             {
                 outline_request_sprite(spr_restaurant, 0, sx, sy, 1, 1);
             }
+            var see_hole = see_through_begin(depth);   // 주인공이 건물 뒤에 가려지면 둘레만 투명하게 (scr_see_through)
             draw_sprite_ext(spr_restaurant, 0, sx, sy, 1, 1, 0, tint, alpha);
+            see_through_end(see_hole);
         }
         gpu_set_texfilter(previous_filter);
     }

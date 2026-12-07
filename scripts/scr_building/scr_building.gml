@@ -289,6 +289,21 @@ function building_area_free(_col, _row, _w, _h, _ignore = undefined, _on_shelf =
             && feet.y2 > _row * BUILD_TILE && feet.y1 < (_row + _h) * BUILD_TILE) return false;
     }
 
+    // 슬라임이 서 있는 자리에도 막는 것(건축 구역·작업대 등)을 놓을 수 없습니다 (안에 갇힘). 발 상자는 monster_blocked와 같습니다.
+    if (!_over_hero)
+    {
+        var x1 = _col * BUILD_TILE, y1 = _row * BUILD_TILE;
+        var x2 = (_col + _w) * BUILD_TILE, y2 = (_row + _h) * BUILD_TILE;
+        var slime_inside = false;
+        with (GreenSlime)
+        {
+            if (slime_inside || dying) continue;
+            var feet = monster_feet(id);
+            if (x + 5 > x1 && x - 5 < x2 && feet > y1 && feet - 4 < y2) slime_inside = true;
+        }
+        if (slime_inside) return false;
+    }
+
     // 기본 사거리의 2배 밖에는 설치할 수 없습니다.
     if (hero != noone && !building_in_reach(hero, _col, _row, _w, _h)) return false;
 
@@ -355,7 +370,10 @@ function building_area_free_wild(_col, _row, _w, _h)
     // 그루터기(stump)는 기록에 남아 있으니 막고, 부서진 돌·딴 하트비트는 기록에서 빠집니다.
     for (var r = _row; r < _row + _h; r++)
         for (var c = _col; c < _col + _w; c++)
+        {
             if (is_struct(wild_resource_grid_get(c, r))) return false;
+            if (wild_farm_has_crop(c, r)) return false;   // 경작지에 심은 작물 (scr_wild_farm)
+        }
     return true;
 }
 
@@ -937,6 +955,10 @@ function placeable_restore_record(_saved)
     if (!is_string(room_name) || !is_string(item_id) || !is_numeric(col) || !is_numeric(row)) return;
     if (col < 0 || row < 0) return;
     var record = { kind: "placeable", room_name: room_name, item_id: item_id, col: floor(col), row: floor(row) };
+    // 벽에 건 횃불(wall), 심은 묘목의 심은 시각(planted_at) (scr_wild_time)
+    if (variable_struct_get(_saved, "wall") == true) record.wall = true;
+    var planted_at = variable_struct_get(_saved, "planted_at");
+    if (is_numeric(planted_at)) record.planted_at = planted_at;
     // 나무 상자 내용물: id·개수(와 물·범위)만 받아 두고, 처음 열거나 부술 때 chest_items()가 진짜 칸으로 바꿉니다.
     var saved_items = variable_struct_get(_saved, "items");
     if (is_array(saved_items))
@@ -1032,10 +1054,19 @@ function placeable_create(_record)
     // 선반 위에 놓인 것(도마)은 선반보다 한 단계 앞에 그립니다.
     if (variable_struct_exists(info, "on_shelf") && info.on_shelf && placeable_has_at("obj_wooden_shelf", _record.col, _record.row))
         inst_depth = -placeable_base_y(placeable_info("obj_wooden_shelf"), _record.row) - 1;
+    // 벽에 건 횃불: 벽 옆면 가운데, 그 벽 줄보다 한 단계 앞에 그립니다 (scr_wild_time).
+    var wall_mounted = variable_struct_exists(_record, "wall") && _record.wall;
+    if (wall_mounted)
+    {
+        var wall_pos = wild_wall_torch_position(_record.col, _record.row);
+        px = wall_pos.x;
+        py = wall_pos.y;
+        inst_depth = wall_pos.depth;
+    }
     var inst = instance_create_depth(px, py, inst_depth, info.object, {
         placed_record: _record, item_id: _record.item_id, cell_col: _record.col, cell_row: _record.row,
         hits_taken: 0, last_hit_time: -100000, flash: 0, shake_time: 0, lift: lift,
-        cell_w: placeable_cell_w(info), cell_h: placeable_cell_h(info)
+        cell_w: placeable_cell_w(info), cell_h: placeable_cell_h(info), wall_mounted: wall_mounted
     });
     inst.image_speed = 0;
     inst.image_index = placeable_frame(info);
@@ -1131,6 +1162,13 @@ function placeable_step(_hero, _allowed)
             if (shake_time > 0) shake_time = max(0, shake_time - dt);
         }
     }
+    // 벽이 사라진 벽 횃불은 바닥에 떨어집니다 (scr_wild_time).
+    if (room == rm_survival)
+    {
+        var wall_torches = [];
+        with (obj_torch) if (variable_instance_exists(id, "wall_mounted") && wall_mounted) array_push(wall_torches, id);
+        for (var wt = 0; wt < array_length(wall_torches); wt++) wild_wall_torch_check(wall_torches[wt]);
+    }
 
     if (!_allowed || _hero == noone) return;
     if (building_blocks_attack(_hero)) return;
@@ -1138,6 +1176,23 @@ function placeable_step(_hero, _allowed)
 
     // 설치 미리보기: 마우스가 가리키는 칸 (건축 구역 미리보기와 같은 방식)
     var held_id = placeable_held_item(_hero);
+    // 횃불은 벽 옆면에도 걸 수 있습니다 (코어키퍼·테라리아처럼, scr_wild_time).
+    if (held_id == "obj_torch" && room == rm_survival && variable_global_exists("wild_world") && is_struct(global.wild_world))
+    {
+        var wall_point = wild_pointer_room();
+        if (!is_undefined(wall_point))
+        {
+            var wall_col = floor(wall_point.x / BUILD_TILE);
+            var wall_row = floor(wall_point.y / BUILD_TILE);
+            if (wild_wall_shows_side(global.wild_world, wall_col, wall_row))
+            {
+                var wall_ok = wild_wall_torch_cell_ok(wall_col, wall_row) && building_in_reach(_hero, wall_col, wall_row, 1, 1);
+                ui.preview = { col: wall_col, row: wall_row, item_id: held_id, ok: wall_ok, w: 1, h: 1, wall: true };
+                if (wall_ok && mouse_check_button_pressed(mb_right)) placeable_place(_hero, held_id, wall_col, wall_row, true);
+                held_id = "";
+            }
+        }
+    }
     if (held_id != "")
     {
         var point = wild_pointer_room();
@@ -1183,9 +1238,12 @@ function placeable_step(_hero, _allowed)
     }
 }
 
-function placeable_place(_hero, _item_id, _col, _row)
+function placeable_place(_hero, _item_id, _col, _row, _wall = false)
 {
     var record = { kind: "placeable", room_name: building_room_key(), item_id: _item_id, col: _col, row: _row };
+    if (_wall) record.wall = true;   // 벽에 건 횃불
+    // 나무 묘목: 심은 시각을 기억해 두고 24시간 뒤 나무로 자랍니다 (scr_wild_time).
+    if (_item_id == "obj_wood_sapling") record.planted_at = wild_time_now();
     array_push(placeable_records(), record);
     placeable_ui().version += 1;
     placeable_create(record);
@@ -1242,6 +1300,8 @@ function placeable_draw_instance(_inst)
         if (!variable_instance_exists(id, "placed_record")) { draw_self(); continue; }
         var info = placeable_info(item_id);
         var wobble = shake_time > 0 ? round(sin(shake_time * 70) * 1 * (shake_time / 0.2)) : 0;
+        // 벽에 건 횃불은 쇠 받침과 함께 벽 옆면에 그립니다 (scr_wild_time).
+        if (variable_instance_exists(id, "wall_mounted") && wall_mounted) { wild_wall_torch_draw(id, wobble); continue; }
         var bottom = is_undefined(info) ? (cell_row + 1) * BUILD_TILE - 1 : placeable_base_y(info, cell_row);
         if (variable_instance_exists(id, "lift")) bottom -= lift;   // 선반 위에 놓인 것은 그림자도 같이 올립니다
         // 횃불은 떨어진 아이템 그림자와 비슷한 크기(가로 4, 세로 1.5), 작업대는 조금 더 큽니다.
@@ -1253,7 +1313,9 @@ function placeable_draw_instance(_inst)
         {
             outline_request_sprite(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale, depth);
         }
+        var see_hole = see_through_begin(depth);   // 주인공을 가리면 둘레만 투명하게 (scr_see_through)
         draw_sprite_ext(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale, 0, c_white, 1);
+        see_through_end(see_hole);
         if (flash > 0)
         {
             gpu_set_fog(true, c_white, 0, 1);
@@ -1397,6 +1459,12 @@ function placeable_draw_preview()
     if (is_undefined(info)) return;
     var previous_filter = gpu_get_texfilter();
     gpu_set_texfilter(false);
+    // 벽 횃불 미리보기는 벽 위에 보이도록 obj_wild_controller Draw가 그립니다 (wild_wall_torch_draw_preview).
+    if (variable_struct_exists(preview, "wall") && preview.wall)
+    {
+        gpu_set_texfilter(previous_filter);
+        return;
+    }
     var cell_x = preview.col * BUILD_TILE;
     var cell_y = preview.row * BUILD_TILE;
     building_draw_overlay(preview.ok ? BUILD_OVERLAY_OK : BUILD_OVERLAY_BLOCKED, cell_x, cell_y, preview.w, preview.h, 1);

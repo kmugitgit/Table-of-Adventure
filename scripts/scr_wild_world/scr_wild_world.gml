@@ -35,6 +35,8 @@ function wild_world_reset()
     global.wild_place_at = undefined;
     global.wild_world = undefined;
     global.wild_world_cache = undefined;
+    global.wild_farm = undefined;              // 야생 경작지·작물 (scr_wild_farm)
+    global.wild_grown_tree_state = undefined;  // 묘목에서 자란 나무 (scr_wild_time)
     item_drops_reset();
 }
 
@@ -347,6 +349,8 @@ function wild_world_build_step(_job, _budget_us)
                 world.complete = true;
                 global.wild_world_cache = world;
                 wild_world_apply_cell_changes(world);   // walls built or dug after generation
+                wild_grown_trees_spawn(world);           // 묘목에서 자란 나무 (scr_wild_time)
+                wild_farm_spawn_room(world);             // 경작지·젖은 땅 타일과 작물 (scr_wild_farm)
                 wild_world_place_player();
                 randomize(); // generation fixed the random seed; give the rest of the game fresh rolls
                 minimap_invalidate();
@@ -629,7 +633,9 @@ function wild_world_snapshot()
         seed: seed,
         explored_runs: runs,
         resources: resources,
-        cell_changes: wild_cell_changes(seed)
+        cell_changes: wild_cell_changes(seed),
+        farm: wild_farm_snapshot(),                 // 경작지·작물 (scr_wild_farm)
+        grown_trees: wild_grown_trees_snapshot()    // 묘목에서 자란 나무 (scr_wild_time)
     };
 }
 
@@ -647,9 +653,13 @@ function wild_world_restore(_saved)
         global.wild_explored = undefined;
         global.wild_resource_states = undefined;
         global.wild_cell_changes = undefined;
+        global.wild_farm = undefined;
+        global.wild_grown_tree_state = undefined;
         return;
     }
     global.wild_seed = seed;
+    wild_farm_restore(variable_struct_get(_saved, "farm"), seed);
+    wild_grown_trees_restore(variable_struct_get(_saved, "grown_trees"), seed);
 
     global.wild_explored = undefined;
     var runs = variable_struct_get(_saved, "explored_runs");
@@ -681,6 +691,8 @@ function wild_world_restore(_saved)
             var stump = variable_struct_get(state, "stump");
             var removed = variable_struct_get(state, "removed");
             resources[$ keys[i]] = { hp: is_numeric(hp) ? hp : 0, stump: stump == true, removed: removed == true };
+            var picked_at = variable_struct_get(state, "picked_at");   // 그림자베리를 딴 시각 (scr_wild_time)
+            if (is_numeric(picked_at) && picked_at >= 0) resources[$ keys[i]].picked_at = picked_at;
         }
     }
     global.wild_resource_states = { seed: seed, cells: resources };

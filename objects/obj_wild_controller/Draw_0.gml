@@ -12,5 +12,10 @@ if (!is_undefined(hover))
     // so trees, stones and the hero cover it.
 }
 
+// 벽 횃불 설치 미리보기: 벽 위에 보이도록 여기서 그립니다 (scr_wild_time).
+var torch_preview = placeable_ui().preview;
+if (is_struct(torch_preview) && variable_struct_exists(torch_preview, "wall") && torch_preview.wall)
+    wild_wall_torch_draw_preview(torch_preview.col, torch_preview.row, torch_preview.ok);
+
 draw_set_color(old_colour);
 draw_set_alpha(old_alpha);

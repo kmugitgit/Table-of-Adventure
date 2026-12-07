@@ -838,6 +838,7 @@ game_clock_advance = function(_seconds)
     _seconds *= global.developer.clock_rate;
     game_minutes += max(0, _seconds) * game_minutes_per_second;
     farming_advance(max(0, _seconds) * game_minutes_per_second);
+    wild_farm_advance(max(0, _seconds) * game_minutes_per_second);   // 야생 경작지 작물 (scr_wild_farm)
     cooking_advance(max(0,_seconds));
 };
 

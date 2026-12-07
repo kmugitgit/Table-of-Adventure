@@ -18,6 +18,10 @@ hover = undefined;
 hover_tile = undefined;
 
 var hero = instance_find(obj_main_chr_girl, 0);
+// 심은 지 48시간이 지난 나무 묘목은 나무가 됩니다 (scr_wild_time).
+wild_saplings_step(hero);
+// 주인공이 오브젝트·벽에 가려지면 그 둘레를 투명하게 (scr_see_through).
+see_through_update(hero);
 if (hero == noone) exit;
 if (!(instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked)) monster_spawn_step(id, hero, dt);
 if (player_is_dead() || hero.inventory_open) exit;
@@ -49,6 +53,9 @@ if (is_struct(slot))
     var item = inventory_get_item(slot.id);
     holding_rod = !is_undefined(item) && item.kind == "tool" && item.tool_kind == "rod";
 }
+// 경작: 나무 괭이·나무 물뿌리개·씨앗 우클릭, 다 자란 작물 수확 (scr_wild_farm). 했으면 이 클릭은 공격하지 않습니다.
+if (!holding_rod && wild_farm_step(hero, point, hover, id)) exit;
+
 // Holding the button keeps swinging; a swing at empty ground still plays the attack.
 // Berry bushes are picked with a click (one berry each), not swung at.
 var on_bush = !is_undefined(hover) && hover.inst != noone && instance_exists(hover.inst)

@@ -5,6 +5,7 @@
 //   from u_col0: +1 left end, +2 right end).
 // u_mode 1, floor sides: the same side shading in every 16 px row.
 // u_mode 2, wall foot in the water: the dark end of the side shading, carried on.
+// u_hole (x, y, radius, strength): see-through circle around the hidden hero (scr_see_through).
 varying vec2 v_vTexcoord;
 varying vec4 v_vColour;
 varying vec2 v_vWorld;
@@ -13,6 +14,7 @@ uniform float u_side_y;
 uniform float u_top_shade;
 uniform float u_col0;
 uniform float u_ends[64];
+uniform vec4 u_hole;
 const vec3 shade_colour = vec3(18.0, 10.0, 24.0) / 255.0;
 
 float side_shade(float py)
@@ -50,5 +52,7 @@ void main()
         }
     }
     colour.rgb = mix(colour.rgb, shade_colour, clamp(a, 0.0, 0.85));
+    float hole_out = smoothstep(u_hole.z * 0.6, u_hole.z, distance(v_vWorld, u_hole.xy));
+    colour.a *= mix(1.0, mix(0.22, 1.0, hole_out), u_hole.w);
     gl_FragColor = colour;
 }

@@ -21,6 +21,7 @@ ui_panel_anim = ui_tween_toward(ui_panel_anim, 1, 0.24);
 
 if (global.developer.open) { developer_draw(); exit; }
 draw_game_hud();
+wild_time_draw_hud(id);   // 야생 전용 시계: 화면 위 가운데 (scr_wild_time)
 player_stats_draw_hud(id);
 minimap_draw(id);
 if(global.minimap.expanded)exit;

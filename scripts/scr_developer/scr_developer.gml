@@ -131,7 +131,7 @@ function developer_rows()
                 ["완료된 요리 모두 받기","collect","action"],["새 손님 부르기","customer","action"],
                 ["선택 요리 판매 가격","price","number"],["첫 조리 단계 시간 (초)","duration","number"],
                 ["현재 주문 정답 요리 지급","answer","action"],["현재 주문 정답 제출","serve","action"],
-                ["야생 식당: 설계도 + 목재·돌 150개 지급","wild_restaurant_kit","action"]];break;
+                ["야생 식당: 설계도 + 나무·돌 150개 지급","wild_restaurant_kit","action"]];break;
         case 4:
             var entry=global.fishing_entries[d.fish];var status=h==noone?"없음":h.fishing.state;
             rows=[["이전 물고기","fish_prev","action"],["다음 물고기","fish_next","action"],
@@ -217,7 +217,7 @@ function developer_action(_key)
             // 야생 식당 테스트용: 설계도 1장, 건설·업그레이드 재료 (건설 30/15 + 업그레이드 40/20, 60/40)
             developer_give(building_item_id("restaurant"),1);
             for(var k=0;k<2;k++){developer_give("obj_wood",75);developer_give("obj_stone",75);}
-            d.message="식당 설계도 1장, 목재·돌 150개씩 지급 (가방 공간이 모자라면 덜 들어가요)";break;
+            d.message="식당 설계도 1장, 나무·돌 150개씩 지급 (가방 공간이 모자라면 덜 들어가요)";break;
         case "bag":var old=array_length(global.inventory_slots);if(old<INVENTORY_MAX_SLOTS){array_resize(global.inventory_slots,INVENTORY_MAX_SLOTS);for(var i=old;i<INVENTORY_MAX_SLOTS;i++)global.inventory_slots[i]=undefined;}developer_refresh_shop();break;
         case "delete_slot":global.inventory_slots[d.slot]=undefined;developer_refresh_shop();break;
         case "select_slot":if(h!=noone)h.inventory_selected_slot=d.slot;break;

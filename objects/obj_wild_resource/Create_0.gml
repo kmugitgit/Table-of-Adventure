@@ -12,6 +12,8 @@ var def = wild_resource_kind(resource_kind);
 max_hp = def.hp;
 if (!variable_instance_exists(id, "hp")) hp = max_hp;
 if (!variable_instance_exists(id, "stump")) stump = false;
+// 그림자베리 덤불을 처음 딴 인게임 시각 (-1: 따지 않음). 24시간 뒤 밤에 다시 자랍니다 (scr_wild_time).
+if (!variable_instance_exists(id, "picked_at")) picked_at = -1;
 if (!variable_instance_exists(id, "cell_col")) cell_col = floor(x / 16);
 if (!variable_instance_exists(id, "cell_row")) cell_row = floor(y / 16);
 if (!variable_instance_exists(id, "cell_key")) cell_key = string(cell_col) + "_" + string(cell_row);

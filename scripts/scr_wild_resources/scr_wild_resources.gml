@@ -25,7 +25,7 @@ function wild_resource_kind(_kind)
     static kinds = {
         tree: {
             family: "tree", object: obj_tree, hp: 60, footprint_w: 1, footprint_h: 1,
-            drop_item: "obj_wood", drop_min: 3, drop_max: 5,
+            drop_item: "obj_wood", drop_min: 4, drop_max: 6,
             bonus_item: "obj_wood_sapling", bonus_chance: 0.5,
             fruit_item: "", fruit_min: 0, fruit_max: 0, fruit_chance: 0,
             regen_delay: 10, regen_per_second: 4,   // 10 s after the last hit
@@ -36,7 +36,7 @@ function wild_resource_kind(_kind)
         // Same as a tree, but has a always drops 1-2 honey apples when chopped down.
         apple_tree: {
             family: "tree", object: obj_apple_tree, hp: 60, footprint_w: 1, footprint_h: 1,
-            drop_item: "obj_wood", drop_min: 3, drop_max: 5,
+            drop_item: "obj_wood", drop_min: 4, drop_max: 6,
             bonus_item: "obj_wood_sapling", bonus_chance: 0.5,
             fruit_item: "obj_HoneyApple", fruit_min: 1, fruit_max: 2, fruit_chance: 1,
             regen_delay: 10, regen_per_second: 4,
@@ -56,10 +56,11 @@ function wild_resource_kind(_kind)
             map_colour: make_color_rgb(48, 104, 52)
         },
         // 하트비트: 흙·잔디에 2~4개씩 모여 자라는 작물. 클릭하면 하나 수확하고 사라집니다.
+        // 수확하면 50% 확률로 하트비트 씨앗도 하나 나옵니다 (경작지에 심을 수 있음, scr_wild_farm).
         heartbeet: {
             family: "bush", object: obj_Heartbeet_crop, hp: 1, footprint_w: 1, footprint_h: 1,
             drop_item: "crop_HeartBeet_normal", drop_min: 1, drop_max: 1,
-            bonus_item: "", bonus_chance: 0,
+            bonus_item: "obj_HeartBeet_seed", bonus_chance: 0.5,
             fruit_item: "", fruit_min: 0, fruit_max: 0, fruit_chance: 0,
             regen_delay: 0, regen_per_second: 0,
             chunk_every: 0, chunk_item: "",
@@ -99,7 +100,7 @@ function wild_register_items()
     // Name the objects directly: with "remove unused assets" on, objects only reached through
     // asset_get_index are left out of the build and their sprites never show.
     var materials = [
-        { id: "obj_wood", object: obj_wood, name: "목재", price: 2, description: "시작의 숲 나무를 베어 얻은 목재." },
+        { id: "obj_wood", object: obj_wood, name: "나무", price: 2, description: "시작의 숲 나무를 베어 얻은 나무." },
         { id: "obj_stone", object: obj_stone, name: "돌", price: 2, description: "시작의 숲 바위를 깨서 얻은 돌." },
         { id: "obj_wood_sapling", object: obj_wood_sapling, name: "나무 묘목", price: 3, description: "나무를 베면 가끔 얻는 묘목.",
           // 들고 오른쪽 클릭하면 심습니다 (scr_building placeable). 설치 후 모습은 2번 프레임.
@@ -309,8 +310,12 @@ function wild_resource_state(_seed)
 
 function wild_resource_save(_res)
 {
+    // 야생을 나가거나 다시 만드는 중에는 월드가 없습니다. 그때는 저장할 것이 없습니다.
+    if (!variable_global_exists("wild_world") || !is_struct(global.wild_world)) return;
     var cells = wild_resource_state(global.wild_world.seed);
-    cells[$ _res.cell_key] = { hp: _res.hp, stump: _res.stump, removed: _res.removed };
+    var state = { hp: _res.hp, stump: _res.stump, removed: _res.removed };
+    if (variable_instance_exists(_res, "picked_at") && _res.picked_at >= 0) state.picked_at = _res.picked_at;
+    cells[$ _res.cell_key] = state;
 }
 
 // ---- Placement -----------------------------------------------------------------
@@ -431,7 +436,8 @@ function wild_resource_create(_world, _kind, _col, _row, _key, _saved)
         : (def.family == "bush" ? -(_row * 16 + def.footprint_h * 16 - 1) : -(_row + def.footprint_h) * 16);
     var inst = instance_create_depth(px, py, base_depth, def.object, {
         resource_kind: _kind, cell_col: _col, cell_row: _row, cell_key: _key,
-        hp: is_struct(_saved) ? _saved.hp : def.hp, stump: is_struct(_saved) ? _saved.stump : false
+        hp: is_struct(_saved) ? _saved.hp : def.hp, stump: is_struct(_saved) ? _saved.stump : false,
+        picked_at: is_struct(_saved) && variable_struct_exists(_saved, "picked_at") ? _saved.picked_at : -1
     });
     wild_resource_paint_map(_world, inst);
     // Remembered so re-entering the room puts the same resource back without
@@ -478,7 +484,8 @@ function wild_resources_restore(_world, _from, _count)
         var def = wild_resource_kind(rec.kind);
         instance_create_depth(rec.x, rec.y, rec.depth, rec.object, {
             resource_kind: rec.kind, cell_col: rec.col, cell_row: rec.row, cell_key: rec.key,
-            hp: is_struct(saved) ? saved.hp : def.hp, stump: is_struct(saved) ? saved.stump : false
+            hp: is_struct(saved) ? saved.hp : def.hp, stump: is_struct(saved) ? saved.stump : false,
+            picked_at: is_struct(saved) && variable_struct_exists(saved, "picked_at") ? saved.picked_at : -1
         });
     }
     return last;
@@ -600,10 +607,13 @@ function wild_bush_pick(_hero, _res)
     if (!wild_resource_pickable(_res)) return false;
     var def = wild_resource_kind(_res.resource_kind);
     var base = wild_resource_base(_res);
+    // 그림자베리: 가득 찬 덤불에서 처음 딴 시각을 기억합니다. 24시간 뒤 밤에 다시 가득 찹니다 (scr_wild_time).
+    if (_res.hp >= _res.max_hp) _res.picked_at = wild_time_now();
     _res.hp -= 1;
     _res.shake_time = 0.15;
     sfx_play(snd_harvest_berry, 0.06);
     wild_resource_drop(def.drop_item, 1, base);
+    if (def.bonus_item != "" && random(1) < def.bonus_chance) wild_resource_drop(def.bonus_item, 1, base);
     // 하트비트처럼 한 번 따면 사라지는 작물: 칸을 비우고 다시 나오지 않게 기록합니다.
     if (variable_struct_exists(def, "remove_on_pick") && def.remove_on_pick)
     {
