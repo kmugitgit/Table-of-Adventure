@@ -273,7 +273,7 @@ function cooking_collect(_index)
     var stations = global.cooking_state.stations;
     if (_index < 0 || _index >= array_length(stations) || stations[_index].state != "ready") return false;
     var item = cooking_station_item(_index);
-    if (is_undefined(item) || inventory_stack_add(item.id, 1) != 0) { cooking_notice("인벤토리가 가득 찼습니다. 칸을 비워 주세요."); return false; }
+    if (is_undefined(item) || inventory_stack_add(item.id, 1) != 0) { cooking_notice("가방이 가득 찼습니다."); return false; }
     inventory_notify_gain(item.id, 1);
     global.cooking_state.stations[_index] = cooking_empty_station(stations[_index].kind);
     return true;

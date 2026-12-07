@@ -10,15 +10,34 @@ function outline_requests()
 }
 
 /// 스프라이트의 테두리를 신청합니다 (그릴 때와 같은 위치·배율).
-function outline_request_sprite(_sprite, _image, _x, _y, _xscale, _yscale)
+/// _depth: 신청한 것의 깊이. 주면 그보다 앞(깊이가 작은) 주인공·식당 손님이 테두리를 가립니다.
+function outline_request_sprite(_sprite, _image, _x, _y, _xscale, _yscale, _depth = undefined)
 {
-    array_push(outline_requests(), { kind: 0, sprite: _sprite, image: _image, x: _x, y: _y, xs: _xscale, ys: _yscale });
+    array_push(outline_requests(), { kind: 0, sprite: _sprite, image: _image, x: _x, y: _y, xs: _xscale, ys: _yscale, depth: _depth });
 }
 
 /// 선반 오토타일 한 칸(16x16)의 테두리를 신청합니다. _x, _y는 칸의 왼쪽 위.
-function outline_request_cell(_cell, _x, _y)
+function outline_request_cell(_cell, _x, _y, _depth = undefined)
 {
-    array_push(outline_requests(), { kind: 1, cell: _cell, x: _x, y: _y });
+    array_push(outline_requests(), { kind: 1, cell: _cell, x: _x, y: _y, depth: _depth });
+}
+
+/// 테두리 위로 보여야 하는 것: 신청한 것보다 앞에 선 주인공과 식당 손님. 그 모양만큼 테두리를 지웁니다.
+/// 지금 그리는 대상은 테두리 표면이고, (_left, _top)이 표면의 왼쪽 위에 해당하는 방 좌표입니다.
+function outline_cut_occluders(_req, _left, _top)
+{
+    if (!variable_struct_exists(_req, "depth") || !is_numeric(_req.depth)) return;
+    with (obj_main_chr_girl)
+    {
+        if (depth >= _req.depth) continue;
+        draw_sprite_ext(sprite_index, image_index, x - _left, y - _top, image_xscale, image_yscale, 0, c_white, 1);
+    }
+    if (!object_exists(obj_restaurant_customer)) return;
+    with (obj_restaurant_customer)
+    {
+        if (kind != "customer" || depth >= _req.depth) continue;
+        draw_sprite_ext(sprite_index, image_index, x - _left, y - _top, image_xscale, image_yscale, 0, c_white, 1);
+    }
 }
 
 function outline_draw_silhouette(_req, _dx, _dy)
@@ -82,6 +101,8 @@ function outline_flush()
         // 몸이 있는 자리는 지워서 바깥 고리만 남깁니다.
         gpu_set_blendmode_ext(bm_zero, bm_inv_src_alpha);
         outline_draw_silhouette(req, 1, 1);
+        // 앞에 선 주인공·손님 자리도 지워서 테두리가 그 위로 나오지 않게 합니다.
+        outline_cut_occluders(req, left - 1, top - 1);
         gpu_set_blendmode(bm_normal);
         surface_reset_target();
         draw_surface_part(global.outline_surface, 0, 0, sw, sh, left - 1, top - 1);

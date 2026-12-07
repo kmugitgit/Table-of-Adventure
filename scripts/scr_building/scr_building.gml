@@ -194,6 +194,14 @@ function building_restore(_saved)
         if (variable_struct_get(area, "shelves_done") == true) record.shelves_done = true;
         var shelves_ver = variable_struct_get(area, "shelves_ver");
         if (is_numeric(shelves_ver)) record.shelves_ver = floor(shelves_ver);
+        // 식당 메뉴판 칸 (메뉴 id, 빈 칸 "") (scr_restaurant_service)
+        var menu = variable_struct_get(area, "menu");
+        if (is_array(menu))
+        {
+            record.menu = [];
+            for (var m = 0; m < min(array_length(menu), 32); m++)
+                array_push(record.menu, (is_string(menu[m]) && !is_undefined(restaurant_menu_entry(menu[m]))) ? menu[m] : "");   // 빈 칸은 ""
+        }
         array_push(global.build_areas, record);
     }
 }
@@ -589,7 +597,6 @@ function building_remove(_hero, _inst)
     {
         restaurant_spill_inside(_inst.area);
         with (obj_restaurant) if (area_inst == _inst) instance_destroy();
-        building_message("식당을 철거했어요. 설계도는 돌려받아요.");
     }
     var areas = building_areas();
     for (var i = array_length(areas) - 1; i >= 0; i--)
@@ -604,7 +611,6 @@ function building_remove(_hero, _inst)
     {
         var feet = item_drop_hero_point(_hero);
         item_drop_create(item_id, 1, feet.x, feet.y, building_room_key());
-        building_message("가방이 가득 차서 설계도를 바닥에 내려놨어요.");
     }
 }
 
@@ -692,12 +698,12 @@ function building_construct(_inst)
 {
     var blueprint = building_blueprint(_inst.blueprint_id);
     if (is_undefined(blueprint)) return;
-    if (_inst.area.built) { building_message("이미 건설했어요."); return; }
+    if (_inst.area.built) return;
     var materials = blueprint.materials;
     for (var i = 0; i < array_length(materials); i++)
         if (building_item_count(materials[i].id) < materials[i].count)
         {
-            building_message("재료가 부족해요.");
+            building_message("재료가 부족합니다.");
             return;
         }
     for (var i = 0; i < array_length(materials); i++) building_take_items(materials[i].id, materials[i].count);
@@ -707,10 +713,8 @@ function building_construct(_inst)
         _inst.area.level = 1;
         restaurant_area_uid(_inst.area);
         restaurant_spawn_structure(_inst);
-        building_message(blueprint.structure_name + "을 지었어요! 문 앞에서 F로 들어가요.");
         sfx_play(snd_pickup_item, 0.08);
     }
-    else building_message("재료를 사용해 건설했어요.");
     building_ui().menu = noone;
 }
 
@@ -1247,7 +1251,7 @@ function placeable_draw_instance(_inst)
         else draw_ground_shadow(x, bottom, 6, 2);
         if (!is_undefined(info) && info.outline && placeable_ui().target == id)
         {
-            outline_request_sprite(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale);
+            outline_request_sprite(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale, depth);
         }
         draw_sprite_ext(sprite_index, image_index, x + wobble, y, image_xscale, image_yscale, 0, c_white, 1);
         if (flash > 0)
@@ -1302,6 +1306,8 @@ function seat_step(_hero)
     var target = placeable_ui().target;
     if (!instance_exists(target) || target.object_index != obj_wooden_chair
         || point_distance(_hero.x, _hero.y, target.x, target.y) > BOARD_REACH) return;
+    // 식당 손님이 쓰는 의자에는 앉을 수 없습니다 (scr_restaurant_service).
+    if (restaurant_chair_taken(target)) return;
     _hero.seat = target;
     _hero.seat_from_x = _hero.x;   // 일어날 때 돌아올 자리
     _hero.seat_from_y = _hero.y;
@@ -1368,7 +1374,7 @@ function placeable_shelf_draw(_inst)
         gpu_set_texfilter(false);
         if (!is_undefined(info) && info.outline && ui.target == id)
         {
-            outline_request_cell(shelf_cell, gx, gy);
+            outline_request_cell(shelf_cell, gx, gy, depth);
         }
         placeable_shelf_draw_cell(shelf_cell, gx, gy, 1, c_white);
         if (flash > 0)

@@ -450,6 +450,8 @@ if (!instance_exists(obj_title_menu) || !obj_title_menu.gameplay_input_blocked)
 
 // 나무 상자 창과 상자 칸 툴팁 (열려 있을 때만, scr_inventory "나무 상자")
 chest_draw(id, hover_enabled);
+// 식당 메뉴판 창 (식당 안에서 M, scr_restaurant_service)
+restaurant_menu_draw(id, hover_enabled);
 // 나무 도마 창 (열려 있을 때만, scr_inventory "나무 도마")
 cutting_board_draw(id, hover_enabled);
 // 아이템 설명창(툴팁)과 기본 조합 패널은 핫바 위 아이템 이름보다 나중에 그려서 이름이 설명창을 가리지 않게 합니다.
@@ -543,6 +545,8 @@ if (!inventory_open && !input_blocked && windmill != noone && windmill.player_at
 
 // 야생 식당 문 앞 F 안내 (scr_restaurant)
 restaurant_draw_door_hint(id);
+// 식당 손님 말풍선, E 건네기 안내, +G 표시 (scr_restaurant_service)
+restaurant_service_draw_gui(id);
 
 fishing_draw_gui(id);
 

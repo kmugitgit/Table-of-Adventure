@@ -812,15 +812,55 @@ function inventory_pickup(_player, _slot_index, _take_half)
     return true;
 }
 
+// ---- 가방·상자 칸 공통 접근 (드래그) -------------------------------------------------
+// 드래그 함수들(inventory_hold_left/right, inventory_distribute_held, inventory_drag_*)은 칸 번호로 일합니다.
+// INVENTORY_CHEST_BASE 이상의 번호는 지금 열린 나무 상자의 칸(번호 - INVENTORY_CHEST_BASE)입니다.
+// 그래서 가방과 상자 사이에서도 인벤토리처럼 끌어서 나눠 놓을 수 있습니다.
+#macro INVENTORY_CHEST_BASE 1000
+
+function inventory_slot_valid(_index)
+{
+    if (_index >= INVENTORY_CHEST_BASE)
+    {
+        var hero = instance_find(obj_main_chr_girl, 0);
+        return hero != noone && chest_open(hero) && _index - INVENTORY_CHEST_BASE < CHEST_SLOTS;
+    }
+    return _index >= 0 && _index < array_length(global.inventory_slots);
+}
+
+function inventory_slot_get(_index)
+{
+    if (!inventory_slot_valid(_index)) return undefined;
+    if (_index >= INVENTORY_CHEST_BASE)
+    {
+        var chest_slots = chest_items(chest_record(instance_find(obj_main_chr_girl, 0)));
+        return chest_slots[_index - INVENTORY_CHEST_BASE];
+    }
+    return global.inventory_slots[_index];
+}
+
+function inventory_slot_set(_index, _value)
+{
+    if (!inventory_slot_valid(_index)) return;
+    if (_index >= INVENTORY_CHEST_BASE)
+    {
+        var record = chest_record(instance_find(obj_main_chr_girl, 0));
+        chest_items(record);
+        record.items[_index - INVENTORY_CHEST_BASE] = _value;
+        return;
+    }
+    global.inventory_slots[_index] = _value;
+}
+
 function inventory_hold_left(_player, _slot_index)
 {
     if (!is_struct(_player.inventory_held_stack)
-        || _slot_index < 0 || _slot_index >= array_length(global.inventory_slots)) return false;
+        || !inventory_slot_valid(_slot_index)) return false;
     var held = _player.inventory_held_stack;
-    var target = global.inventory_slots[_slot_index];
+    var target = inventory_slot_get(_slot_index);
     if (!is_struct(target))
     {
-        global.inventory_slots[_slot_index] = held;
+        inventory_slot_set(_slot_index, held);
         _player.inventory_held_stack = undefined;
         _player.inventory_held_source = -1;
         return true;
@@ -839,7 +879,7 @@ function inventory_hold_left(_player, _slot_index)
         }
         return true;
     }
-    global.inventory_slots[_slot_index] = held;
+    inventory_slot_set(_slot_index, held);
     _player.inventory_held_stack = target;
     _player.inventory_held_source = _slot_index;
     return true;
@@ -848,11 +888,11 @@ function inventory_hold_left(_player, _slot_index)
 function inventory_hold_right(_player, _slot_index)
 {
     if (!is_struct(_player.inventory_held_stack)
-        || _slot_index < 0 || _slot_index >= array_length(global.inventory_slots)) return false;
+        || !inventory_slot_valid(_slot_index)) return false;
     var held = _player.inventory_held_stack;
     var item = inventory_get_item(held.id);
     if (is_undefined(item)) return false;
-    var target = global.inventory_slots[_slot_index];
+    var target = inventory_slot_get(_slot_index);
     if (!inventory_item_stackable(item))
     {
         if (is_undefined(target)) return inventory_hold_left(_player, _slot_index);
@@ -860,7 +900,7 @@ function inventory_hold_right(_player, _slot_index)
     }
     if (is_undefined(target))
     {
-        global.inventory_slots[_slot_index] = inventory_make_slot(held.id, 1);
+        inventory_slot_set(_slot_index, inventory_make_slot(held.id, 1));
     }
     else if (target.id == held.id && target.quantity < 99)
     {
@@ -889,7 +929,7 @@ function inventory_distribute_held(_player, _slot_indices)
     for (var i = 0; i < array_length(_slot_indices); i++)
     {
         var slot_index = _slot_indices[i];
-        var target = global.inventory_slots[slot_index];
+        var target = inventory_slot_get(slot_index);
         if (is_undefined(target))
         {
             array_push(valid_slots, slot_index);
@@ -907,8 +947,8 @@ function inventory_distribute_held(_player, _slot_indices)
     for (var i = 0; i < count; i++)
     {
         var slot_index = valid_slots[i];
-        var target = global.inventory_slots[slot_index];
-        if (is_undefined(target)) global.inventory_slots[slot_index] = inventory_make_slot(held.id, each);
+        var target = inventory_slot_get(slot_index);
+        if (is_undefined(target)) inventory_slot_set(slot_index, inventory_make_slot(held.id, each));
         else target.quantity += each;
     }
     held.quantity -= each * count;
@@ -948,7 +988,7 @@ function inventory_collect_matching(_player, _id)
 
 function inventory_drag_snapshot(_slot_index)
 {
-    var slot = global.inventory_slots[_slot_index];
+    var slot = inventory_slot_get(_slot_index);
     if (!is_struct(slot)) return { index: _slot_index, occupied: false };
     var snapshot=inventory_copy_stack(slot,slot.quantity);
     snapshot.index=_slot_index;snapshot.occupied=true;
@@ -962,8 +1002,8 @@ function inventory_drag_restore_preview(_player)
     {
         var snapshot = _player.inventory_drag_snapshots[i];
         if (snapshot.occupied)
-            global.inventory_slots[snapshot.index] = inventory_copy_stack(snapshot, snapshot.quantity);
-        else global.inventory_slots[snapshot.index] = undefined;
+            inventory_slot_set(snapshot.index, inventory_copy_stack(snapshot, snapshot.quantity));
+        else inventory_slot_set(snapshot.index, undefined);
     }
     _player.inventory_held_stack = inventory_copy_stack(_player.inventory_drag_baseline,_player.inventory_drag_baseline.quantity);
 }
@@ -1106,7 +1146,13 @@ function inventory_restore(_saved, _grant_starters = true)
         var item = inventory_get_item(item_id);
         if (is_undefined(item) || item.kind == "bag") continue;
         var restore_slot = -1;
-        if (inventory_item_stackable(item))
+        // 저장한 칸 그대로 되돌립니다 (예전에는 앞 칸부터 채워서 칸 위치가 바뀌었습니다).
+        if (i < count && !is_struct(global.inventory_slots[i]))
+        {
+            restore_slot = i;
+            global.inventory_slots[i] = inventory_make_slot(item_id, inventory_item_stackable(item) ? min(99, floor(quantity)) : 1);
+        }
+        else if (inventory_item_stackable(item))
         {
             inventory_stack_add(item_id, floor(quantity));
         }
@@ -2106,8 +2152,9 @@ function chest_step(_hero)
         if (pressed || !_hero.inventory_open || !instance_exists(state.inst)
             || point_distance(_hero.x, _hero.y, state.inst.x, state.inst.y) > CHEST_REACH)
         {
-            chest_close(_hero);
+            // 가방을 먼저 닫아야 상자 칸으로 끌던 미리보기가 상자에 제대로 되돌아갑니다.
             if (_hero.inventory_open) _hero.inventory_close();
+            chest_close(_hero);
         }
         else state.inst.image_index = CHEST_FRAME_OPEN;
         return;
@@ -2251,6 +2298,14 @@ function chest_hover_index(_layout)
 
 /// 인벤토리가 열려 있을 때 플레이어 Step에서 부릅니다.
 /// 마우스가 상자 창 위에 있으면 true (이때는 아이템 버리기를 막습니다).
+/// 끌기 중 마우스가 가리키는 상자 칸 (INVENTORY_CHEST_BASE + 칸), 없으면 -1.
+function chest_drag_pointer(_hero)
+{
+    if (!chest_open(_hero)) return -1;
+    var index = chest_hover_index(chest_layout(_hero));
+    return index < 0 ? -1 : INVENTORY_CHEST_BASE + index;
+}
+
 function chest_handle_input(_hero, _left_pressed, _right_pressed)
 {
     if (!chest_open(_hero)) return false;
@@ -2273,6 +2328,25 @@ function chest_handle_input(_hero, _left_pressed, _right_pressed)
     if (keyboard_check(vk_shift) && !has_held)
     {
         changed = chest_move_to_bag(record, index);
+    }
+    else if (has_held)
+    {
+        // 들고 있으면 인벤토리처럼 끌기를 시작합니다 (왼쪽: 끌어서 나눠 놓기, 오른쪽: 지나가는 칸마다 하나씩).
+        // 놓는 것은 주인공 Step의 끌기 처리(inventory_drag_add_slot / inventory_hold_left)가 합니다.
+        var drag_index = INVENTORY_CHEST_BASE + index;
+        if (_left_pressed)
+        {
+            _hero.inventory_drag_mode = "left";
+            _hero.inventory_drag_slots = [drag_index];
+            _hero.inventory_drag_baseline = inventory_copy_stack(held, held.quantity);
+            _hero.inventory_drag_snapshots = [inventory_drag_snapshot(drag_index)];
+        }
+        else
+        {
+            _hero.inventory_drag_mode = "right";
+            _hero.inventory_drag_slots = [drag_index];
+            changed = inventory_hold_right(_hero, drag_index);
+        }
     }
     else if (_left_pressed)
     {
@@ -2333,6 +2407,9 @@ function chest_handle_input(_hero, _left_pressed, _right_pressed)
                 slot.quantity -= take;
                 if (slot.quantity <= 0) record.items[index] = undefined;
                 changed = true;
+                // 가방처럼 집은 채로 오른쪽 버튼을 끌면 지나가는 칸마다 하나씩 놓습니다.
+                _hero.inventory_drag_mode = "right";
+                _hero.inventory_drag_slots = [INVENTORY_CHEST_BASE + index];
             }
         }
         else if (inventory_item_stackable(inventory_get_item(held.id)))
@@ -2740,7 +2817,7 @@ function cutting_board_animate(_state)
             cutting_board_set_slot(_state, undefined);
             sfx_play(snd_pickup_item, 0.08);
         }
-        else cutting_board_say(_state, "가방이 가득 찼어요. 클릭해서 꺼내 주세요.");
+        else cutting_board_say(_state, "가방이 가득 찼습니다.");
     }
 }
 
@@ -2890,8 +2967,6 @@ function cutting_board_cut(_state, _layout, _gx1, _gy1, _gx2, _gy2)
             _state.phase = "settle";
             _state.timer = 0.35;
         }
-        else if (_state.cuts == BOARD_CUTS_NEEDED)
-            cutting_board_say(_state, "이 재료로 썰어 만드는 것은 아직 없어요.");
     }
     return true;
 }
@@ -2932,7 +3007,6 @@ function cutting_board_handle_input(_hero, _left_pressed, _right_pressed, _right
             state.stroke_x = pointer_x;
             state.stroke_y = pointer_y;
         }
-        else if (state.phase == "empty") cutting_board_say(state, "먼저 재료를 올려 주세요.");
         return true;
     }
 
@@ -2940,8 +3014,8 @@ function cutting_board_handle_input(_hero, _left_pressed, _right_pressed, _right
     if (is_struct(held))
     {
         // 올리기: 들고 있는 것에서 하나만 도마에 놓습니다.
-        if (is_struct(state.slot)) { cutting_board_say(state, "도마에는 하나씩만 올릴 수 있어요."); return true; }
-        if (!cutting_board_accepts(held.id)) { cutting_board_say(state, "작물이나 열매만 올릴 수 있어요."); return true; }
+        if (is_struct(state.slot)) return true;
+        if (!cutting_board_accepts(held.id)) { cutting_board_say(state, "올릴 수 없는 아이템입니다."); return true; }
         cutting_board_set_slot(state, inventory_copy_stack(held, 1));
         held.quantity -= 1;
         if (held.quantity <= 0)
@@ -2958,7 +3032,7 @@ function cutting_board_handle_input(_hero, _left_pressed, _right_pressed, _right
     var slot = state.slot;
     if (keyboard_check(vk_shift))
     {
-        if (inventory_stack_add(slot.id, slot.quantity) > 0) { cutting_board_say(state, "가방이 가득 찼어요."); return true; }
+        if (inventory_stack_add(slot.id, slot.quantity) > 0) { cutting_board_say(state, "가방이 가득 찼습니다."); return true; }
         cutting_board_set_slot(state, undefined);
     }
     else
@@ -2978,8 +3052,8 @@ function cutting_board_store_from_bag(_hero, _slot_index)
     var state = cutting_board_state(_hero);
     var source = global.inventory_slots[_slot_index];
     if (!is_struct(source)) return false;
-    if (is_struct(state.slot)) { cutting_board_say(state, "도마에는 하나씩만 올릴 수 있어요."); return false; }
-    if (!cutting_board_accepts(source.id)) { cutting_board_say(state, "작물이나 열매만 올릴 수 있어요."); return false; }
+    if (is_struct(state.slot)) return false;
+    if (!cutting_board_accepts(source.id)) { cutting_board_say(state, "올릴 수 없는 아이템입니다."); return false; }
     cutting_board_set_slot(state, inventory_copy_stack(source, 1));
     source.quantity -= 1;
     if (source.quantity <= 0) global.inventory_slots[_slot_index] = undefined;
@@ -3166,7 +3240,7 @@ function cutting_board_draw(_hero, _hover_enabled)
     {
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
-        cutting_board_text((bx1 + bx2) * 0.5, (by1 + by2) * 0.5, "재료를 올려 주세요",
+        cutting_board_text((bx1 + bx2) * 0.5, (by1 + by2) * 0.5, "재료를 올리세요.",
             (layout.board_w - 24) * s, s, board_edge, board_light, alpha * 0.9);
     }
 
@@ -3229,8 +3303,6 @@ function cutting_board_draw(_hero, _hover_enabled)
                 line_y += cutting_board_text(right_x, line_y, string(BOARD_CUTS_NEEDED) + "번 자르면", right_w, s, palette.muted, palette.shadow, alpha);
                 line_y += cutting_board_text(right_x, line_y, result_item.name, right_w, s, palette.gold, palette.shadow, alpha);
             }
-            else
-                line_y += cutting_board_text(right_x, line_y, "모양만 잘려요", right_w, s, palette.muted, palette.shadow, alpha);
         }
     }
 

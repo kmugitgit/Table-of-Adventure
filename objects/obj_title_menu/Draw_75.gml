@@ -192,7 +192,6 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
     }
     else if (menu_page == TitleMenuPage.Controls)
     {
-        draw_control(controls_reset_bounds, "안내 다시 보기", false);
         var keys = ["WASD / 방향키", "F", "왼 / 오른 클릭", "1~9 / 휠", "Tab", "Shift + 휠", "R / M", "요리"];
         var actions = ["이동", "문 앞에서 들어가기", "공격 / 농사 (갈기·물·심기·수확)", "퀵슬롯 선택", "가방 열기 / 닫기", "선택한 농기구의 작업 범위 조절", "도감 / 지도 열기", "재료를 작업대나 조리기구로 드래그"];
         draw_set_halign(fa_left);
@@ -272,7 +271,7 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
     else if (menu_page == TitleMenuPage.DeleteSave)
     {
         draw_set_color(parchment);
-        draw_text(212, 75, "이 저장을 삭제할까요?");
+        draw_text(212, 75, "이 저장을 삭제하시겠습니까?");
 
         var confirm_name = delete_entry.name;
         if (string_width(confirm_name) > 360)

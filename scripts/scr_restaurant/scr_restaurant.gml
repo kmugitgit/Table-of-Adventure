@@ -160,18 +160,17 @@ function restaurant_next_upgrade(_area_inst)
 function restaurant_upgrade(_area_inst)
 {
     var upgrade_next = restaurant_next_upgrade(_area_inst);
-    if (is_undefined(upgrade_next)) { building_message("이미 최대 레벨이에요."); return; }
+    if (is_undefined(upgrade_next)) { building_message("최대 레벨입니다."); return; }
     var materials = upgrade_next.materials;
     for (var i = 0; i < array_length(materials); i++)
         if (building_item_count(materials[i].id) < materials[i].count)
         {
-            building_message("재료가 부족해요.");
+            building_message("재료가 부족합니다.");
             return;
         }
     for (var i = 0; i < array_length(materials); i++) building_take_items(materials[i].id, materials[i].count);
     _area_inst.area.level = restaurant_area_level(_area_inst.area) + 1;
     sfx_play(snd_pickup_item, 0.08);
-    building_message("식당을 " + string(_area_inst.area.level) + "레벨로 업그레이드했어요.");
 }
 
 /// 철거할 때: 그 식당 안에 설치한 것(상자 내용물 포함)과 바닥 아이템을 문 앞에 떨어뜨립니다.
@@ -219,6 +218,12 @@ function restaurant_try_door(_hero)
     if (restaurant_inside_room())
     {
         if (!restaurant_inside_at_door(_hero)) return false;
+        // 영업 중에는 나갈 수 없습니다 (scr_restaurant_service). 메뉴판(M)에서 영업 종료 후 나갈 수 있습니다.
+        if (restaurant_service().open)
+        {
+            building_message("영업 중에는 나갈 수 없습니다. 메뉴판(M)에서 영업을 종료하십시오.");
+            return true;
+        }
         restaurant_exit(_hero);
         return true;
     }

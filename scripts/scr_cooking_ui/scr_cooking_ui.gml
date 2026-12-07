@@ -176,7 +176,7 @@ function cooking_ui_draw(_ui)
         if(state.phase=="accepted")
         {
             draw_set_color(make_color_rgb(80,65,43));draw_rectangle(250,280,710,354,true);
-            draw_set_color(make_color_rgb(211,185,141));draw_text(480,320,"완성된 음식을 이곳에 드래그해 주세요");
+            draw_set_color(make_color_rgb(211,185,141));draw_text(480,320,"완성된 음식을 이곳에 올리세요.");
         }
         cooking_ui_button([768,380,936,414],"주방으로",state.accepted&&state.phase=="accepted",point);
         cooking_ui_button([24,380,168,414],"밖으로",true,point);

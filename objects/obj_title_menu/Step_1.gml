@@ -120,12 +120,6 @@ switch (menu_page)
         exit;
 
     case TitleMenuPage.Controls:
-        if (click && over_control(controls_reset_bounds))
-        {
-            controls_reset();
-            menu_page = TitleMenuPage.Playing;
-            exit;
-        }
         if (escape_pressed || (click && over_control(back_bounds)))
             menu_page = TitleMenuPage.Pause;
         exit;
@@ -174,7 +168,7 @@ switch (menu_page)
                 if (write_progress(current_save_name, own_files, latest_progress(own_files, 2)))
                     return_to_title();
                 else
-                    menu_error = "저장하지 못했습니다. 다시 시도해 주세요.";
+                    menu_error = "저장에 실패했습니다.";
                 exit;
             }
             save_name = "";
@@ -217,7 +211,7 @@ switch (menu_page)
             var name_to_save = string_trim(save_name);
             if (name_to_save == "")
             {
-                menu_error = "저장 이름을 입력해 주세요.";
+                menu_error = "저장할 이름을 입력하세요.";
                 exit;
             }
             var files = named_save_files(save_name_key(name_to_save));
@@ -235,7 +229,7 @@ switch (menu_page)
             }
             else
             {
-                menu_error = "저장하지 못했습니다. 다시 시도해 주세요.";
+                menu_error = "저장에 실패했습니다.";
             }
         }
         exit;

@@ -204,7 +204,6 @@ back_bounds = [166, 216, 258, 242];
 // 일시정지: 왼쪽은 오늘의 기록 카드, 오른쪽은 메뉴 버튼입니다.
 pause_continue_bounds = [186, 58, 400, 92];
 pause_controls_bounds = [186, 100, 400, 134];
-controls_reset_bounds = [30, 216, 157, 242];
 pause_settings_bounds = [186, 142, 400, 176];
 pause_exit_bounds = [186, 184, 400, 218];
 pause_button_labels = ["계속하기", "모험가 수첩", "설정", "나가기"];

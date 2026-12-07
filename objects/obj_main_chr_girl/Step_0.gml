@@ -33,6 +33,8 @@ if (keyboard_check_pressed(vk_tab))
     controls_complete("inventory");
 }
 
+// 식당 손님에게 주문한 음식을 들고 E: 건네기 (scr_restaurant_service). 건네면 이 E는 아래 작업대·상자·의자로 가지 않습니다.
+restaurant_service_hero_step(id);
 // 설치된 나무 작업대 근처에서 E: 작업대 제작 창 열기/닫기.
 workbench_step(id);
 // 설치된 나무 상자를 고르고 E: 27칸 상자 창 열기/닫기 (scr_inventory "나무 상자").
@@ -112,8 +114,12 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant_test)
     var pointer_over_crafting = crafting_handle_input(id, left_pressed);
     // 나무 상자 창(열려 있을 때만): 상자 칸을 클릭해 아이템을 넣고 뺍니다.
     var pointer_over_chest = chest_handle_input(id, left_pressed, right_pressed);
+    // 끌기: 가방 칸이 아니면 상자 칸도 받습니다 (scr_inventory INVENTORY_CHEST_BASE).
+    var drag_pointer = pointer_slot >= 0 ? pointer_slot : chest_drag_pointer(id);
     // 나무 도마 창(열려 있을 때만): 재료 올리기/꺼내기, 우클릭 드래그로 자르기.
     var pointer_over_board = cutting_board_handle_input(id, left_pressed, right_pressed, right_released);
+    // 식당 메뉴판 창(식당 안에서 M): 음식을 칸에 넣어 메뉴 등록(음식은 줄지 않음), 영업 버튼 (scr_restaurant_service).
+    var pointer_over_menu = restaurant_menu_handle_input(id, left_pressed, right_pressed);
 
     if (pointer_slot >= 0 && (left_pressed || right_pressed))
     {
@@ -132,6 +138,8 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant_test)
             if (chest_open(id)) chest_store_from_bag(id, pointer_slot);
             // 도마가 열려 있으면 Shift+클릭한 가방 칸에서 하나를 도마에 올립니다.
             else if (cutting_board_open(id)) cutting_board_store_from_bag(id, pointer_slot);
+            // 메뉴판이 열려 있으면 Shift+클릭한 음식을 메뉴판에 등록합니다 (음식은 줄지 않음).
+            else if (restaurant_menu_is_open()) restaurant_menu_store_from_bag(id, pointer_slot);
             else inventory_quick_move(pointer_slot);
             inventory_last_click_time = -1000;
             click_handled = true;
@@ -178,13 +186,13 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant_test)
         }
     }
 
-    if (inventory_drag_mode != "" && pointer_slot >= 0)
-        inventory_drag_add_slot(id, pointer_slot);
+    if (inventory_drag_mode != "" && drag_pointer >= 0)
+        inventory_drag_add_slot(id, drag_pointer);
 
     // Discard only outside the whole inventory panel, never in padding or slot gaps.
     var outside_inventory=!point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
         layout.x,layout.y,layout.x+layout.width*layout.scale,layout.y+layout.height*layout.scale);
-    if(room_is_field()&&outside_inventory&&!pointer_over_crafting&&!pointer_over_chest&&!pointer_over_board&&is_struct(inventory_held_stack)){
+    if(room_is_field()&&outside_inventory&&!pointer_over_crafting&&!pointer_over_chest&&!pointer_over_board&&!pointer_over_menu&&is_struct(inventory_held_stack)){
         // Press outside to discard a carried stack; releasing an actual drag works too.
         // Clearing drag_mode after a right-button press prevents a second drop on release.
         if(right_pressed||(right_released&&inventory_drag_mode=="right"))inventory_drop_held(id,1);
@@ -193,7 +201,7 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant_test)
 
     if (left_released && inventory_drag_mode == "left")
     {
-        if (pointer_slot >= 0) inventory_drag_add_slot(id, pointer_slot);
+        if (drag_pointer >= 0) inventory_drag_add_slot(id, drag_pointer);
         if (array_length(inventory_drag_slots) > 1)
         {
             var dragged_item = inventory_get_item(inventory_drag_baseline.id);

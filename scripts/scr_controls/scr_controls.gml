@@ -41,52 +41,7 @@ function controls_draw(_menu)
         hint.last_room = room;
         hint.text = ""; hint.candidate = ""; hint.alpha = 0; hint.dwell = 0;
     }
-    if (allowed && !hero.inventory_open && hero.fishing.state == "idle")
-    {
-        var learned = hint.learned;
-        if (room == rm_kitchen)
-        {
-            if (!learned.kitchen_place)
-                message = "첫 요리  ·  가방의 재료를 작업대나 조리기구에 끌어다 놓으세요";
-            else if (!learned.kitchen_cook)
-                message = "요리 시작  ·  작업대의 재료를 알맞은 조리기구로 끌어다 놓으세요";
-        }
-        else if (room == rm_main)
-        {
-            if (!learned.move) message = "첫걸음  ·  WASD / 방향키로 걸어보세요";
-            else
-            {
-                var slot = global.inventory_slots[hero.inventory_selected_slot];
-                var item = is_struct(slot) ? inventory_get_item(slot.id) : undefined;
-                if (!is_undefined(item))
-                {
-                    var lesson = item.kind == "tool" ? item.tool_kind : item.kind;
-                    var key = "use_" + lesson;
-                    if (variable_struct_exists(learned, key) && !learned[$ key])
-                    {
-                        switch (lesson)
-                        {
-                            case "hoe": message = "괭이  ·  가까운 땅을 오른쪽 클릭해 밭을 일구세요"; break;
-                            case "can": message = "물뿌리개  ·  밭을 오른쪽 클릭해 물을 주세요"; break;
-                            case "shovel": message = ""; break; // 삽은 지금 기능이 없습니다.
-                            case "sickle": message = "낫  ·  다 자란 작물을 오른쪽 클릭해 수확하세요"; break;
-                            case "rod": message = "낚싯대  ·  가까운 물을 왼쪽 클릭해 낚시를 시작하세요"; break;
-                            case "seed": message = "씨앗  ·  일군 밭을 오른쪽 클릭해 심어보세요"; break;
-                        }
-                    }
-                }
-                if (message == "" && !learned.inventory)
-                    message = "가방 살펴보기  ·  Tab으로 열 수 있어요";
-            }
-            // Doorways already have persistent world-anchored F prompts.
-            var feet = hero.y + (sprite_get_bbox_bottom(hero.sprite_index)
-                - sprite_get_yoffset(hero.sprite_index)) * hero.image_yscale;
-            var mill = instance_nearest(hero.x, hero.y, obj_windmill);
-            var restaurant = instance_nearest(hero.x, hero.y, obj_restaurant_test);
-            if ((mill != noone && mill.player_at_door(hero.x, feet))
-                || (restaurant != noone && restaurant.player_at_door(hero.x, feet))) message = "";
-        }
-    }
+    // 튜토리얼 안내 문구는 삭제되었습니다. message는 항상 비어 있으므로 안내가 표시되지 않습니다.
     // Modal screens suppress immediately; no fading text on top of their controls.
     if (!allowed || (hero != noone && (hero.inventory_open || hero.fishing.state != "idle")))
     {
@@ -174,9 +129,11 @@ function controls_draw_shortcuts(_menu)
 
     var sprites = [];
     var keys = [];
-    if (show_map) { array_push(sprites, spr_map_UI); array_push(keys, "M"); }
+    // 위: 가방(Tab), 아래: 지도(M). 식당 안에서는 지도 대신 메뉴판(spr_restaurant_UI, M) (scr_restaurant_service).
     array_push(sprites, spr_inventory_UI);
     array_push(keys, "Tab");
+    if (show_map) { array_push(sprites, spr_map_UI); array_push(keys, "M"); }
+    else if (restaurant_inside_room() && sprite_exists(spr_restaurant_UI)) { array_push(sprites, spr_restaurant_UI); array_push(keys, "M"); }
 
     var old_font = draw_get_font(); var old_colour = draw_get_color(); var old_alpha = draw_get_alpha();
     var old_h = draw_get_halign(); var old_v = draw_get_valign(); var old_filter = gpu_get_texfilter();
@@ -211,6 +168,17 @@ function controls_draw_shortcuts(_menu)
         draw_set_valign(fa_middle);
         draw_set_color(pal.cream);
         draw_text_transformed(kx1 + key_w / 2, ky1 + (key_h - text_scale) / 2, keys[i], text_scale, text_scale, 0);
+        // 식당 메뉴판 아이콘 옆: 영업 중 표시
+        if (sprites[i] == spr_restaurant_UI && restaurant_service().open)
+        {
+            draw_set_halign(fa_left);
+            draw_set_valign(fa_middle);
+            var open_x = bx1 + box + 2 * text_scale;
+            draw_set_color(pal.ink);
+            draw_text_transformed(open_x + text_scale, cy + text_scale, "영업 중", text_scale, text_scale, 0);
+            draw_set_color(make_color_rgb(150, 220, 120));
+            draw_text_transformed(open_x, cy, "영업 중", text_scale, text_scale, 0);
+        }
     }
 
     gpu_set_texfilter(old_filter); draw_set_font(old_font); draw_set_color(old_colour);
