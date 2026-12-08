@@ -308,6 +308,8 @@ function terrain_draw_held_tool(_player, _behind)
         // Items with a separate world frame (wild materials) show it in the hand; the icon frame stays for the bag.
         // 손에 든 모습은 따로 정하지 않았다면 2번 프레임입니다 (inventory_world_frame).
         var held_frame = inventory_world_frame(item);
+        // 나무 낚싯대: 줄을 던진 동안에는 4번 프레임 (scr_wild_fishing)
+        if (item.id == WFISH_ROD && wfish_line_out()) held_frame = clamp(3, 0, sprite_get_number(item.sprite) - 1);
         // Same subpixel position as the character, so the item doesn't shake while walking.
         // The item sits in the hand: its lower part rests on the hand pixel.
         draw_sprite_ext(item.sprite, held_frame, hand_x, hand_y - 4 * abs(_player.image_yscale),

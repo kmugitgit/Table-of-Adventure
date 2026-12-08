@@ -549,5 +549,6 @@ restaurant_draw_door_hint(id);
 restaurant_service_draw_gui(id);
 
 fishing_draw_gui(id);
+wfish_draw_gui(id);
 
 cooking_draw_exterior_hint(id);

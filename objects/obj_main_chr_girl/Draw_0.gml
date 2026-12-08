@@ -6,6 +6,7 @@ gpu_set_texfilter(false);
 draw_ground_shadow(x, wild_hero_feet(id), 5, 2);
 terrain_draw_held_tool(id, true);
 fishing_draw_world(id);
+wfish_draw_world(id);
 draw_sprite_ext(sprite_index, image_index, x, y,
     image_xscale, image_yscale, image_angle, image_blend, image_alpha);
 // 몬스터에게 맞은 순간 흰색으로 한 번 번쩍입니다 (scr_monsters).

@@ -20,6 +20,13 @@ if (room != rm_kitchen && room != rm_restaurant_test && fishing_handle_input(id)
     exit;
 }
 
+// 야생 낚시(나무 낚싯대): 던지기·챔질·겨루기 중에는 제자리에 서 있습니다 (scr_wild_fishing).
+if (wfish_blocks_hero(id))
+{
+    wfish_hero_pose(id);
+    exit;
+}
+
 inventory_rows = array_length(global.inventory_slots) div inventory_columns;
 
 if (keyboard_check_pressed(vk_tab))

@@ -23,6 +23,8 @@ wild_saplings_step(hero);
 // 주인공이 오브젝트·벽에 가려지면 그 둘레를 투명하게 (scr_see_through).
 see_through_update(hero);
 if (hero == noone) exit;
+// 낚시(나무 낚싯대) 진행: 던지기·입질·겨루기를 갱신합니다 (scr_wild_fishing).
+wfish_update(hero, dt);
 if (!(instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked)) monster_spawn_step(id, hero, dt);
 if (player_is_dead() || hero.inventory_open) exit;
 if (instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked) exit;
@@ -44,6 +46,12 @@ if (over_hotbar) exit;
 var point = wild_pointer_room();
 if (is_undefined(point)) exit;
 hover = wild_harvest_target(hero, point);
+
+// 나무 낚싯대: 물 칸 우클릭으로 던집니다. 낚시 중에는 좌클릭 공격·경작을 하지 않습니다 (scr_wild_fishing).
+// 나무 낚싯대를 들면 사거리가 주인공 둘레 5x5칸이 되고 커서도 그 안에서 고릅니다.
+if (wfish_holding_rod(hero)) hover = wfish_aim(hero, point);
+if (wfish_cast_step(hero, hover, id)) exit;
+if (wfish_active()) exit;
 
 // A fishing rod keeps its own click; everything else (or an empty hand) harvests.
 var slot = global.inventory_slots[hero.inventory_selected_slot];

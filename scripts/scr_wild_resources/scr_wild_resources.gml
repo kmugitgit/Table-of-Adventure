@@ -944,7 +944,9 @@ function wild_draw_tile_cursor()
     if (building_hides_tile_cursor()) return;
     var previous_filter = gpu_get_texfilter();
     gpu_set_texfilter(false);
-    draw_sprite_stretched(spr_tile_select, 0, hover.x, hover.y, 16, 16);
+    // 나무 낚싯대를 들고 땅 칸을 가리키면 2번 프레임, 물 칸은 1번 프레임 (scr_wild_fishing)
+    var cursor_frame = (wfish_rod_selected() && !wild_farm_is_water(hover.col, hover.row)) ? min(1, sprite_get_number(spr_tile_select) - 1) : 0;
+    draw_sprite_stretched(spr_tile_select, cursor_frame, hover.x, hover.y, 16, 16);
     gpu_set_texfilter(previous_filter);
 }
 

@@ -1385,6 +1385,9 @@ function workbench_recipes()
           materials: [{ id: "obj_wood", quantity: 8 }] },
         { result: "obj_wooden_shovel", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 10 }] },
+        // 나무 낚싯대(나무 12): 물 칸을 우클릭해 낚시합니다 (scr_wild_fishing)
+        { result: "obj_wooden_fishing_rod", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 12 }] },
         { result: "obj_wood_chest", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 12 }, { id: "obj_stone", quantity: 4 }] },
         { result: "obj_wooden_shelf", quantity: 2,
@@ -1547,7 +1550,14 @@ function crafting_item_entries()
         { id: "obj_wooden_shovel", object: obj_wooden_shovel, kind: "gear", stackable: false,
           name: "나무 삽", price: 15, world_frame: 1,
           description: "나무로 만든 삽.",
-          stats: [{ label: "공격력", value: 8 }] }
+          stats: [{ label: "공격력", value: 8 }] },
+        // 나무 낚싯대: 들고 물 칸을 우클릭하면 낚시합니다 (scr_wild_fishing).
+        // spr_wooden_fishing_rod 프레임: 1번 인벤토리(줄 안 던짐), 2번 인벤토리(줄 던진 중), 3번 손에 든 모습·바닥(줄 안 던짐), 4번 손에 든 모습(줄 던진 중).
+        // 던지는 동안의 2·4번 프레임 전환은 scr_wild_fishing이 합니다.
+        { id: "obj_wooden_fishing_rod", object: obj_wooden_fishing_rod, kind: "gear", stackable: false,
+          name: "나무 낚싯대", price: 15, world_frame: 2,
+          description: "물 칸을 우클릭해 낚시합니다. 입질이 오면 클릭해서 챔질하세요.",
+          stats: [{ label: "낚시", value: "물 칸 우클릭" }] }
     ];
 }
 
