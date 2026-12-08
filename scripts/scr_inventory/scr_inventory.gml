@@ -3394,15 +3394,16 @@ function cutting_board_draw(_hero, _hover_enabled)
 // - 설치한 조리대를 마우스로 고르고(흰 테두리) 가까이서 E를 누르면 인벤토리와 함께 조리대 창이 열립니다.
 //   E, 멀어짐, 인벤토리 닫기(Tab)로 닫히고, 올려 둔 것은 가방으로 돌아갑니다 (가득 차면 발밑에 떨어짐).
 // - 올리기: 나무 그릇 또는 나무 접시를 먼저 그릇 칸에 올린 뒤 재료 칸(4칸)에 재료를 올립니다.
-//   아이템을 들고 칸을 왼쪽 클릭하거나 가방 칸을 Shift+클릭하면 하나씩 올라갑니다.
+//   아이템을 들고 흰 천 위를 왼쪽 클릭하거나 가방 칸을 Shift+클릭하면 하나씩 올라갑니다.
 // - 꺼내기: 빈손으로 칸을 왼쪽 클릭하면 손에, Shift+클릭하면 가방으로 옮깁니다 (그릇을 빼면 재료도 가방으로 돌아갑니다).
-// - 조리: 조리 버튼을 누르면 올려 둔 재료에 맞는 레시피(cooking_table_recipes)의 결과물이 결과 칸에 나오고,
-//   그릇(또는 접시)과 재료는 사라집니다. 결과 칸에서 꺼내 가져갑니다.
+// - 조리: 조리 버튼을 누르면 올려 둔 재료에 맞는 레시피(cooking_table_recipes)의 결과물이 바로 가방에 들어가고,
+//   그릇(또는 접시)과 재료는 사라집니다. 가방이 가득 차면 발밑에 떨어집니다.
 // - 레시피는 cooking_table_recipes()에 항목만 더하면 늘어납니다 (재료 순서는 상관없고, 고품질 재료가 있으면 고품질 결과물).
 // =============================================================================
 
 #macro COOKING_TABLE_REACH 72
 #macro COOKING_TABLE_SLOTS 4
+#macro COOKING_TABLE_RESULT_SECONDS 0.9   // 완성품이 그릇 자리에 보이는 시간
 #macro COOKING_TABLE_BUTTON_W 96
 #macro COOKING_TABLE_BUTTON_H 26
 #macro COOKING_TABLE_NEED_CONTAINER "올릴 수 없는 아이템입니다. 그릇 또는 접시를 올려주세요."
@@ -3465,7 +3466,7 @@ function cooking_table_state(_hero)
     if (!variable_instance_exists(_hero, "cook_ui"))
         _hero.cook_ui = {
             open: false, inst: noone, container: undefined, ingredients: array_create(COOKING_TABLE_SLOTS, undefined),
-            result: undefined, message: "", message_time: 0
+            result: undefined, result_t: 0, message: "", message_time: 0
         };
     return _hero.cook_ui;
 }
@@ -3586,7 +3587,20 @@ function cooking_table_step(_hero)
             cooking_table_close(_hero);
             if (_hero.inventory_open) _hero.inventory_close();
         }
-        else if (state.message_time > 0) state.message_time -= ui_dt();
+        else
+        {
+            if (state.message_time > 0) state.message_time -= ui_dt();
+            if (is_struct(state.result))
+            {
+                state.result_t -= ui_dt();
+                if (state.result_t <= 0)
+                {
+                    cooking_table_return_slot(_hero, state.result);   // 가방으로 (가득 차면 발밑에)
+                    state.result = undefined;
+                    sfx_play(snd_pickup_item, 0.08);
+                }
+            }
+        }
         return;
     }
     if (!pressed || _hero.inventory_open) return;
@@ -3610,7 +3624,7 @@ function cooking_table_step(_hero)
 
 // ---- 조리대 창 배치 ----------------------------------------------------------------
 
-/// 상자 창과 같은 자리·너비 (인벤토리 위). 한 줄에 [그릇] [재료 x4] [결과], 그 아래 조리 버튼.
+/// 상자 창과 같은 자리·너비 (인벤토리 위). 가운데 흰 천 위에 그릇(가운데)과 재료 칸 4개, 그 아래 조리 버튼.
 function cooking_table_layout(_hero)
 {
     var inventory = _hero.inventory_layout();
@@ -3619,42 +3633,56 @@ function cooking_table_layout(_hero)
     var size = _hero.inventory_slot_size;
     var step = _hero.inventory_slot_step;
     var width = pad * 2 + (CHEST_COLUMNS - 1) * step + size;
-    var height = pad + size + 12 + COOKING_TABLE_BUTTON_H + pad;
+    var cs = size * 2;                       // 그릇 칸 (가운데, 재료 칸보다 큼)
+    var cloth_h = cs + 24;
+    var inner = cs * 0.5 + 10 + size * 0.5;  // 가운데에서 안쪽 재료 칸 중심까지
+    var outer = inner + size + 6;            // 바깥쪽 재료 칸 중심까지
+    var cloth_w = min(width - pad * 2 - 8, outer * 2 + size + 28);
+    var height = pad + cloth_h + 10 + COOKING_TABLE_BUTTON_H + pad;
     var left = inventory.x + (inventory.width - width) * 0.5 * scale;
     var max_rows = INVENTORY_MAX_SLOTS div _hero.inventory_columns;
     var max_height = _hero.inventory_row_top(max_rows - 1, _hero.inventory_grid_top) + size + pad;
     var max_top = display_get_gui_height() - max_height * scale;
     var top = max_top - (height + 24) * scale;
-    var container_x = 40;
     return {
         x: round(left), y: round(max(4 + 18 * scale, top)), scale: scale, width: width, height: height,
-        pad: pad, size: size, step: step,
-        container_x: container_x,
-        ingredient_x: container_x + step + 36,
-        result_x: width - 40 - size,
-        row_y: pad,
-        button_x: (width - COOKING_TABLE_BUTTON_W) * 0.5, button_y: pad + size + 12
+        pad: pad, size: size, step: step, cs: cs,
+        cloth_x: (width - cloth_w) * 0.5, cloth_y: pad, cloth_w: cloth_w, cloth_h: cloth_h,
+        cx: width * 0.5, cy: pad + cloth_h * 0.5,
+        ing_dx: [-inner, inner, -outer, outer],   // 재료 칸 순서: 안쪽 왼, 안쪽 오른, 바깥 왼, 바깥 오른
+        pixel: max(1, floor((cs - 4) / 32)),      // 그릇 그림 1px을 몇 px로 그릴지
+        button_x: (width - COOKING_TABLE_BUTTON_W) * 0.5, button_y: pad + cloth_h + 10
     };
 }
 
-/// 칸의 화면 영역 [왼, 위, 오른, 아래]. part: "container", "ingredient"(index), "result", "button".
+/// 칸의 화면 영역 [왼, 위, 오른, 아래]. part: "container", "ingredient"(index), "button", "cloth".
 function cooking_table_bounds(_layout, _part, _index = 0)
 {
     var s = _layout.scale;
-    var left = 0;
-    var top = _layout.y + _layout.row_y * s;
     var w = _layout.size;
     var h = _layout.size;
+    var left = 0;
+    var top = 0;
     switch (_part)
     {
-        case "container": left = _layout.x + _layout.container_x * s; break;
-        case "ingredient": left = _layout.x + (_layout.ingredient_x + _index * _layout.step) * s; break;
-        case "result": left = _layout.x + _layout.result_x * s; break;
+        case "container":
+            w = _layout.cs; h = _layout.cs;
+            left = _layout.x + (_layout.cx - w * 0.5) * s;
+            top = _layout.y + (_layout.cy - h * 0.5) * s;
+            break;
+        case "ingredient":
+            left = _layout.x + (_layout.cx + _layout.ing_dx[_index] - w * 0.5) * s;
+            top = _layout.y + (_layout.cy - h * 0.5) * s;
+            break;
         case "button":
+            w = COOKING_TABLE_BUTTON_W; h = COOKING_TABLE_BUTTON_H;
             left = _layout.x + _layout.button_x * s;
             top = _layout.y + _layout.button_y * s;
-            w = COOKING_TABLE_BUTTON_W;
-            h = COOKING_TABLE_BUTTON_H;
+            break;
+        case "cloth":
+            w = _layout.cloth_w; h = _layout.cloth_h;
+            left = _layout.x + _layout.cloth_x * s;
+            top = _layout.y + _layout.cloth_y * s;
             break;
     }
     return [left, top, left + w * s, top + h * s];
@@ -3666,12 +3694,12 @@ function cooking_table_pointer_over(_layout)
         _layout.x, _layout.y, _layout.x + _layout.width * _layout.scale, _layout.y + _layout.height * _layout.scale);
 }
 
-/// 마우스가 가리키는 칸: { part, index }, 없으면 undefined.
+/// 마우스가 가리키는 칸: { part, index }, 없으면 undefined. 흰 천의 빈 곳은 part "cloth".
 function cooking_table_hover(_layout)
 {
     var pointer_x = device_mouse_x_to_gui(0);
     var pointer_y = device_mouse_y_to_gui(0);
-    var parts = ["container", "result", "button"];
+    var parts = ["button", "container"];
     for (var p = 0; p < array_length(parts); p++)
     {
         var b = cooking_table_bounds(_layout, parts[p]);
@@ -3682,6 +3710,8 @@ function cooking_table_hover(_layout)
         var b2 = cooking_table_bounds(_layout, "ingredient", i);
         if (point_in_rectangle(pointer_x, pointer_y, b2[0], b2[1], b2[2], b2[3])) return { part: "ingredient", index: i };
     }
+    var b3 = cooking_table_bounds(_layout, "cloth");
+    if (point_in_rectangle(pointer_x, pointer_y, b3[0], b3[1], b3[2], b3[3])) return { part: "cloth", index: 0 };
     return undefined;
 }
 
@@ -3691,6 +3721,7 @@ function cooking_table_hover(_layout)
 /// _part/_index가 undefined면 알맞은 칸(그릇은 그릇 칸, 재료는 첫 빈 재료 칸)을 알아서 고릅니다.
 function cooking_table_accept(_state, _stack, _part, _index)
 {
+    if (is_struct(_state.result)) return false;   // 완성품이 나와 있는 동안은 올리지 못합니다
     var is_container = cooking_table_is_container(_stack.id);
     if (is_container)
     {
@@ -3716,11 +3747,11 @@ function cooking_table_accept(_state, _stack, _part, _index)
     return true;
 }
 
-/// 조리: 레시피에 맞으면 그릇과 재료를 없애고 결과 칸에 결과물을 둡니다.
+/// 조리: 레시피에 맞으면 그릇과 재료를 없애고 결과물을 바로 가방에 넣습니다 (가득 차면 발밑에 떨어집니다).
 function cooking_table_cook(_hero)
 {
     var state = cooking_table_state(_hero);
-    if (is_struct(state.result)) { cooking_table_say(state, "결과물을 꺼내세요."); return; }
+    if (is_struct(state.result)) return;   // 완성품이 가방으로 들어가는 중
     if (!is_struct(state.container)) { cooking_table_say(state, "그릇 또는 접시를 올려주세요."); return; }
     var recipe = cooking_table_match(state);
     if (is_undefined(recipe)) { cooking_table_say(state, "만들 수 없는 조합입니다."); return; }
@@ -3729,7 +3760,9 @@ function cooking_table_cook(_hero)
     if (is_undefined(item)) { cooking_table_say(state, "만들 수 없는 조합입니다."); return; }
     state.container = undefined;
     state.ingredients = array_create(COOKING_TABLE_SLOTS, undefined);
+    // 완성품이 그릇 자리에 잠깐 나타난 뒤 가방으로 들어갑니다 (cooking_table_step).
     state.result = inventory_make_slot(result_id, recipe.quantity);
+    state.result_t = COOKING_TABLE_RESULT_SECONDS;
     codex_discover(item.object_id);
     sfx_play(snd_pickup_item, 0.08);
 }
@@ -3770,14 +3803,18 @@ function cooking_table_handle_input(_hero, _left_pressed, _right_pressed)
         cooking_table_cook(_hero);
         return true;
     }
-    if (hover.part == "result")
+    if (hover.part == "cloth")
     {
-        if (has_held || !is_struct(state.result)) return true;
-        if (cooking_table_take(_hero, state, state.result))
+        // 흰 천의 빈 곳: 들고 있는 것을 알맞은 칸에 하나 올립니다.
+        if (!has_held) return true;
+        if (!cooking_table_accept(state, held, undefined, undefined)) return true;
+        held.quantity -= 1;
+        if (held.quantity <= 0)
         {
-            state.result = undefined;
-            sfx_play(snd_pickup_item, 0.08);
+            _hero.inventory_held_stack = undefined;
+            _hero.inventory_held_source = -1;
         }
+        sfx_play(snd_pickup_item, 0.08);
         return true;
     }
 
@@ -3926,44 +3963,136 @@ function cooking_table_draw(_hero, _hover_enabled)
     var held = _hero.inventory_held_stack;
     var holding = is_struct(held);
     var recipe = cooking_table_match(state);
+    var has_container = is_struct(state.container);
 
-    // 그릇 칸: 늘 금색 테두리 (먼저 올릴 칸)
+    // 흰 천: 모서리를 깎은 테두리, 위쪽 밝은 줄, 접힌 자국 두 줄
+    var cloth = cooking_table_bounds(layout, "cloth");
+    cloth[1] += rise; cloth[3] += rise;
+    var cloth_edge = make_color_rgb(176, 168, 152);
+    var cloth_fill = make_color_rgb(244, 240, 230);
+    var cloth_fold = make_color_rgb(228, 222, 208);
+    var cloth_light = make_color_rgb(255, 253, 247);
+    var cloth_h = cloth[3] - cloth[1];
+    draw_set_alpha(alpha * 0.35);
+    draw_set_color(c_black);
+    draw_rectangle(cloth[0] + 2 * s, cloth[1] + 3 * s, cloth[2] + 2 * s, cloth[3] + 3 * s, false);
+    draw_set_alpha(alpha);
+    draw_set_color(cloth_edge);
+    draw_rectangle(cloth[0] + 2 * s, cloth[1], cloth[2] - 2 * s, cloth[3], false);
+    draw_rectangle(cloth[0], cloth[1] + 2 * s, cloth[2], cloth[3] - 2 * s, false);
+    draw_set_color(cloth_fill);
+    draw_rectangle(cloth[0] + 2 * s, cloth[1] + 2 * s, cloth[2] - 2 * s, cloth[3] - 2 * s, false);
+    draw_set_color(cloth_light);
+    draw_rectangle(cloth[0] + 4 * s, cloth[1] + 2 * s, cloth[2] - 4 * s, cloth[1] + 3 * s, false);
+    draw_set_color(cloth_fold);
+    draw_rectangle(cloth[0] + 8 * s, cloth[1] + floor(cloth_h * 0.25), cloth[2] - 8 * s, cloth[1] + floor(cloth_h * 0.25) + max(1, floor(s)) - 1, false);
+    draw_rectangle(cloth[0] + 8 * s, cloth[1] + floor(cloth_h * 0.75), cloth[2] - 8 * s, cloth[1] + floor(cloth_h * 0.75) + max(1, floor(s)) - 1, false);
+
+    // 올릴 수 있는 것을 들고 천 위에 있을 때 금색 테두리
+    var over_cloth = !is_undefined(hover);
+    var can_drop_any = holding && over_cloth && (cooking_table_is_container(held.id) ? !has_container
+        : (has_container && cooking_table_is_ingredient(held.id)));
+    if (can_drop_any && hover.part != "button")
+    {
+        draw_set_color(palette.gold);
+        draw_rectangle(cloth[0] - s, cloth[1] - s, cloth[2] + s, cloth[3] + s, true);
+        draw_rectangle(cloth[0] - 2 * s, cloth[1] - 2 * s, cloth[2] + 2 * s, cloth[3] + 2 * s, true);
+    }
+
+    // 가운데: 그릇 (가방과 같은 프레임). 비어 있으면 옅은 원만.
     var container_b = cooking_table_bounds(layout, "container");
     container_b[1] += rise; container_b[3] += rise;
+    var ccx = (container_b[0] + container_b[2]) * 0.5;
+    var ccy = (container_b[1] + container_b[3]) * 0.5;
     var container_hover = !is_undefined(hover) && hover.part == "container";
-    cooking_table_draw_slot(_hero, s, container_b, state.container, container_hover, true, alpha);
+    if (has_container)
+    {
+        var container_item = inventory_get_item(state.container.id);
+        if (!is_undefined(container_item) && container_item.sprite != noone && sprite_exists(container_item.sprite))
+        {
+            var spr = container_item.sprite;
+            var frame = cooking_table_item_frame(container_item);
+            var k = layout.pixel * s;
+            // 그림 그림자
+            draw_set_alpha(alpha * 0.18);
+            draw_set_color(c_black);
+            draw_ellipse(ccx - 12 * k, ccy + 6 * k, ccx + 12 * k, ccy + 12 * k, false);
+            draw_set_alpha(alpha);
+            draw_sprite_ext(spr, frame,
+                ccx + (sprite_get_xoffset(spr) - sprite_get_width(spr) * 0.5) * k,
+                ccy + (sprite_get_yoffset(spr) - sprite_get_height(spr) * 0.5) * k,
+                k, k, 0, c_white, alpha);
+        }
+    }
+    else if (!is_struct(state.result))
+    {
+        draw_set_alpha(alpha * (container_hover || (holding && cooking_table_is_container(held.id) && over_cloth) ? 0.9 : 0.5));
+        draw_set_color(container_hover ? palette.bronze : cloth_edge);
+        draw_circle(ccx, ccy, layout.cs * 0.32 * s, true);
+        draw_circle(ccx, ccy, layout.cs * 0.32 * s - 1, true);
+    }
 
-    // 재료 칸
+    // 조리한 뒤: 완성품이 그릇 자리에 톡 하고 나타납니다 (가방과 같은 프레임).
+    if (is_struct(state.result))
+    {
+        var result_item = inventory_get_item(state.result.id);
+        if (!is_undefined(result_item) && result_item.sprite != noone && sprite_exists(result_item.sprite))
+        {
+            var rspr = result_item.sprite;
+            var rframe = cooking_table_item_frame(result_item);
+            var pop_t = clamp(1 - state.result_t / COOKING_TABLE_RESULT_SECONDS, 0, 1);
+            var rk = layout.pixel * s * (0.55 + 0.45 * ui_ease_out_back(min(1, pop_t / 0.3), 2.2));
+            draw_set_alpha(alpha * 0.18);
+            draw_set_color(c_black);
+            draw_ellipse(ccx - 12 * rk, ccy + 6 * rk, ccx + 12 * rk, ccy + 12 * rk, false);
+            draw_set_alpha(alpha);
+            draw_sprite_ext(rspr, rframe,
+                ccx + (sprite_get_xoffset(rspr) - sprite_get_width(rspr) * 0.5) * rk,
+                ccy + (sprite_get_yoffset(rspr) - sprite_get_height(rspr) * 0.5) * rk,
+                rk, rk, 0, c_white, alpha);
+        }
+    }
+
+    // 재료 칸 4개: 천 위에 옅은 네모, 올리면 아이템 그림
     for (var i = 0; i < COOKING_TABLE_SLOTS; i++)
     {
         var b = cooking_table_bounds(layout, "ingredient", i);
         b[1] += rise; b[3] += rise;
         var is_hover = !is_undefined(hover) && hover.part == "ingredient" && hover.index == i;
-        var can_drop = is_hover && holding && !is_struct(state.ingredients[i]) && is_struct(state.container)
+        var can_drop = is_hover && holding && !is_struct(state.ingredients[i]) && has_container
             && cooking_table_is_ingredient(held.id);
-        cooking_table_draw_slot(_hero, s, b, state.ingredients[i], is_hover, can_drop, alpha);
+        draw_set_alpha(alpha * (has_container ? 1 : 0.45));
+        draw_set_color(can_drop ? palette.gold : (is_hover ? palette.bronze : cloth_edge));
+        draw_rectangle(b[0], b[1], b[2], b[3], true);
+        draw_set_color(cloth_fold);
+        draw_rectangle(b[0] + s, b[1] + s, b[2] - s, b[3] - s, true);
+        var slot = state.ingredients[i];
+        if (is_struct(slot))
+        {
+            var ing_item = inventory_get_item(slot.id);
+            if (!is_undefined(ing_item) && ing_item.sprite != noone && sprite_exists(ing_item.sprite))
+            {
+                var box = (b[2] - b[0]) - 4 * s;
+                var source = max(sprite_get_width(ing_item.sprite), sprite_get_height(ing_item.sprite));
+                var icon_size = source * max(1, floor((box - 2) / source));
+                var icx = (b[0] + b[2]) * 0.5;
+                var icy = (b[1] + b[3]) * 0.5;
+                // 조리대 위에서도 가방과 같은 프레임
+                var ing_spr = ing_item.sprite;
+                var ing_frame = cooking_table_item_frame(ing_item);
+                var ik = icon_size / source;
+                draw_sprite_ext(ing_spr, ing_frame,
+                    icx + (sprite_get_xoffset(ing_spr) - sprite_get_width(ing_spr) * 0.5) * ik,
+                    icy + (sprite_get_yoffset(ing_spr) - sprite_get_height(ing_spr) * 0.5) * ik,
+                    ik, ik, 0, c_white, alpha);
+            }
+        }
     }
-
-    // 재료 칸과 결과 칸 사이 화살표
-    var arrow_left = layout.x + (layout.ingredient_x + (COOKING_TABLE_SLOTS - 1) * layout.step + layout.size + 10) * s;
-    var arrow_right = layout.x + (layout.result_x - 10) * s;
-    var arrow_y = layout.y + (layout.row_y + layout.size * 0.5) * s + rise;
-    var arrow_head = 7 * s;
-    draw_set_alpha(alpha);
-    draw_set_color(is_undefined(recipe) ? palette.muted : palette.gold);
-    draw_rectangle(arrow_left, arrow_y - s, arrow_right - arrow_head, arrow_y + s, false);
-    draw_triangle(arrow_right - arrow_head * 1.4, arrow_y - arrow_head * 0.8, arrow_right - arrow_head * 1.4, arrow_y + arrow_head * 0.8, arrow_right, arrow_y, false);
-
-    // 결과 칸
-    var result_b = cooking_table_bounds(layout, "result");
-    result_b[1] += rise; result_b[3] += rise;
-    var result_hover = !is_undefined(hover) && hover.part == "result";
-    cooking_table_draw_slot(_hero, s, result_b, state.result, result_hover, is_struct(state.result), alpha);
 
     // 조리 버튼: 레시피에 맞는 재료가 올라가 있으면 금빛
     var button_b = cooking_table_bounds(layout, "button");
     button_b[1] += rise; button_b[3] += rise;
-    var ready = !is_undefined(recipe) && !is_struct(state.result);
+    var ready = !is_undefined(recipe);
     var button_hover = !is_undefined(hover) && hover.part == "button";
     draw_set_alpha(alpha);
     draw_set_color(ink);
@@ -3987,9 +4116,9 @@ function cooking_table_draw(_hero, _hover_enabled)
     }
 
     // 손에 든 것이 없을 때 칸 아이템 설명창 (가방 칸과 같은 툴팁)
-    if (!is_undefined(hover) && !holding && hover.part != "button")
+    if (!is_undefined(hover) && !holding && (hover.part == "container" || hover.part == "ingredient"))
     {
-        var hover_slot = hover.part == "container" ? state.container : (hover.part == "result" ? state.result : state.ingredients[hover.index]);
+        var hover_slot = hover.part == "container" ? state.container : state.ingredients[hover.index];
         if (is_struct(hover_slot))
         {
             var hover_item = inventory_get_item(hover_slot.id);
@@ -4010,4 +4139,12 @@ function cooking_table_draw(_hero, _hover_enabled)
     draw_set_font(old_font);
     draw_set_halign(old_halign);
     draw_set_valign(old_valign);
+}
+
+/// 조리대 위의 아이템 그림 프레임: 가방 칸과 같은 프레임 (품질 등으로 정해진 sprite_frame, 없으면 0).
+function cooking_table_item_frame(_item)
+{
+    var frame = variable_struct_exists(_item, "sprite_frame") ? _item.sprite_frame : 0;
+    if (variable_struct_exists(_item, "quality_id")) frame = _item.quality_id == "high" ? 1 : 0;
+    return clamp(frame, 0, max(0, sprite_get_number(_item.sprite) - 1));
 }

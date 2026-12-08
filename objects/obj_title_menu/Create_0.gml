@@ -162,18 +162,22 @@ ambient_gain = function()
     return volumes[SettingsSlider.Ambient] * volume_output_scale[SettingsSlider.Ambient];
 };
 
-/// 소리 슬라이더를 움직일 때 작물 수확 소리로 지금 음량을 들려줍니다 (너무 자주 울리지 않게 간격을 둡니다).
-/// 음악·배경음 슬라이더는 그 소리의 실제 음량에 맞춰 같은 크기로 들려줍니다.
+/// 소리 슬라이더에서 손을 뗄 때 작물 수확 소리로 그 슬라이더의 실제 음량을 한 번 들려줍니다.
+/// 미리듣기 소리는 효과음 그룹(audiogroup_sfx)을 거치므로, 효과음 슬라이더 값으로 나눠서
+/// 효과음 설정과 상관없이 각 슬라이더가 정하는 크기로 들리게 합니다.
+///  - 전체 볼륨: 기준 크기(효과음 100%일 때의 크기)에 전체 볼륨이 곱해져 들립니다.
+///  - 효과음: 효과음 슬라이더 값 그대로.
+///  - 음악 / 배경음: 실제 음악·낮밤 소리가 나는 크기와 같게.
 play_volume_preview = function(_slider, _force)
 {
-    if (!_force && current_time - volume_preview_time < 180) { volume_preview_pending = true; return; }
+    if (!audio_group_is_loaded(audiogroup_sfx)) return;
+    var sfx_level = max(0.01, volumes[SettingsSlider.Effects] * volume_output_scale[SettingsSlider.Effects]);
+    var target = volume_output_scale[SettingsSlider.Effects];
+    if (_slider == SettingsSlider.Effects) target = sfx_level;
+    else if (_slider == SettingsSlider.Music) target = volumes[SettingsSlider.Music] * volume_output_scale[SettingsSlider.Music];
+    else if (_slider == SettingsSlider.Ambient) target = ambient_gain();
+    var voice = audio_play_sound(snd_harvest_crop, 1, false, clamp(target / sfx_level, 0, 1));
     volume_preview_time = current_time;
-    volume_preview_pending = false;
-    var sfx_level = max(0.05, volumes[SettingsSlider.Effects] * volume_output_scale[SettingsSlider.Effects]);
-    var gain = 1;
-    if (_slider == SettingsSlider.Music) gain = volumes[SettingsSlider.Music] * volume_output_scale[SettingsSlider.Music] / sfx_level;
-    else if (_slider == SettingsSlider.Ambient) gain = ambient_gain() / sfx_level;
-    if (audio_group_is_loaded(audiogroup_sfx)) audio_play_sound(snd_harvest_crop, 1, false, clamp(gain, 0, 1));
 };
 apply_audio_volumes();
 bgm_saved_positions={};

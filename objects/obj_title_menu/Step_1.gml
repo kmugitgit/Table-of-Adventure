@@ -456,14 +456,13 @@ if (dragged_slider != -1)
             if (volumes[dragged_slider] != gain)
             {
                 volumes[dragged_slider] = gain;
-                apply_audio_volumes();
-                play_volume_preview(dragged_slider, false);   // 작물 수확 소리로 음량 확인
+                apply_audio_volumes();   // 드래그 중에는 소리를 내지 않고 음량만 바꿉니다
             }
         }
     }
     if (!holding)
     {
-        // 손을 떼면 마지막 음량으로 한 번 더 들려줍니다.
+        // 손을 뗄 때만 작물 수확 소리로 지금 음량을 한 번 들려줍니다.
         if (dragged_slider != SettingsSlider.InterfaceSize) play_volume_preview(dragged_slider, true);
         save_settings();
         dragged_slider = -1;

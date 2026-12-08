@@ -236,6 +236,7 @@
     {"id":{"name":"snd_eat_food","path":"sounds/snd_eat_food/snd_eat_food.yy",},},
     {"id":{"name":"snd_fishing_casting","path":"sounds/snd_fishing_casting/snd_fishing_casting.yy",},},
     {"id":{"name":"snd_fishing_water","path":"sounds/snd_fishing_water/snd_fishing_water.yy",},},
+    {"id":{"name":"snd_fishing","path":"sounds/snd_fishing/snd_fishing.yy",},},
     {"id":{"name":"snd_harvest_berry","path":"sounds/snd_harvest_berry/snd_harvest_berry.yy",},},
     {"id":{"name":"snd_harvest_crop","path":"sounds/snd_harvest_crop/snd_harvest_crop.yy",},},
     {"id":{"name":"snd_hit","path":"sounds/snd_hit/snd_hit.yy",},},

@@ -57,7 +57,7 @@ var wheel_direction = mouse_wheel_down() - mouse_wheel_up();
 // Ctrl + wheel zooms the camera instead of changing the hotbar slot.
 if (wheel_direction != 0 && keyboard_check(vk_control))
 {
-    if (fishing.state == "idle") camera_zoom_step(-wheel_direction);
+    if (self.fishing.state == "idle") camera_zoom_step(-wheel_direction);
     wheel_direction = 0;
 }
 if (wheel_direction != 0)

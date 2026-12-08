@@ -506,6 +506,7 @@ function wfish_update(_hero, _dt)
                 {
                     s.state = "catch"; s.t = 0;
                     s.px = s.tx; s.py = s.ty;
+                    sfx_play(snd_fishing, 0.04);   // 낚아 올리는 소리
                 }
                 else
                 {
@@ -590,6 +591,7 @@ function wfish_update(_hero, _dt)
             {
                 s.state = "catch"; s.t = 0;
                 s.px = s.bx; s.py = s.by;
+                sfx_play(snd_fishing, 0.04);   // 낚아 올리는 소리
                 s.progress = 100;
                 wfish_splash(s.bx, s.by, 12);
             }
