@@ -157,39 +157,36 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
     }
     else if (menu_page == TitleMenuPage.Settings)
     {
-        draw_section_title(28, 57, "소리", 398);
-        draw_section_title(28, 114, "화면", 398);
-        for (var i = 0; i < array_length(slider_y); i++)
+        // 소리 / 화면 탭
+        for (var tab = 0; tab < array_length(settings_tab_labels); tab++)
+            draw_control(settings_tab_bounds(tab), settings_tab_labels[tab], settings_tab == tab);
+        if (settings_tab == 0)
         {
-            var position;
-            var percent;
-            if (i == SettingsSlider.InterfaceSize)
+            for (var i = SettingsSlider.Master; i <= SettingsSlider.Ambient; i++)
             {
-                position = (ui_percent - ui_scale_min) / (ui_scale_max - ui_scale_min);
-                percent = ui_percent;
+                draw_settings_slider(i, volumes[i], round(volumes[i] * 100));
             }
-            else
-            {
-                position = volumes[i];
-                percent = round(position * 100);
-            }
-            draw_settings_slider(i, position, percent);
         }
+        else
+        {
+            var size_position = (ui_percent - ui_scale_min) / (ui_scale_max - ui_scale_min);
+            draw_settings_slider(SettingsSlider.InterfaceSize, size_position, ui_percent);
 
-        draw_set_color(parchment);
-        draw_set_halign(fa_left);
-        draw_set_valign(fa_middle);
-        draw_text(40, 155 + panel_text_offset_y, "화면 모드");
-        draw_text(40, 177 + panel_text_offset_y, "시간대 연출");
-        draw_text(40, 199 + panel_text_offset_y, "바라보는 방향");
+            draw_set_color(parchment);
+            draw_set_halign(fa_left);
+            draw_set_valign(fa_middle);
+            draw_text(40, 133 + panel_text_offset_y, "화면 모드");
+            draw_text(40, 157 + panel_text_offset_y, "시간대 연출");
+            draw_text(40, 181 + panel_text_offset_y, "바라보는 방향");
 
-        var fullscreen = window_get_fullscreen();
-        draw_control(windowed_bounds, "창 모드", !fullscreen);
-        draw_control(fullscreen_bounds, "전체 화면", fullscreen);
-        draw_control(daylight_on_bounds, "켜기", global.ui_daylight_enabled);
-        draw_control(daylight_off_bounds, "끄기", !global.ui_daylight_enabled);
-        draw_control(facing_mouse_bounds, "마우스", !global.face_move_direction);
-        draw_control(facing_move_bounds, "이동 방향", global.face_move_direction);
+            var fullscreen = window_get_fullscreen();
+            draw_control(windowed_bounds, "창 모드", !fullscreen);
+            draw_control(fullscreen_bounds, "전체 화면", fullscreen);
+            draw_control(daylight_on_bounds, "켜기", global.ui_daylight_enabled);
+            draw_control(daylight_off_bounds, "끄기", !global.ui_daylight_enabled);
+            draw_control(facing_mouse_bounds, "마우스", !global.face_move_direction);
+            draw_control(facing_move_bounds, "이동 방향", global.face_move_direction);
+        }
     }
     else if (menu_page == TitleMenuPage.Controls)
     {

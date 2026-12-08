@@ -198,6 +198,7 @@ function farming_harvest(_crop_index)
     var drop_y=tilemap_get_y(map)+(crop.row+0.5)*tilemap_get_tile_height(map);
     if(!item_drop_create(item_id,1,drop_x,drop_y,room_get_name(room)))return false;
     array_delete(global.planted_crops, _crop_index, 1);
+    sfx_play(snd_harvest_crop, 0.06);
     return true;
 }
 

@@ -162,17 +162,21 @@ function monster_take_hit(_monster, _hero, _damage, _controller)
     _monster.knock_x = lengthdir_x(rules.knockback, away);
     _monster.knock_y = lengthdir_y(rules.knockback, away);
     _monster.squash = 1;
+    damage_popup_add(_monster.x, monster_feet(_monster) - 14, _damage, make_color_rgb(255, 226, 120));   // 몬스터가 받은 피해
     player_stats_on_attack_hit();
     if (_controller != noone && instance_exists(_controller))
         wild_particles_burst(_controller, _monster.x, monster_feet(_monster), 6, rules.particle_colours, 5, 40, "chip");
 
+    // 맞으면 공격 소리, 쓰러뜨리면 죽는 소리 (monster_die)
     if (_monster.hp <= 0) monster_die(_monster, _controller);
+    else sfx_play(snd_attack_slime, 0.06);
 }
 
 function monster_die(_monster, _controller)
 {
     var rules = monster_rules(_monster.monster_kind);
     var feet = monster_feet(_monster);
+    sfx_play(snd_death_slime, 0.04);
     if (_controller != noone && instance_exists(_controller))
     {
         wild_particles_burst(_controller, _monster.x, feet, 6, rules.particle_colours, 14, 60, "chip");
@@ -192,6 +196,9 @@ function monster_hit_player(_hero, _damage, _from_x, _from_y)
     if (player_is_dead() || _hero.hurt_timer > 0) return false;
     if (variable_global_exists("developer") && variable_struct_exists(global.developer, "noclip") && global.developer.noclip) return false;
     player_stats_change("hp", -_damage);
+    damage_popup_add(_hero.x, wild_hero_feet(_hero) - 28, _damage, make_color_rgb(255, 90, 80));   // 주인공이 받은 피해
+    sfx_play(snd_hit, 0.05);   // 피격 소리
+    screen_shake_start(0.25, 2);   // 맞으면 화면이 약간 흔들립니다 (scr_camera_zoom)
     _hero.hurt_timer = 0.4;   // 0.4초 무적 (넉백 없음)
     _hero.hurt_flash = 1;     // 흰색으로 한 번 번쩍 (주인공 Draw)
     return true;

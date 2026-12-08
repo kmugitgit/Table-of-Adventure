@@ -90,7 +90,9 @@ camera_follow_update = function()
         camera_x = inside_camera.x;
         camera_y = inside_camera.y;
     }
-    camera_set_view_pos(follow_camera, camera_x, camera_y);
+    // 피격 화면 흔들림 (scr_camera_zoom)
+    var shake = screen_shake_offset();
+    camera_set_view_pos(follow_camera, camera_x + shake.x, camera_y + shake.y);
 };
 follow_camera = -1;
 previous_camera_update = -1;

@@ -288,7 +288,8 @@ function player_stats_hunger_rules()
         hits_per_point: 3,       // 공격을 3번 맞힐 때마다 허기 1 감소
         starve_hp_per_second: 1, // 허기가 0이면 체력이 초당 1씩 감소
         regen_hunger_ratio: 0.8, // 허기가 80% 이상이면
-        regen_hp_per_second: 1   // 체력이 초당 1씩 회복
+        regen_hp_per_second: 1,  // 체력이 초당 1씩 회복
+        regen_mana_per_second: 1 // 마나가 초당 1씩 회복
     };
     return rules;
 }
@@ -298,6 +299,10 @@ function player_stats_tick(_seconds)
 {
     if (_seconds <= 0) return;
     var rules = player_stats_hunger_rules();
+    player_stats_initialize();
+    // 마나: 항상 초당 1씩 차오릅니다.
+    if (global.player_stats.mana < global.player_stats.mana_max)
+        player_stats_change("mana", _seconds * rules.regen_mana_per_second);
     player_stats_change("hunger", -_seconds / rules.seconds_per_point);
     // 굶주림: 허기가 바닥나면 체력이 줄어듭니다.
     var s = global.player_stats;
@@ -343,6 +348,7 @@ function player_stats_try_eat(_hero)
     for (var i = 0; i < array_length(keys); i++) player_stats_change(keys[i], food[$ keys[i]]);
     slot.quantity--;
     if (slot.quantity <= 0) global.inventory_slots[slot_index] = undefined;
+    sfx_play(snd_eat_food, 0.04);   // 음식을 먹는 소리
     return true;
 }
 
@@ -772,4 +778,123 @@ function player_stats_text(_x, _y, _text, _px, _colour, _outline)
     draw_text_transformed(_x, _y + o, _text, _px, _px, 0);
     draw_set_color(_colour);
     draw_text_transformed(_x, _y, _text, _px, _px, 0);
+}
+
+/// ESC로 열려 있는 창을 먼저 닫습니다. 닫은 창이 있으면 true (이때는 일시정지 메뉴를 열지 않습니다).
+/// 가방을 닫으면 작업대·상자·도마·조리대·식당 메뉴판 창도 함께 닫힙니다 (각 창이 가방이 닫히면 닫히도록 되어 있음).
+function ui_escape_close_window(_minimap_was_open = false)
+{
+    if (_minimap_was_open) return true;
+    var hero = instance_find(obj_main_chr_girl, 0);
+    if (hero != noone && hero.inventory_open)
+    {
+        with (hero) inventory_close();
+        return true;
+    }
+    var build = building_ui();
+    if (build.menu != noone)
+    {
+        build.menu = noone;
+        return true;
+    }
+    return false;
+}
+
+// ---- 허기 문구 ----------------------------------------------------------------------
+
+#macro HUNGER_WARNING_RATIO 0.2   // 허기가 이 비율 이하이면 캐릭터 위에 "배고파.." 표시
+
+/// 허기가 20% 이하일 때 캐릭터 머리 위에 문구를 띄웁니다 (주인공 Draw GUI 맨 끝에서 부릅니다).
+function hunger_warning_draw(_hero)
+{
+    if (!room_is_field() || view_camera[0] == -1 || player_is_dead()) return;
+    player_stats_initialize();
+    var s = global.player_stats;
+    if (s.hunger > s.hunger_max * HUNGER_WARNING_RATIO) return;
+    var sprite = _hero.sprite_index;
+    var head_y = _hero.y + (sprite_get_bbox_top(sprite) - sprite_get_yoffset(sprite)) * _hero.image_yscale;
+    var bob = sin(current_time / 1000 * 3) * 1.2;
+    var p = building_room_to_gui(_hero.x, head_y - 6 + bob);
+    var scale = max(1, _hero.inventory_layout().scale);
+    var text = "배고파..";
+    var old_font = draw_get_font();
+    var old_halign = draw_get_halign();
+    var old_valign = draw_get_valign();
+    var old_alpha = draw_get_alpha();
+    var old_colour = draw_get_color();
+    draw_set_font(_hero.inventory_font);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_bottom);
+    draw_set_alpha(0.8 + 0.2 * sin(current_time / 1000 * 4));
+    draw_set_color(make_color_rgb(20, 15, 12));
+    ui_draw_text_smooth(p.x + scale, p.y + scale, text, scale, scale, 0);
+    ui_draw_text_smooth(p.x - scale, p.y, text, scale, scale, 0);
+    ui_draw_text_smooth(p.x + scale, p.y, text, scale, scale, 0);
+    ui_draw_text_smooth(p.x, p.y - scale, text, scale, scale, 0);
+    draw_set_color(make_color_rgb(255, 214, 140));
+    ui_draw_text_smooth(p.x, p.y, text, scale, scale, 0);
+    draw_set_font(old_font);
+    draw_set_halign(old_halign);
+    draw_set_valign(old_valign);
+    draw_set_alpha(old_alpha);
+    draw_set_color(old_colour);
+}
+
+// ---- 데미지 표시 ----------------------------------------------------------------------
+
+#macro DAMAGE_POPUP_SECONDS 0.8
+
+function damage_popup_list()
+{
+    if (!variable_global_exists("damage_popups") || !is_array(global.damage_popups)) global.damage_popups = [];
+    return global.damage_popups;
+}
+
+/// 방 좌표(_x, _y) 위에 데미지 숫자를 띄웁니다. _colour: 글자색 (몬스터에게 준 피해는 노랑, 주인공이 받은 피해는 빨강).
+function damage_popup_add(_x, _y, _amount, _colour)
+{
+    array_push(damage_popup_list(), {
+        x: _x + random_range(-3, 3), y: _y, text: string(max(1, round(_amount))), colour: _colour, time: 0
+    });
+}
+
+/// 데미지 숫자를 위로 떠오르며 사라지게 그립니다 (주인공 Draw GUI 맨 끝에서 부릅니다).
+function damage_popups_draw(_hero)
+{
+    var list = damage_popup_list();
+    if (array_length(list) == 0) return;
+    if (view_camera[0] == -1) { array_resize(list, 0); return; }
+    var dt = ui_dt();
+    var scale = max(1, _hero.inventory_layout().scale);
+    var old_font = draw_get_font();
+    var old_halign = draw_get_halign();
+    var old_valign = draw_get_valign();
+    var old_alpha = draw_get_alpha();
+    var old_colour = draw_get_color();
+    draw_set_font(_hero.inventory_font);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_bottom);
+    for (var i = array_length(list) - 1; i >= 0; i--)
+    {
+        var popup = list[i];
+        popup.time += dt;
+        if (popup.time >= DAMAGE_POPUP_SECONDS) { array_delete(list, i, 1); continue; }
+        var k = popup.time / DAMAGE_POPUP_SECONDS;
+        var rise = 16 * (1 - power(1 - k, 3));
+        var p = building_room_to_gui(popup.x, popup.y - rise);
+        var pop = k < 0.15 ? 1 + (1 - k / 0.15) * 0.5 : 1;
+        var size = scale * 1.2 * pop;
+        draw_set_alpha(k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1);
+        draw_set_color(make_color_rgb(20, 15, 12));
+        ui_draw_text_smooth(p.x + scale, p.y + scale, popup.text, size, size, 0);
+        ui_draw_text_smooth(p.x - scale, p.y, popup.text, size, size, 0);
+        ui_draw_text_smooth(p.x + scale, p.y, popup.text, size, size, 0);
+        draw_set_color(popup.colour);
+        ui_draw_text_smooth(p.x, p.y, popup.text, size, size, 0);
+    }
+    draw_set_font(old_font);
+    draw_set_halign(old_halign);
+    draw_set_valign(old_valign);
+    draw_set_alpha(old_alpha);
+    draw_set_color(old_colour);
 }

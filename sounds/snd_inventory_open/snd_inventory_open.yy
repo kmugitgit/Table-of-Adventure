@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.45833334,
+  "duration":0.528,
   "exportDir":"",
   "name":"snd_inventory_open",
   "parent":{

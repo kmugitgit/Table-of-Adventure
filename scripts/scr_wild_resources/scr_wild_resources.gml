@@ -611,7 +611,9 @@ function wild_bush_pick(_hero, _res)
     if (_res.hp >= _res.max_hp) _res.picked_at = wild_time_now();
     _res.hp -= 1;
     _res.shake_time = 0.15;
-    sfx_play(snd_harvest_berry, 0.06);
+    // 한 번 따면 사라지는 작물(하트비트 등)은 작물 수확 소리, 열매는 열매 소리
+    var crop_pick = variable_struct_exists(def, "remove_on_pick") && def.remove_on_pick;
+    sfx_play(crop_pick ? snd_harvest_crop : snd_harvest_berry, 0.06);
     wild_resource_drop(def.drop_item, 1, base);
     if (def.bonus_item != "" && random(1) < def.bonus_chance) wild_resource_drop(def.bonus_item, 1, base);
     // 하트비트처럼 한 번 따면 사라지는 작물: 칸을 비우고 다시 나오지 않게 기록합니다.
@@ -755,6 +757,7 @@ function wild_hero_attack(_hero, _point, _hover, _controller)
     if (abs(dx) >= abs(dy)) _hero.facing = dx >= 0 ? HeroFacing.Right : HeroFacing.Left;
     else _hero.facing = dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
     _hero.start_attack();
+    sfx_play(snd_attack, 0.06);   // 평타 휘두르는 소리
 
     // 마우스가 가리키는 슬라임이 손 닿는 곳에 있으면 나무·돌보다 먼저 맞습니다 (scr_monsters).
     var monster = monster_attack_target(_hero, _point);

@@ -265,6 +265,7 @@ function restaurant_seed_shelves(_area)
 function restaurant_enter(_hero, _building)
 {
     with (_hero) inventory_close();
+    sfx_play(snd_open_door, 0.03);
     restaurant_seed_shelves(_building.area_inst.area);
     global.restaurant_inside = {
         uid: restaurant_area_uid(_building.area_inst.area),
@@ -280,6 +281,7 @@ function restaurant_enter(_hero, _building)
 function restaurant_exit(_hero)
 {
     with (_hero) inventory_close();
+    sfx_play(snd_open_door, 0.03);
     var state = restaurant_inside_state();
     var destination = rm_survival;
     var px = _hero.x;

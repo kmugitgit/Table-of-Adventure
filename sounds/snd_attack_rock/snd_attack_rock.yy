@@ -22,5 +22,5 @@
   "resourceVersion":"2.0",
   "sampleRate":22050,
   "soundFile":"snd_attack_rock.mp3",
-  "volume":0.17,
+  "volume":1.0,
 }

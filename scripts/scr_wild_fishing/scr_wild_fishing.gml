@@ -326,6 +326,7 @@ function wfish_cast_step(_hero, _hover, _controller)
     if (abs(dx) >= abs(dy)) _hero.facing = dx >= 0 ? HeroFacing.Right : HeroFacing.Left;
     else _hero.facing = dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
     _hero.start_attack();
+    sfx_play(snd_fishing_casting, 0.04);   // 낚싯줄을 던지는 소리
 
     var tip = wfish_rod_tip(_hero);
     s.state = "cast";
@@ -451,6 +452,7 @@ function wfish_update(_hero, _dt)
                 s.bx = s.tx; s.by = s.ty;
                 wfish_splash(s.tx, s.ty, 6);
                 wfish_ripple(s.tx, s.ty, 1.2, 1.2);
+                sfx_play(snd_fishing_water, 0.04);   // 찌가 물에 닿는 소리
             }
             break;
         }
@@ -488,6 +490,7 @@ function wfish_update(_hero, _dt)
                 s.bite_len = wfish_fight_profile(fish.tier).bite;
                 wfish_splash(s.tx, s.ty, 10);
                 wfish_ripple(s.tx, s.ty, 1.4, 0.9);
+                sfx_play(snd_fishing_water, 0.04);   // 입질 물소리
             }
             break;
         }

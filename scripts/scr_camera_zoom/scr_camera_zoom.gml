@@ -86,3 +86,23 @@ function camera_zoom_step(_direction)
     state.steps = clamp(state.steps + sign(_direction), lowest, 2);
     camera_zoom_apply();
 }
+
+// ---- 화면 흔들림 (피격) ---------------------------------------------------------------
+
+/// 화면을 _seconds초 동안 흔듭니다. _power: 가장 센 순간의 흔들림(방 픽셀). 점점 약해집니다.
+function screen_shake_start(_seconds = 0.25, _power = 2)
+{
+    global.screen_shake = { time: _seconds, duration: _seconds, power: _power };
+}
+
+/// 카메라 위치에 더할 흔들림(방 픽셀, 정수라 픽셀 그림이 깨지지 않습니다)을 구하고 시간을 줄입니다.
+/// 주인공의 카메라 갱신(camera_follow_update)이 매 프레임 부릅니다.
+function screen_shake_offset()
+{
+    if (!variable_global_exists("screen_shake") || !is_struct(global.screen_shake)) return { x: 0, y: 0 };
+    var shake = global.screen_shake;
+    if (shake.time <= 0) return { x: 0, y: 0 };
+    shake.time = max(0, shake.time - min(delta_time / 1000000, 0.05));
+    var amplitude = shake.power * (shake.time / max(0.001, shake.duration));
+    return { x: round(random_range(-amplitude, amplitude)), y: round(random_range(-amplitude, amplitude)) };
+}

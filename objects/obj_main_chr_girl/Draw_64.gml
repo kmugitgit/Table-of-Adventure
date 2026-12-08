@@ -454,6 +454,8 @@ chest_draw(id, hover_enabled);
 restaurant_menu_draw(id, hover_enabled);
 // 나무 도마 창 (열려 있을 때만, scr_inventory "나무 도마")
 cutting_board_draw(id, hover_enabled);
+// 조리대 창 (열려 있을 때만, scr_inventory "조리대")
+cooking_table_draw(id, hover_enabled);
 // 아이템 설명창(툴팁)과 기본 조합 패널은 핫바 위 아이템 이름보다 나중에 그려서 이름이 설명창을 가리지 않게 합니다.
 if (inventory_open && hover_enabled && ui_inv_anim >= 1)
     inventory_draw_hover_tooltip(inventory_hovered_item_data(id));
@@ -552,3 +554,7 @@ fishing_draw_gui(id);
 wfish_draw_gui(id);
 
 cooking_draw_exterior_hint(id);
+
+// 허기 20% 이하: 캐릭터 위 "배고파.." 문구, 데미지 숫자 (scr_ui_anim)
+hunger_warning_draw(id);
+damage_popups_draw(id);

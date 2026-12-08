@@ -9,8 +9,8 @@
   "name":"obj_outline_overlay",
   "overriddenProperties":[],
   "parent":{
-    "name":"object",
-    "path":"folders/Objects/object.yy",
+    "name":"system",
+    "path":"folders/Objects/system.yy",
   },
   "parentObjectId":null,
   "persistent":false,

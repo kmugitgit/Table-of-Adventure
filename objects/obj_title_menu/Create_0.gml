@@ -1,6 +1,6 @@
 enum TitleMenuPage { Title, Settings, Load, Playing, Pause, ExitConfirm, SaveName, DeleteSave, Codex, Controls }
 enum TitleMenuButton { New, Load, Settings, Exit, Count }
-enum SettingsSlider { Effects, Music, InterfaceSize }
+enum SettingsSlider { Master, Effects, Music, Ambient, InterfaceSize }
 
 panel_surface = -1;
 game_hud_surface = -1;
@@ -106,10 +106,15 @@ player_stats_initialize();
 hovered_button = -1;
 dragged_slider = -1;
 
-volume_groups = [audiogroup_sfx, audiogroup_music];
-// The settings slider at 100 plays at this share of the raw level (the audio was too loud).
-// Index matches volume_groups: sound effects at 60% of the original, music at 30%.
-volume_output_scale = [0.6, 0.3];
+// 소리 설정: volumes = [전체 볼륨, 효과음, 음악, 배경음]. 슬라이더 100%일 때 원본 대비 이 비율로 재생합니다 (원본이 너무 커서).
+//  - 전체 볼륨: audio_master_gain (모든 소리)
+//  - 효과음: audiogroup_sfx 그룹 (60%)
+//  - 음악: audiogroup_music 그룹 = snd_bgm_main, snd_bgm_farm (30%)
+//  - 배경음: 야생 낮밤 소리 snd_bgm_day, snd_bgm_night (50%, 재생 중인 소리 하나하나의 음량으로 조절)
+volume_output_scale = [1, 0.6, 0.3, 0.5];
+volume_preview_time = -100000;
+volume_preview_pending = false;
+settings_tab = 0;   // 설정 창 탭: 0 소리, 1 화면
 // New game: frames left showing the loading screen before going to the wild.
 wild_loading_goto = 0;
 ui_scale_min = 80;
@@ -118,8 +123,10 @@ settings_file = "settings.ini";
 
 ini_open(settings_file);
 volumes = [
+    clamp(ini_read_real("audio", "master", 1), 0, 1),
     clamp(ini_read_real("audio", "sfx", 1), 0, 1),
-    clamp(ini_read_real("audio", "music", 1), 0, 1)
+    clamp(ini_read_real("audio", "music", 1), 0, 1),
+    clamp(ini_read_real("audio", "ambient", 1), 0, 1)
 ];
 // Older settings stored the index of the 80%, 100%, and 120% presets.
 var old_size = clamp(round(ini_read_real("display", "ui_size", 1)), 0, 2);
@@ -132,13 +139,43 @@ global.ui_daylight_enabled = ini_read_real("display", "daylight", 1) != 0;
 global.face_move_direction = ini_read_real("controls", "face_mouse", 0) == 0;
 ini_close();
 
-for (var i = 0; i < array_length(volume_groups); i++)
-{
-    audio_group_set_gain(volume_groups[i], volumes[i] * volume_output_scale[i], 0);
-}
 // A single voice belongs to this persistent controller and survives room changes.
 bgm_voice=-1;
 bgm_active_sound=-1;
+// 야생 낮밤 소리용 두 번째 소리 (Step_1)
+ambient_voice=-1;
+ambient_sound=-1;
+
+/// 지금 소리 설정을 모든 소리에 적용합니다 (슬라이더를 움직일 때, 시작할 때).
+apply_audio_volumes = function()
+{
+    audio_master_gain(volumes[SettingsSlider.Master]);
+    audio_group_set_gain(audiogroup_sfx, volumes[SettingsSlider.Effects] * volume_output_scale[SettingsSlider.Effects], 0);
+    audio_group_set_gain(audiogroup_music, volumes[SettingsSlider.Music] * volume_output_scale[SettingsSlider.Music], 0);
+    if (ambient_voice != -1 && audio_is_playing(ambient_voice))
+        audio_sound_gain(ambient_voice, ambient_gain(), 0);
+};
+
+/// 낮밤 소리 한 목소리에 줄 음량 (재생을 시작할 때와 설정을 바꿀 때 씁니다).
+ambient_gain = function()
+{
+    return volumes[SettingsSlider.Ambient] * volume_output_scale[SettingsSlider.Ambient];
+};
+
+/// 소리 슬라이더를 움직일 때 작물 수확 소리로 지금 음량을 들려줍니다 (너무 자주 울리지 않게 간격을 둡니다).
+/// 음악·배경음 슬라이더는 그 소리의 실제 음량에 맞춰 같은 크기로 들려줍니다.
+play_volume_preview = function(_slider, _force)
+{
+    if (!_force && current_time - volume_preview_time < 180) { volume_preview_pending = true; return; }
+    volume_preview_time = current_time;
+    volume_preview_pending = false;
+    var sfx_level = max(0.05, volumes[SettingsSlider.Effects] * volume_output_scale[SettingsSlider.Effects]);
+    var gain = 1;
+    if (_slider == SettingsSlider.Music) gain = volumes[SettingsSlider.Music] * volume_output_scale[SettingsSlider.Music] / sfx_level;
+    else if (_slider == SettingsSlider.Ambient) gain = ambient_gain() / sfx_level;
+    if (audio_group_is_loaded(audiogroup_sfx)) audio_play_sound(snd_harvest_crop, 1, false, clamp(gain, 0, 1));
+};
+apply_audio_volumes();
 bgm_saved_positions={};
 audio_group_load(audiogroup_music);
 // Sound effects live in their own group so the settings slider controls them.
@@ -152,8 +189,10 @@ if (window_get_fullscreen() != start_fullscreen)
 save_settings = function()
 {
     ini_open(settings_file);
-    ini_write_real("audio", "sfx", volumes[0]);
-    ini_write_real("audio", "music", volumes[1]);
+    ini_write_real("audio", "master", volumes[SettingsSlider.Master]);
+    ini_write_real("audio", "sfx", volumes[SettingsSlider.Effects]);
+    ini_write_real("audio", "music", volumes[SettingsSlider.Music]);
+    ini_write_real("audio", "ambient", volumes[SettingsSlider.Ambient]);
     ini_write_real("display", "ui_scale_percent", ui_percent);
     ini_write_real("display", "fullscreen", window_get_fullscreen());
     ini_write_real("display", "daylight", global.ui_daylight_enabled ? 1 : 0);
@@ -190,16 +229,22 @@ panel_scale = function()
 };
 slider_left = 192;
 slider_right = 345;
-// 설정 화면: "소리"와 "화면" 두 묶음으로 나눠 배치합니다.
-slider_y = [76, 98, 134];
-slider_labels = ["효과음", "배경음", "인터페이스 크기"];
-// 화면 묶음에 줄이 하나 늘어 버튼 높이를 18로 줄이고 22 간격으로 놓습니다.
-windowed_bounds = [192, 146, 266, 164];
-fullscreen_bounds = [272, 146, 346, 164];
-daylight_on_bounds = [192, 168, 266, 186];
-daylight_off_bounds = [272, 168, 346, 186];
-facing_mouse_bounds = [192, 190, 266, 208];
-facing_move_bounds = [272, 190, 346, 208];
+// 설정 화면: "소리"와 "화면" 두 탭으로 나눕니다. 슬라이더는 SettingsSlider 순서 (소리 탭 4줄, 화면 탭 1줄).
+slider_y = [96, 122, 148, 174, 96];
+slider_labels = ["전체 볼륨", "효과음", "음악 (메인·농장)", "배경음 (낮·밤)", "인터페이스 크기"];
+settings_tab_labels = ["소리", "화면"];
+settings_tab_bounds = function(_index)
+{
+    var left = 73 + _index * 146;
+    return [left, 52, left + 132, 77];
+};
+// 화면 탭: 슬라이더 아래에 버튼 줄 셋 (높이 18, 간격 24)
+windowed_bounds = [192, 124, 266, 142];
+fullscreen_bounds = [272, 124, 346, 142];
+daylight_on_bounds = [192, 148, 266, 166];
+daylight_off_bounds = [272, 148, 346, 166];
+facing_mouse_bounds = [192, 172, 266, 190];
+facing_move_bounds = [272, 172, 346, 190];
 back_bounds = [166, 216, 258, 242];
 // 일시정지: 왼쪽은 오늘의 기록 카드, 오른쪽은 메뉴 버튼입니다.
 pause_continue_bounds = [186, 58, 400, 92];

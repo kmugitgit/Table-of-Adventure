@@ -15,6 +15,26 @@ if(audio_group_is_loaded(audiogroup_music)
         audio_sound_set_track_position(bgm_voice,resume_position);
 }
 
+// 야생: 배경음과 별개로 낮밤 소리를 함께 겹쳐 재생합니다. 해가 떠 있는 동안 snd_bgm_day, 해가 진 뒤에는 snd_bgm_night (scr_wild_time).
+// 방을 나가면 멈추고, 곡마다 재생 위치를 따로 기억합니다.
+if(!variable_instance_exists(id,"ambient_voice")){ambient_voice=-1;ambient_sound=-1;}
+var wanted_ambient=room==rm_survival?(wild_time_is_night(wild_time_now())?snd_bgm_night:snd_bgm_day):-1;
+if(ambient_sound!=wanted_ambient||(wanted_ambient!=-1&&(ambient_voice==-1||!audio_is_playing(ambient_voice)))){
+    if(ambient_voice!=-1){
+        if(ambient_sound!=-1&&audio_is_playing(ambient_voice))
+            bgm_saved_positions[$ audio_get_name(ambient_sound)]=audio_sound_get_track_position(ambient_voice);
+        audio_stop_sound(ambient_voice);
+        ambient_voice=-1;
+    }
+    ambient_sound=wanted_ambient;
+    if(wanted_ambient!=-1){
+        ambient_voice=audio_play_sound(wanted_ambient,0,true,ambient_gain());
+        var ambient_resume=variable_struct_get(bgm_saved_positions,audio_get_name(wanted_ambient));
+        if(is_numeric(ambient_resume)&&ambient_resume>0&&ambient_resume<audio_sound_length(wanted_ambient))
+            audio_sound_set_track_position(ambient_voice,ambient_resume);
+    }
+}
+
 // New game: the loading screen is on screen, now enter the wild.
 if (wild_loading_goto > 0)
 {
@@ -24,6 +44,8 @@ if (wild_loading_goto > 0)
     exit;
 }
 
+// ESC로 닫을 수 있는 지도가 열려 있었는지 (minimap_step이 ESC에 지도를 닫기 때문에 먼저 기억해 둡니다).
+var minimap_was_open = variable_global_exists("minimap") && global.minimap.expanded;
 if (developer_step(id)) exit;
 if (minimap_step(id)) exit;
 
@@ -32,7 +54,10 @@ var escape_pressed = keyboard_check_pressed(vk_escape);
 // The menu controller persists while the player visits the market. Never let a
 // stale codex state or the R shortcut draw the codex over the shop.
 if (room == rm_market) item_book_open = false;
-var pause_pressed = escape_pressed && room != rm_market;
+// 열려 있는 창(지도, 가방·작업대·상자·도마·조리대·메뉴판, 건축 메뉴)이 있으면 ESC는 그 창만 닫고 일시정지 메뉴는 열지 않습니다.
+var escape_closed_window = escape_pressed && menu_page == TitleMenuPage.Playing && !item_book_open
+    && ui_escape_close_window(minimap_was_open);
+var pause_pressed = escape_pressed && room != rm_market && !escape_closed_window;
 var item_book_pressed = (room == rm_main || room == rm_kitchen) && keyboard_check_pressed(ord("R"));
 var in_title = room == rm_title;
 gameplay_input_blocked = !in_title && (menu_page != TitleMenuPage.Playing || pause_pressed || item_book_open || item_book_pressed);
@@ -146,7 +171,7 @@ switch (menu_page)
                 menu_page = TitleMenuPage.Playing;
                 break;
             case 1: menu_page = TitleMenuPage.Controls; break;
-            case 2: menu_page = TitleMenuPage.Settings; break;
+            case 2: menu_page = TitleMenuPage.Settings; settings_tab = 0; break;
             case 3:
                 menu_error = "";
                 menu_page = TitleMenuPage.ExitConfirm;
@@ -349,7 +374,7 @@ switch (menu_page)
                     refresh_load_entries();
                     menu_page = TitleMenuPage.Load;
                     break;
-                case TitleMenuButton.Settings: menu_page = TitleMenuPage.Settings; break;
+                case TitleMenuButton.Settings: menu_page = TitleMenuPage.Settings; settings_tab = 0; break;
                 case TitleMenuButton.Exit: game_end(); break;
             }
         }
@@ -369,7 +394,12 @@ if (menu_page != TitleMenuPage.Settings) exit;
 
 if (click)
 {
-    for (var i = 0; i < array_length(slider_y); i++)
+    // 소리 / 화면 탭
+    for (var tab = 0; tab < array_length(settings_tab_labels); tab++)
+        if (over_control(settings_tab_bounds(tab))) settings_tab = tab;
+    var first_slider = settings_tab == 0 ? SettingsSlider.Master : SettingsSlider.InterfaceSize;
+    var last_slider = settings_tab == 0 ? SettingsSlider.Ambient : SettingsSlider.InterfaceSize;
+    for (var i = first_slider; i <= last_slider; i++)
     {
         if (over_slider(i))
         {
@@ -379,7 +409,7 @@ if (click)
         }
     }
 
-    if (over_control(daylight_on_bounds) || over_control(daylight_off_bounds))
+    if (settings_tab == 1 && (over_control(daylight_on_bounds) || over_control(daylight_off_bounds)))
     {
         var daylight = over_control(daylight_on_bounds);
         if (global.ui_daylight_enabled != daylight)
@@ -389,7 +419,7 @@ if (click)
         }
     }
 
-    if (over_control(facing_mouse_bounds) || over_control(facing_move_bounds))
+    if (settings_tab == 1 && (over_control(facing_mouse_bounds) || over_control(facing_move_bounds)))
     {
         var face_move = over_control(facing_move_bounds);
         if (global.face_move_direction != face_move)
@@ -399,7 +429,7 @@ if (click)
         }
     }
 
-    if (over_control(windowed_bounds) || over_control(fullscreen_bounds))
+    if (settings_tab == 1 && (over_control(windowed_bounds) || over_control(fullscreen_bounds)))
     {
         var fullscreen = over_control(fullscreen_bounds);
         if (window_get_fullscreen() != fullscreen)
@@ -426,12 +456,15 @@ if (dragged_slider != -1)
             if (volumes[dragged_slider] != gain)
             {
                 volumes[dragged_slider] = gain;
-                audio_group_set_gain(volume_groups[dragged_slider], gain * volume_output_scale[dragged_slider], 0);
+                apply_audio_volumes();
+                play_volume_preview(dragged_slider, false);   // 작물 수확 소리로 음량 확인
             }
         }
     }
     if (!holding)
     {
+        // 손을 떼면 마지막 음량으로 한 번 더 들려줍니다.
+        if (dragged_slider != SettingsSlider.InterfaceSize) play_volume_preview(dragged_slider, true);
         save_settings();
         dragged_slider = -1;
     }

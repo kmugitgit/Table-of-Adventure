@@ -20,7 +20,7 @@
 #macro WILD_SAPLING_GROW_MINUTES 1440   // 나무 묘목: 24시간
 #macro WILD_TORCH_LIGHT_RADIUS 104      // 횃불 빛 반경 (방 픽셀, 가장자리는 어둠에 서서히 녹아듭니다)
 #macro WILD_HELD_TORCH_LIGHT_RADIUS 68  // 손에 든 횃불 빛 반경
-#macro WILD_LIGHT_MAX_DISTANCE 320     // 주인공에서 이보다 먼 횃불은 빛을 끕니다 (방 픽셀)
+#macro WILD_LIGHT_MAX_DISTANCE 480     // 주인공에서 30칸(30 x 16px)보다 먼 횃불은 빛을 끕니다 (방 픽셀)
 #macro WILD_NIGHT_DARKEN 0.6            // 밤 화면 밝기 배율 (작을수록 더 어두움)
 
 // ---- 시간 계산 -------------------------------------------------------------------

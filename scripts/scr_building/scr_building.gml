@@ -431,6 +431,40 @@ function building_preview_allowed(_hero)
     return !over_hotbar;
 }
 
+/// 건물·설치물이 놓인 칸의 경작지를 원래 바닥으로 되돌립니다 (야생은 경작지 기록, 농장은 밭 타일).
+/// 작물이 있는 칸에는 설치할 수 없으니 작물은 따로 처리하지 않습니다.
+function building_clear_farmland(_col, _row, _w, _h)
+{
+    if (room == rm_survival)
+    {
+        if (!variable_global_exists("wild_farm") || !is_struct(global.wild_farm)) return;
+        var st = wild_farm_state();
+        var cleared = [];
+        for (var r = _row; r < _row + _h; r++)
+            for (var c = _col; c < _col + _w; c++)
+            {
+                var key = wild_farm_key(c, r);
+                if (!variable_struct_exists(st.tiles, key)) continue;
+                variable_struct_remove(st.tiles, key);
+                array_push(cleared, { col: c, row: r });
+            }
+        for (var i = 0; i < array_length(cleared); i++) wild_farm_refresh_around(cleared[i].col, cleared[i].row);
+    }
+    else if (room == rm_main)
+    {
+        var hero = instance_find(obj_main_chr_girl, 0);
+        var map = hero == noone ? -1 : hero.terrain_tilemap;
+        if (map == -1) return;
+        for (var r = _row; r < _row + _h; r++)
+            for (var c = _col; c < _col + _w; c++)
+            {
+                var family = terrain_family(tile_get_index(tilemap_get(map, c, r)));
+                // 밭(마른 땅·젖은 땅)은 괭이로 되돌릴 때와 같은 흙 타일로 바꿉니다.
+                if (family == 4 || family == 5) terrain_change_cell(map, c, r, 54);
+            }
+    }
+}
+
 /// 설치: 저장 목록에 넣고, 설치된 구역을 만들고, 설계도 1장을 씁니다.
 function building_place(_hero, _blueprint_item, _col, _row, _w, _h)
 {
@@ -439,6 +473,7 @@ function building_place(_hero, _blueprint_item, _col, _row, _w, _h)
         col: _col, row: _row, width: _w, height: _h, built: false
     };
     array_push(building_areas(), area);
+    building_clear_farmland(_col, _row, _w, _h);
     building_create_area(area, true);
     var slot = global.inventory_slots[_hero.inventory_selected_slot];
     if (is_struct(slot))
@@ -731,7 +766,7 @@ function building_construct(_inst)
         _inst.area.level = 1;
         restaurant_area_uid(_inst.area);
         restaurant_spawn_structure(_inst);
-        sfx_play(snd_pickup_item, 0.08);
+        sfx_play(snd_build, 0.04);
     }
     building_ui().menu = noone;
 }
@@ -1080,10 +1115,17 @@ function placeable_frame(_info)
     return variable_struct_exists(_info, "frame") ? _info.frame : 0;
 }
 
+/// 설치물 오브젝트 목록 (설치 기록, 부수기, 애니메이션 처리 대상). 설치 아이템을 늘리면 여기에 더합니다.
+function placeable_objects()
+{
+    return [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling, obj_wood_chest, obj_wooden_shelf,
+            obj_wooden_chair, obj_wooden_table, obj_brazier, obj_cooking_table];
+}
+
 function placeable_at_cell(_col, _row)
 {
     var found = noone;
-    var objects = [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling, obj_wood_chest, obj_wooden_shelf, obj_wooden_chair, obj_wooden_table];
+    var objects = placeable_objects();
     for (var o = 0; o < array_length(objects); o++)
     {
         with (objects[o])
@@ -1147,7 +1189,7 @@ function placeable_step(_hero, _allowed)
     ui.target = noone;
 
     // 설치된 것의 애니메이션 (횃불: place.anim_first부터 anim_count장 반복)과 맞은 효과
-    var objects = [obj_torch, obj_wood_crafting_table, obj_wood_board, obj_wood_sapling, obj_wood_chest, obj_wooden_shelf, obj_wooden_chair, obj_wooden_table];
+    var objects = placeable_objects();
     for (var o = 0; o < array_length(objects); o++)
     {
         with (objects[o])
@@ -1245,6 +1287,11 @@ function placeable_place(_hero, _item_id, _col, _row, _wall = false)
     // 나무 묘목: 심은 시각을 기억해 두고 24시간 뒤 나무로 자랍니다 (scr_wild_time).
     if (_item_id == "obj_wood_sapling") record.planted_at = wild_time_now();
     array_push(placeable_records(), record);
+    if (!_wall)
+    {
+        var placed_info = placeable_info(_item_id);
+        if (!is_undefined(placed_info)) building_clear_farmland(_col, _row, placeable_cell_w(placed_info), placeable_cell_h(placed_info));
+    }
     placeable_ui().version += 1;
     placeable_create(record);
     var slot = global.inventory_slots[_hero.inventory_selected_slot];

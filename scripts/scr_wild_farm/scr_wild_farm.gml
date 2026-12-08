@@ -275,8 +275,8 @@ function wild_farm_use_hoe(_col, _row)
     var crop = wild_farm_crop(_col, _row);
     if (is_struct(crop))
     {
-        // 자라는 중인 작물은 뽑아서 씨앗을 돌려받습니다 (가방이 가득 차면 그대로 둡니다).
-        if (!inventory_return_seed(crop.seed_id)) return false;
+        // 자라는 중인 작물은 뽑으면 씨앗이 바닥에 떨어집니다 (가방으로 바로 들어가지 않습니다).
+        wild_resource_drop(crop.seed_id, 1, { x: _col * 16 + 8, y: _row * 16 + 10 });
         variable_struct_remove(st.crops, key);
         with (obj_wild_crop) if (crop_col == _col && crop_row == _row) instance_destroy();
         return true;
@@ -341,7 +341,7 @@ function wild_farm_harvest(_crop)
     if (random(1) < WILD_CROP_SEED_CHANCE) wild_resource_drop(_crop.seed_id, 1, base);
     variable_struct_remove(wild_farm_state().crops, wild_farm_key(_crop.col, _crop.row));
     with (obj_wild_crop) if (crop_col == _crop.col && crop_row == _crop.row) instance_destroy();
-    sfx_play(snd_harvest_berry, 0.06);
+    sfx_play(snd_harvest_crop, 0.06);
     return true;
 }
 

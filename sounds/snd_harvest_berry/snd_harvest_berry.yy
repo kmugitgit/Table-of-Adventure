@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.48,
+  "duration":0.352,
   "exportDir":"",
   "name":"snd_harvest_berry",
   "parent":{
@@ -22,5 +22,5 @@
   "resourceVersion":"2.0",
   "sampleRate":48000,
   "soundFile":"snd_harvest_berry.mp3",
-  "volume":0.35,
+  "volume":0.85,
 }

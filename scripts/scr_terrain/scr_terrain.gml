@@ -171,9 +171,11 @@ function terrain_use_tool_cell(_player, _target, _refill)
         var crop_index = terrain_crop_index(_target.column, _target.row);
         if (crop_index != -1)
         {
-            // Return the seed first; a full inventory leaves the planted crop untouched.
+            // 덜 자란 작물을 뽑으면 씨앗이 바닥에 떨어집니다 (가방으로 바로 들어가지 않습니다).
             var crop = global.planted_crops[crop_index];
-            if (!inventory_return_seed(crop.seed_id)) return false;
+            var seed_x = tilemap_get_x(map) + (crop.column + 0.5) * tilemap_get_tile_width(map);
+            var seed_y = tilemap_get_y(map) + (crop.row + 0.5) * tilemap_get_tile_height(map);
+            if (!item_drop_create(crop.seed_id, 1, seed_x, seed_y, room_get_name(room))) return false;
             array_delete(global.planted_crops, crop_index, 1);
         }
         else

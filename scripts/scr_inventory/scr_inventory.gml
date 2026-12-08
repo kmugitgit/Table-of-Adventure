@@ -1084,6 +1084,7 @@ function inventory_snapshot()
 {
     // 나무 도마 위에 올려 둔 재료는 가방으로 돌려놓고 저장합니다.
     cutting_board_flush();
+    cooking_table_flush();
     var result = array_create(array_length(global.inventory_slots), undefined);
     for (var i = 0; i < array_length(result); i++)
     {
@@ -1395,7 +1396,17 @@ function workbench_recipes()
         { result: "obj_wooden_chair", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 6 }] },
         { result: "obj_wooden_table", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 12 }] }
+          materials: [{ id: "obj_wood", quantity: 12 }] },
+        // 나무 그릇·나무 접시(나무 2): 조리대에 올려 요리를 담는 식기 (아래 "조리대")
+        { result: "obj_wooden_bowl", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 2 }] },
+        { result: "obj_wooden_dish", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 2 }] },
+        // 화로(돌 12, 1x1)와 조리대(나무 12 + 돌 6, 2x1)
+        { result: "obj_brazier", quantity: 1,
+          materials: [{ id: "obj_stone", quantity: 12 }] },
+        { result: "obj_cooking_table", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 12 }, { id: "obj_stone", quantity: 6 }] }
     ];
     return recipes;
 }
@@ -1520,6 +1531,27 @@ function crafting_item_entries()
           place: { object: obj_wooden_table, hits: 3, hit_reset: 1, outline: true, blocks: true,
                    anim_first: 0, anim_count: 0, anim_fps: 0, frame: 0, base_y: 30, base_inset: 2,
                    cell_w: 2, cell_h: 2, full_block: true, shadow_dy: 0, shadow_w: 13, shadow_h: 3 } },
+        // 나무 그릇·나무 접시: 설치하지 않는 아이템. 조리대에 먼저 올려야 요리를 만들 수 있습니다.
+        // 스프라이트 1번 프레임은 인벤토리, 2번 프레임은 손·바닥.
+        { id: "obj_wooden_bowl", object: obj_wooden_bowl, kind: "item", kind_label: "식기",
+          name: "나무 그릇", price: 4, world_frame: 1,
+          description: "조리대에 올리는 나무 그릇." },
+        { id: "obj_wooden_dish", object: obj_wooden_dish, kind: "item", kind_label: "식기",
+          name: "나무 접시", price: 4, world_frame: 1,
+          description: "조리대에 올리는 나무 접시." },
+        // 화로(1x1): 설치해 두는 구조물. 스프라이트 1번 프레임은 인벤토리, 2번 프레임은 설치된 모습·손·바닥 (맨 아래 픽셀은 y 22).
+        { id: "obj_brazier", object: obj_brazier, kind: "structure",
+          name: "화로", price: 24, world_frame: 1,
+          description: "돌로 쌓은 화로.",
+          place: { object: obj_brazier, hits: 3, hit_reset: 1, outline: true, blocks: true, full_block: true,
+                   anim_first: 0, anim_count: 0, anim_fps: 0, frame: 1, base_y: 22, base_inset: 1 } },
+        // 조리대(2x1, 가로로 긴 형태): 고르고 E를 누르면 조리대 창이 열립니다 (아래 "조리대").
+        { id: "obj_cooking_table", object: obj_cooking_table, kind: "structure",
+          name: "조리대", price: 40, world_frame: 1,
+          description: "그릇에 재료를 올려 요리하는 조리대.",
+          place: { object: obj_cooking_table, hits: 3, hit_reset: 1, outline: true, blocks: true, full_block: true,
+                   anim_first: 0, anim_count: 0, anim_fps: 0, frame: 0, base_y: 24, base_inset: 1,
+                   cell_w: 2, cell_h: 1, cooking_table: true } },
         // 횃불 스프라이트: 1번 프레임은 인벤토리 아이콘, 2번 프레임은 손에 들거나 바닥에 떨어졌을 때,
         // 설치하면 2~7번 프레임(index 1~6)을 반복합니다. 2~7번 프레임의 맨 아래 픽셀은 y 22입니다.
         { id: "obj_torch", object: obj_torch, kind: "structure",
@@ -1576,7 +1608,7 @@ function crafting_register_items()
             stackable: variable_struct_exists(entry, "stackable") ? entry.stackable : true
         };
         var definition = global.inventory_definitions[$ entry.id];
-        var extra_keys = ["place", "stats", "chop_power", "mine_power", "water_capacity"];
+        var extra_keys = ["place", "stats", "chop_power", "mine_power", "water_capacity", "kind_label"];
         for (var k = 0; k < array_length(extra_keys); k++)
             if (variable_struct_exists(entry, extra_keys[k])) definition[$ extra_keys[k]] = entry[$ extra_keys[k]];
         // 능력치가 있는 도구는 툴팁에 설명도 보여 줍니다.
@@ -1723,6 +1755,7 @@ function crafting_panel_visible(_hero)
     if (chest_open(_hero)) return false;
     // 나무 도마 창도 같은 자리를 쓰므로 숨깁니다.
     if (cutting_board_open(_hero)) return false;
+    if (cooking_table_open(_hero)) return false;
     if (crafting_station_open(_hero)) return true;
     return _hero.inventory_open && room != rm_kitchen && room != rm_market;
 }
@@ -1742,8 +1775,10 @@ function crafting_layout(_hero)
 {
     var inventory = _hero.inventory_layout();
     var scale = inventory.scale;
-    var columns = CRAFTING_COLUMNS;
     var recipe_count = array_length(crafting_current_recipes(_hero));
+    // 기본 조합은 2열, 작업대는 항목 수에 맞춰 가로로 넓은 직사각형 그리드 (13개면 6열 x 3줄, 인벤토리 열 수까지).
+    var columns = CRAFTING_COLUMNS;
+    if (crafting_station_open(_hero)) columns = clamp(ceil(sqrt(recipe_count * 2)), CRAFTING_COLUMNS, _hero.inventory_columns);
     var rows = max(1, ceil(recipe_count / columns));
     var pad = _hero.inventory_padding;
     var size = _hero.inventory_slot_size;
@@ -2990,7 +3025,7 @@ function cutting_board_cut(_state, _layout, _gx1, _gy1, _gx2, _gy2)
     _state.pieces = result;
     _state.cuts += 1;
     _state.flash = { x1: _gx1, y1: _gy1, x2: _gx2, y2: _gy2, t: 0.18 };
-    sfx_play(snd_harvest_berry, 0.12);
+    sfx_play(snd_wooden_board, 0.1);
     if (_state.cuts >= BOARD_CUTS_NEEDED)
     {
         if (!is_undefined(cutting_board_result(_state.slot.id)))
@@ -3344,6 +3379,629 @@ function cutting_board_draw(_hero, _hover_enabled)
         draw_set_valign(fa_bottom);
         cutting_board_text((bx1 + bx2) * 0.5, by2 - 4 * s, state.message, (layout.board_w - 12) * s, s,
             palette.parchment, palette.shadow, alpha * clamp(state.message_time / 0.3, 0, 1));
+    }
+
+    gpu_set_texfilter(old_filter);
+    draw_set_color(old_colour);
+    draw_set_alpha(old_alpha);
+    draw_set_font(old_font);
+    draw_set_halign(old_halign);
+    draw_set_valign(old_valign);
+}
+
+// =============================================================================
+// 조리대 (2x1 설치물)
+// - 설치한 조리대를 마우스로 고르고(흰 테두리) 가까이서 E를 누르면 인벤토리와 함께 조리대 창이 열립니다.
+//   E, 멀어짐, 인벤토리 닫기(Tab)로 닫히고, 올려 둔 것은 가방으로 돌아갑니다 (가득 차면 발밑에 떨어짐).
+// - 올리기: 나무 그릇 또는 나무 접시를 먼저 그릇 칸에 올린 뒤 재료 칸(4칸)에 재료를 올립니다.
+//   아이템을 들고 칸을 왼쪽 클릭하거나 가방 칸을 Shift+클릭하면 하나씩 올라갑니다.
+// - 꺼내기: 빈손으로 칸을 왼쪽 클릭하면 손에, Shift+클릭하면 가방으로 옮깁니다 (그릇을 빼면 재료도 가방으로 돌아갑니다).
+// - 조리: 조리 버튼을 누르면 올려 둔 재료에 맞는 레시피(cooking_table_recipes)의 결과물이 결과 칸에 나오고,
+//   그릇(또는 접시)과 재료는 사라집니다. 결과 칸에서 꺼내 가져갑니다.
+// - 레시피는 cooking_table_recipes()에 항목만 더하면 늘어납니다 (재료 순서는 상관없고, 고품질 재료가 있으면 고품질 결과물).
+// =============================================================================
+
+#macro COOKING_TABLE_REACH 72
+#macro COOKING_TABLE_SLOTS 4
+#macro COOKING_TABLE_BUTTON_W 96
+#macro COOKING_TABLE_BUTTON_H 26
+#macro COOKING_TABLE_NEED_CONTAINER "올릴 수 없는 아이템입니다. 그릇 또는 접시를 올려주세요."
+#macro COOKING_TABLE_REJECT "올릴 수 없는 아이템입니다."
+
+/// 조리대에 올릴 수 있는 그릇 아이템.
+function cooking_table_containers()
+{
+    static containers = ["obj_wooden_bowl", "obj_wooden_dish"];
+    return containers;
+}
+
+/// 조리대 레시피 목록. 레시피를 늘릴 때는 여기에 항목만 더하면 됩니다.
+///   ingredients: 필요한 재료 (id는 품질 접미사 없는 기본 아이템 id, quantity개), 순서는 상관없음.
+///   result/quantity: 결과 아이템과 개수. containers(선택): 이 레시피에 쓸 수 있는 그릇 (없으면 모든 그릇).
+function cooking_table_recipes()
+{
+    static recipes = [
+        // 그릇에 잘린 하트비트를 넣고 조리하면 하트비트 샐러드
+        { ingredients: [{ id: "obj_HeartBeet_chopped", quantity: 1 }],
+          result: "obj_HeartBeet_salad", quantity: 1 }
+    ];
+    return recipes;
+}
+
+/// 고품질 접미사를 뺀 기본 아이템 id.
+function cooking_table_base_id(_id)
+{
+    var suffix = "_quality_high";
+    var suffix_length = string_length(suffix);
+    if (string_length(_id) > suffix_length && string_copy(_id, string_length(_id) - suffix_length + 1, suffix_length) == suffix)
+        return string_copy(_id, 1, string_length(_id) - suffix_length);
+    return _id;
+}
+
+function cooking_table_is_container(_item_id)
+{
+    var containers = cooking_table_containers();
+    for (var i = 0; i < array_length(containers); i++)
+        if (containers[i] == _item_id) return true;
+    return false;
+}
+
+/// 어떤 레시피의 재료로든 쓰이는 아이템이면 true.
+function cooking_table_is_ingredient(_item_id)
+{
+    var base = cooking_table_base_id(_item_id);
+    var recipes = cooking_table_recipes();
+    for (var r = 0; r < array_length(recipes); r++)
+    {
+        var list = recipes[r].ingredients;
+        for (var i = 0; i < array_length(list); i++)
+            if (list[i].id == base) return true;
+    }
+    return false;
+}
+
+function cooking_table_state(_hero)
+{
+    if (!variable_instance_exists(_hero, "cook_ui"))
+        _hero.cook_ui = {
+            open: false, inst: noone, container: undefined, ingredients: array_create(COOKING_TABLE_SLOTS, undefined),
+            result: undefined, message: "", message_time: 0
+        };
+    return _hero.cook_ui;
+}
+
+function cooking_table_open(_hero)
+{
+    if (!variable_instance_exists(_hero, "cook_ui")) return false;
+    return _hero.cook_ui.open && instance_exists(_hero.cook_ui.inst);
+}
+
+function cooking_table_say(_state, _text)
+{
+    _state.message = _text;
+    _state.message_time = 1.8;
+}
+
+/// 올려 둔 재료와 그릇에 맞는 레시피, 없으면 undefined.
+function cooking_table_match(_state)
+{
+    if (!is_struct(_state.container)) return undefined;
+    var have = [];
+    for (var i = 0; i < COOKING_TABLE_SLOTS; i++)
+        if (is_struct(_state.ingredients[i])) array_push(have, cooking_table_base_id(_state.ingredients[i].id));
+    if (array_length(have) == 0) return undefined;
+    var recipes = cooking_table_recipes();
+    for (var r = 0; r < array_length(recipes); r++)
+    {
+        var recipe = recipes[r];
+        if (variable_struct_exists(recipe, "containers"))
+        {
+            var container_ok = false;
+            for (var c = 0; c < array_length(recipe.containers); c++)
+                if (recipe.containers[c] == _state.container.id) container_ok = true;
+            if (!container_ok) continue;
+        }
+        // 필요한 재료를 개수만큼 펼쳐 두고, 올려 둔 재료를 하나씩 지워서 정확히 맞는지 봅니다.
+        var need = [];
+        for (var i = 0; i < array_length(recipe.ingredients); i++)
+            for (var q = 0; q < recipe.ingredients[i].quantity; q++) array_push(need, recipe.ingredients[i].id);
+        if (array_length(need) != array_length(have)) continue;
+        var matched = true;
+        for (var h = 0; h < array_length(have) && matched; h++)
+        {
+            var found = -1;
+            for (var n = 0; n < array_length(need); n++) if (need[n] == have[h]) { found = n; break; }
+            if (found < 0) matched = false;
+            else array_delete(need, found, 1);
+        }
+        if (matched) return recipe;
+    }
+    return undefined;
+}
+
+/// 레시피 결과 아이템 id: 고품질 재료가 들어 있고 고품질 결과물이 있으면 고품질.
+function cooking_table_result_id(_state, _recipe)
+{
+    var high = false;
+    for (var i = 0; i < COOKING_TABLE_SLOTS; i++)
+        if (is_struct(_state.ingredients[i]) && cooking_table_base_id(_state.ingredients[i].id) != _state.ingredients[i].id) high = true;
+    var high_id = _recipe.result + "_quality_high";
+    if (high && !is_undefined(inventory_get_item(high_id))) return high_id;
+    return _recipe.result;
+}
+
+/// 슬롯 하나를 가방으로 돌려보냅니다. 가방이 가득 차면 발밑에 떨어뜨립니다.
+function cooking_table_return_slot(_hero, _slot)
+{
+    if (!is_struct(_slot)) return;
+    var left = inventory_stack_add(_slot.id, _slot.quantity);
+    if (left > 0)
+    {
+        var feet = item_drop_hero_point(_hero);
+        item_drop_create(_slot.id, left, feet.x, feet.y, building_room_key(), _slot);
+    }
+}
+
+function cooking_table_return_ingredients(_hero)
+{
+    var state = cooking_table_state(_hero);
+    for (var i = 0; i < COOKING_TABLE_SLOTS; i++)
+    {
+        cooking_table_return_slot(_hero, state.ingredients[i]);
+        state.ingredients[i] = undefined;
+    }
+}
+
+function cooking_table_close(_hero)
+{
+    var state = cooking_table_state(_hero);
+    cooking_table_return_ingredients(_hero);
+    cooking_table_return_slot(_hero, state.container);
+    cooking_table_return_slot(_hero, state.result);
+    state.container = undefined;
+    state.result = undefined;
+    state.open = false;
+    state.inst = noone;
+    state.message = "";
+    state.message_time = 0;
+}
+
+/// 저장 직전(inventory_snapshot): 조리대 위에 있던 것을 가방으로 돌려 저장에서 빠지지 않게 합니다.
+function cooking_table_flush()
+{
+    with (obj_main_chr_girl)
+        if (variable_instance_exists(id, "cook_ui") && cook_ui.open) cooking_table_close(id);
+}
+
+/// 플레이어 Step에서 부릅니다 (cutting_board_step 바로 뒤): 고른 조리대 근처에서 E로 조리대 창을 열고 닫습니다.
+function cooking_table_step(_hero)
+{
+    var state = cooking_table_state(_hero);
+    var pressed = keyboard_check_pressed(ord("E"));
+    if (state.open)
+    {
+        if (pressed || !_hero.inventory_open || !instance_exists(state.inst)
+            || point_distance(_hero.x, _hero.y, state.inst.x, state.inst.y) > COOKING_TABLE_REACH)
+        {
+            cooking_table_close(_hero);
+            if (_hero.inventory_open) _hero.inventory_close();
+        }
+        else if (state.message_time > 0) state.message_time -= ui_dt();
+        return;
+    }
+    if (!pressed || _hero.inventory_open) return;
+    if (!room_is_field()) return;
+    // 설계도 구역 메뉴(E)와 겹치지 않게, 구역을 가리키거나 설계도를 들고 있을 때는 건드리지 않습니다.
+    if (building_ui().selected != noone || !is_undefined(building_held_blueprint(_hero))) return;
+    // 마우스로 고른(흰 테두리가 보이는) 조리대에서만 열립니다. 멀리 있는 것은 제외.
+    var target = placeable_ui().target;
+    if (!instance_exists(target) || target.object_index != obj_cooking_table
+        || point_distance(_hero.x, _hero.y, target.x, target.y) > COOKING_TABLE_REACH) return;
+    state.container = undefined;
+    state.ingredients = array_create(COOKING_TABLE_SLOTS, undefined);
+    state.result = undefined;
+    state.open = true;
+    state.inst = target;
+    state.message = "";
+    state.message_time = 0;
+    _hero.inventory_open = true;
+    sfx_play(snd_inventory_open);
+}
+
+// ---- 조리대 창 배치 ----------------------------------------------------------------
+
+/// 상자 창과 같은 자리·너비 (인벤토리 위). 한 줄에 [그릇] [재료 x4] [결과], 그 아래 조리 버튼.
+function cooking_table_layout(_hero)
+{
+    var inventory = _hero.inventory_layout();
+    var scale = inventory.scale;
+    var pad = _hero.inventory_padding;
+    var size = _hero.inventory_slot_size;
+    var step = _hero.inventory_slot_step;
+    var width = pad * 2 + (CHEST_COLUMNS - 1) * step + size;
+    var height = pad + size + 12 + COOKING_TABLE_BUTTON_H + pad;
+    var left = inventory.x + (inventory.width - width) * 0.5 * scale;
+    var max_rows = INVENTORY_MAX_SLOTS div _hero.inventory_columns;
+    var max_height = _hero.inventory_row_top(max_rows - 1, _hero.inventory_grid_top) + size + pad;
+    var max_top = display_get_gui_height() - max_height * scale;
+    var top = max_top - (height + 24) * scale;
+    var container_x = 40;
+    return {
+        x: round(left), y: round(max(4 + 18 * scale, top)), scale: scale, width: width, height: height,
+        pad: pad, size: size, step: step,
+        container_x: container_x,
+        ingredient_x: container_x + step + 36,
+        result_x: width - 40 - size,
+        row_y: pad,
+        button_x: (width - COOKING_TABLE_BUTTON_W) * 0.5, button_y: pad + size + 12
+    };
+}
+
+/// 칸의 화면 영역 [왼, 위, 오른, 아래]. part: "container", "ingredient"(index), "result", "button".
+function cooking_table_bounds(_layout, _part, _index = 0)
+{
+    var s = _layout.scale;
+    var left = 0;
+    var top = _layout.y + _layout.row_y * s;
+    var w = _layout.size;
+    var h = _layout.size;
+    switch (_part)
+    {
+        case "container": left = _layout.x + _layout.container_x * s; break;
+        case "ingredient": left = _layout.x + (_layout.ingredient_x + _index * _layout.step) * s; break;
+        case "result": left = _layout.x + _layout.result_x * s; break;
+        case "button":
+            left = _layout.x + _layout.button_x * s;
+            top = _layout.y + _layout.button_y * s;
+            w = COOKING_TABLE_BUTTON_W;
+            h = COOKING_TABLE_BUTTON_H;
+            break;
+    }
+    return [left, top, left + w * s, top + h * s];
+}
+
+function cooking_table_pointer_over(_layout)
+{
+    return point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
+        _layout.x, _layout.y, _layout.x + _layout.width * _layout.scale, _layout.y + _layout.height * _layout.scale);
+}
+
+/// 마우스가 가리키는 칸: { part, index }, 없으면 undefined.
+function cooking_table_hover(_layout)
+{
+    var pointer_x = device_mouse_x_to_gui(0);
+    var pointer_y = device_mouse_y_to_gui(0);
+    var parts = ["container", "result", "button"];
+    for (var p = 0; p < array_length(parts); p++)
+    {
+        var b = cooking_table_bounds(_layout, parts[p]);
+        if (point_in_rectangle(pointer_x, pointer_y, b[0], b[1], b[2], b[3])) return { part: parts[p], index: 0 };
+    }
+    for (var i = 0; i < COOKING_TABLE_SLOTS; i++)
+    {
+        var b2 = cooking_table_bounds(_layout, "ingredient", i);
+        if (point_in_rectangle(pointer_x, pointer_y, b2[0], b2[1], b2[2], b2[3])) return { part: "ingredient", index: i };
+    }
+    return undefined;
+}
+
+// ---- 올리기·꺼내기·조리 --------------------------------------------------------------
+
+/// 아이템 하나를 조리대에 올릴 수 있으면 올리고 true. 올릴 수 없으면 짧은 안내 문구를 띄우고 false.
+/// _part/_index가 undefined면 알맞은 칸(그릇은 그릇 칸, 재료는 첫 빈 재료 칸)을 알아서 고릅니다.
+function cooking_table_accept(_state, _stack, _part, _index)
+{
+    var is_container = cooking_table_is_container(_stack.id);
+    if (is_container)
+    {
+        if (is_struct(_state.container)) return false;
+        if (!is_undefined(_part) && _part != "container") { cooking_table_say(_state, COOKING_TABLE_REJECT); return false; }
+        _state.container = inventory_copy_stack(_stack, 1);
+        return true;
+    }
+    if (!is_struct(_state.container)) { cooking_table_say(_state, COOKING_TABLE_NEED_CONTAINER); return false; }
+    if (!cooking_table_is_ingredient(_stack.id) || (!is_undefined(_part) && _part != "ingredient"))
+    {
+        cooking_table_say(_state, COOKING_TABLE_REJECT);
+        return false;
+    }
+    var target = _index;
+    if (is_undefined(_part))
+    {
+        target = -1;
+        for (var i = 0; i < COOKING_TABLE_SLOTS; i++) if (!is_struct(_state.ingredients[i])) { target = i; break; }
+    }
+    if (target < 0 || target >= COOKING_TABLE_SLOTS || is_struct(_state.ingredients[target])) return false;
+    _state.ingredients[target] = inventory_copy_stack(_stack, 1);
+    return true;
+}
+
+/// 조리: 레시피에 맞으면 그릇과 재료를 없애고 결과 칸에 결과물을 둡니다.
+function cooking_table_cook(_hero)
+{
+    var state = cooking_table_state(_hero);
+    if (is_struct(state.result)) { cooking_table_say(state, "결과물을 꺼내세요."); return; }
+    if (!is_struct(state.container)) { cooking_table_say(state, "그릇 또는 접시를 올려주세요."); return; }
+    var recipe = cooking_table_match(state);
+    if (is_undefined(recipe)) { cooking_table_say(state, "만들 수 없는 조합입니다."); return; }
+    var result_id = cooking_table_result_id(state, recipe);
+    var item = inventory_get_item(result_id);
+    if (is_undefined(item)) { cooking_table_say(state, "만들 수 없는 조합입니다."); return; }
+    state.container = undefined;
+    state.ingredients = array_create(COOKING_TABLE_SLOTS, undefined);
+    state.result = inventory_make_slot(result_id, recipe.quantity);
+    codex_discover(item.object_id);
+    sfx_play(snd_pickup_item, 0.08);
+}
+
+/// 칸에서 집은 묶음을 손에 들거나 (Shift면) 가방으로 옮깁니다. 옮기지 못하면 undefined 대신 false.
+function cooking_table_take(_hero, _state, _slot)
+{
+    if (keyboard_check(vk_shift))
+    {
+        if (inventory_stack_add(_slot.id, _slot.quantity) > 0) { cooking_table_say(_state, "가방이 가득 찼습니다."); return false; }
+        return true;
+    }
+    _hero.inventory_held_stack = _slot;
+    _hero.inventory_held_source = -1;
+    return true;
+}
+
+/// 인벤토리가 열려 있을 때 플레이어 Step에서 부릅니다.
+/// 마우스가 조리대 창 위에 있으면 true (이때는 아이템 버리기를 막습니다).
+function cooking_table_handle_input(_hero, _left_pressed, _right_pressed)
+{
+    if (!cooking_table_open(_hero)) return false;
+    var state = cooking_table_state(_hero);
+    var layout = cooking_table_layout(_hero);
+    if (!cooking_table_pointer_over(layout)) return false;
+    if (!_left_pressed) return true;
+    // 가방에서 끌어서 나눠 놓던 중이면 조리대 클릭은 받지 않습니다.
+    if (_hero.inventory_drag_mode != "") return true;
+    _hero.inventory_last_click_slot = -1;
+    _hero.inventory_last_click_time = -1000;
+    var hover = cooking_table_hover(layout);
+    if (is_undefined(hover)) return true;
+    var held = _hero.inventory_held_stack;
+    var has_held = is_struct(held);
+
+    if (hover.part == "button")
+    {
+        cooking_table_cook(_hero);
+        return true;
+    }
+    if (hover.part == "result")
+    {
+        if (has_held || !is_struct(state.result)) return true;
+        if (cooking_table_take(_hero, state, state.result))
+        {
+            state.result = undefined;
+            sfx_play(snd_pickup_item, 0.08);
+        }
+        return true;
+    }
+
+    var slot = hover.part == "container" ? state.container : state.ingredients[hover.index];
+    if (has_held)
+    {
+        // 올리기: 들고 있는 것에서 하나만 올립니다.
+        if (is_struct(slot)) return true;
+        if (!cooking_table_accept(state, held, hover.part, hover.index)) return true;
+        held.quantity -= 1;
+        if (held.quantity <= 0)
+        {
+            _hero.inventory_held_stack = undefined;
+            _hero.inventory_held_source = -1;
+        }
+        sfx_play(snd_pickup_item, 0.08);
+        return true;
+    }
+
+    // 꺼내기: 빈손 클릭은 손에, Shift+클릭은 가방으로.
+    if (!is_struct(slot)) return true;
+    if (!cooking_table_take(_hero, state, slot)) return true;
+    if (hover.part == "container")
+    {
+        state.container = undefined;
+        // 그릇이 없으면 재료를 둘 수 없으니 올려 둔 재료도 가방으로 돌려보냅니다.
+        cooking_table_return_ingredients(_hero);
+    }
+    else state.ingredients[hover.index] = undefined;
+    sfx_play(snd_pickup_item, 0.08);
+    return true;
+}
+
+/// 조리대 창이 열려 있을 때 가방 칸을 Shift+클릭하면 그 칸에서 하나를 조리대에 올립니다.
+function cooking_table_store_from_bag(_hero, _slot_index)
+{
+    if (!cooking_table_open(_hero) || _slot_index < 0 || _slot_index >= array_length(global.inventory_slots)) return false;
+    var state = cooking_table_state(_hero);
+    var source = global.inventory_slots[_slot_index];
+    if (!is_struct(source)) return false;
+    if (!cooking_table_accept(state, source, undefined, undefined)) return false;
+    source.quantity -= 1;
+    if (source.quantity <= 0) global.inventory_slots[_slot_index] = undefined;
+    sfx_play(snd_pickup_item, 0.08);
+    return true;
+}
+
+// ---- 조리대 창 그리기 ----------------------------------------------------------------
+
+/// 칸 하나(인벤토리와 같은 모양)와 그 안의 아이템을 그립니다.
+function cooking_table_draw_slot(_hero, _s, _bounds, _slot, _hover, _gold, _alpha)
+{
+    var s = _s;
+    var palette = _hero.inventory_colors;
+    var left = _bounds[0];
+    var top = _bounds[1];
+    var right = _bounds[2];
+    var bottom = _bounds[3];
+    draw_set_alpha(_alpha);
+    draw_set_color(_gold ? palette.gold : (_hover ? palette.bronze : palette.wood_highlight));
+    draw_rectangle(left + s, top, right - s, bottom, false);
+    draw_rectangle(left, top + s, right, bottom - s, false);
+    draw_set_color(palette.shadow);
+    draw_rectangle(left + 2 * s, top + 2 * s, right - 2 * s, bottom - 2 * s, false);
+    var well = _hover ? palette.selected_well : palette.well;
+    draw_set_color(well);
+    draw_rectangle(left + 3 * s, top + 4 * s, right - 3 * s, bottom - 3 * s, false);
+    draw_set_color(merge_colour(well, palette.parchment, 0.12));
+    draw_rectangle(left + 4 * s, top + 4 * s, right - 4 * s, top + 4 * s + max(1, floor(s)) - 1, false);
+    if (!is_struct(_slot)) return;
+    var item = inventory_get_item(_slot.id);
+    if (is_undefined(item) || item.sprite == noone || !sprite_exists(item.sprite)) return;
+    var box = (_bounds[2] - _bounds[0]) - 6 * s;
+    var source = max(sprite_get_width(item.sprite), sprite_get_height(item.sprite));
+    var icon_size = source * max(1, floor((box - 2) / source));
+    var cx = (left + right) * 0.5;
+    var cy = (top + bottom) * 0.5;
+    codex_draw_item(item, [cx - icon_size * 0.5 - 1, cy - icon_size * 0.5 - 1,
+        cx + icon_size * 0.5 + 1, cy + icon_size * 0.5 + 1], true, true, true, _alpha);
+    if (inventory_item_stackable(item) && _slot.quantity > 1)
+    {
+        draw_set_font(_hero.inventory_quantity_font);
+        draw_set_halign(fa_right);
+        draw_set_valign(fa_bottom);
+        draw_set_color(palette.shadow);
+        ui_draw_text_smooth(right - 2 * s, bottom - s, string(_slot.quantity), s, s, 0);
+        draw_set_color(palette.parchment);
+        ui_draw_text_smooth(right - 3 * s, bottom - 2 * s, string(_slot.quantity), s, s, 0);
+        draw_set_font(_hero.inventory_font);
+    }
+}
+
+/// 플레이어 Draw GUI에서 인벤토리 패널을 그린 뒤 부릅니다 (상자 창과 같은 자리).
+function cooking_table_draw(_hero, _hover_enabled)
+{
+    if (!_hero.inventory_open || !cooking_table_open(_hero)) return;
+    var state = cooking_table_state(_hero);
+    var layout = cooking_table_layout(_hero);
+    var s = layout.scale;
+    var palette = _hero.inventory_colors;
+    var open_anim = _hero.ui_inv_anim;
+    var alpha = ui_ease_out_cubic(open_anim / 0.6);
+    var rise = round((1 - ui_ease_out_cubic(open_anim)) * 14 * s);
+    var x1 = layout.x;
+    var y1 = layout.y + rise;
+    var x2 = x1 + layout.width * s;
+    var y2 = y1 + layout.height * s;
+
+    var old_colour = draw_get_color();
+    var old_alpha = draw_get_alpha();
+    var old_font = draw_get_font();
+    var old_halign = draw_get_halign();
+    var old_valign = draw_get_valign();
+    var old_filter = gpu_get_texfilter();
+    gpu_set_texfilter(false);
+    draw_set_font(_hero.inventory_font);
+
+    // 인벤토리·상자 창과 같은 나무 틀
+    var ink = make_color_rgb(20, 15, 12);
+    var gold_dark = make_color_rgb(132, 93, 47);
+    draw_set_alpha(alpha * 0.45);
+    draw_set_color(c_black);
+    draw_rectangle(x1 + 3 * s, y1 + 3 * s, x2 + 3 * s, y2 + 3 * s, false);
+    draw_set_alpha(alpha);
+    draw_set_color(ink);
+    draw_rectangle(x1, y1, x2, y2, false);
+    draw_set_color(palette.wood);
+    draw_rectangle(x1 + s, y1 + s, x2 - s, y2 - s, false);
+    draw_set_color(palette.wood_highlight);
+    draw_rectangle(x1 + 6 * s, y1 + s, x2 - 6 * s, y1 + 2 * s, false);
+    draw_set_color(gold_dark);
+    draw_rectangle(x1 + 4 * s, y1 + 4 * s, x2 - 4 * s, y2 - 4 * s, true);
+    draw_set_color(palette.gold);
+    draw_rectangle(x1 + 5 * s, y1 + 5 * s, x2 - 5 * s, y2 - 5 * s, true);
+
+    // 제목 (패널 위에 붙임)
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_bottom);
+    var title_text = "조리대";
+    draw_set_color(palette.shadow);
+    ui_draw_text_smooth((x1 + x2) * 0.5 + s, y1 - 3 * s + s, title_text, s, s, 0);
+    draw_set_color(palette.parchment);
+    ui_draw_text_smooth((x1 + x2) * 0.5, y1 - 3 * s, title_text, s, s, 0);
+
+    var hover = (_hover_enabled && open_anim >= 1) ? cooking_table_hover(layout) : undefined;
+    var held = _hero.inventory_held_stack;
+    var holding = is_struct(held);
+    var recipe = cooking_table_match(state);
+
+    // 그릇 칸: 늘 금색 테두리 (먼저 올릴 칸)
+    var container_b = cooking_table_bounds(layout, "container");
+    container_b[1] += rise; container_b[3] += rise;
+    var container_hover = !is_undefined(hover) && hover.part == "container";
+    cooking_table_draw_slot(_hero, s, container_b, state.container, container_hover, true, alpha);
+
+    // 재료 칸
+    for (var i = 0; i < COOKING_TABLE_SLOTS; i++)
+    {
+        var b = cooking_table_bounds(layout, "ingredient", i);
+        b[1] += rise; b[3] += rise;
+        var is_hover = !is_undefined(hover) && hover.part == "ingredient" && hover.index == i;
+        var can_drop = is_hover && holding && !is_struct(state.ingredients[i]) && is_struct(state.container)
+            && cooking_table_is_ingredient(held.id);
+        cooking_table_draw_slot(_hero, s, b, state.ingredients[i], is_hover, can_drop, alpha);
+    }
+
+    // 재료 칸과 결과 칸 사이 화살표
+    var arrow_left = layout.x + (layout.ingredient_x + (COOKING_TABLE_SLOTS - 1) * layout.step + layout.size + 10) * s;
+    var arrow_right = layout.x + (layout.result_x - 10) * s;
+    var arrow_y = layout.y + (layout.row_y + layout.size * 0.5) * s + rise;
+    var arrow_head = 7 * s;
+    draw_set_alpha(alpha);
+    draw_set_color(is_undefined(recipe) ? palette.muted : palette.gold);
+    draw_rectangle(arrow_left, arrow_y - s, arrow_right - arrow_head, arrow_y + s, false);
+    draw_triangle(arrow_right - arrow_head * 1.4, arrow_y - arrow_head * 0.8, arrow_right - arrow_head * 1.4, arrow_y + arrow_head * 0.8, arrow_right, arrow_y, false);
+
+    // 결과 칸
+    var result_b = cooking_table_bounds(layout, "result");
+    result_b[1] += rise; result_b[3] += rise;
+    var result_hover = !is_undefined(hover) && hover.part == "result";
+    cooking_table_draw_slot(_hero, s, result_b, state.result, result_hover, is_struct(state.result), alpha);
+
+    // 조리 버튼: 레시피에 맞는 재료가 올라가 있으면 금빛
+    var button_b = cooking_table_bounds(layout, "button");
+    button_b[1] += rise; button_b[3] += rise;
+    var ready = !is_undefined(recipe) && !is_struct(state.result);
+    var button_hover = !is_undefined(hover) && hover.part == "button";
+    draw_set_alpha(alpha);
+    draw_set_color(ink);
+    draw_rectangle(button_b[0], button_b[1], button_b[2], button_b[3], false);
+    draw_set_color(ready ? (button_hover ? palette.gold : palette.bronze) : palette.wood_highlight);
+    draw_rectangle(button_b[0] + s, button_b[1] + s, button_b[2] - s, button_b[3] - s, false);
+    draw_set_color(ready ? palette.shadow : palette.well);
+    draw_rectangle(button_b[0] + 2 * s, button_b[1] + 2 * s, button_b[2] - 2 * s, button_b[3] - 2 * s, false);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    cutting_board_text((button_b[0] + button_b[2]) * 0.5, (button_b[1] + button_b[3]) * 0.5, "조리",
+        (COOKING_TABLE_BUTTON_W - 12) * s, s, ready ? palette.parchment : palette.muted, palette.shadow, alpha);
+
+    // 잠깐 뜨는 안내 (패널 위 제목 줄)
+    if (state.message_time > 0 && state.message != "")
+    {
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_bottom);
+        cutting_board_text((x1 + x2) * 0.5, y1 - 20 * s, state.message, layout.width * s, s,
+            make_color_rgb(240, 120, 96), palette.shadow, alpha * clamp(state.message_time / 0.3, 0, 1));
+    }
+
+    // 손에 든 것이 없을 때 칸 아이템 설명창 (가방 칸과 같은 툴팁)
+    if (!is_undefined(hover) && !holding && hover.part != "button")
+    {
+        var hover_slot = hover.part == "container" ? state.container : (hover.part == "result" ? state.result : state.ingredients[hover.index]);
+        if (is_struct(hover_slot))
+        {
+            var hover_item = inventory_get_item(hover_slot.id);
+            if (!is_undefined(hover_item))
+            {
+                var hover_bounds = cooking_table_bounds(layout, hover.part, hover.index);
+                inventory_draw_hover_tooltip({
+                    item: hover_item, slot: hover_slot, bounds: hover_bounds,
+                    scale: s, font: _hero.inventory_font, palette: palette
+                });
+            }
+        }
     }
 
     gpu_set_texfilter(old_filter);
