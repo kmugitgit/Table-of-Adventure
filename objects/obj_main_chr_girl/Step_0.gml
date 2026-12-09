@@ -54,20 +54,13 @@ if (recipe_book_wheel(id)) wheel_direction = 0;
 // Ctrl + wheel zooms the camera instead of changing the hotbar slot.
 if (wheel_direction != 0 && keyboard_check(vk_control))
 {
-    if (self.fishing.state == "idle") camera_zoom_step(-wheel_direction);
+    camera_zoom_step(-wheel_direction);
     wheel_direction = 0;
 }
 if (wheel_direction != 0)
 {
-    var wheel_slot = global.inventory_slots[inventory_selected_slot];
-    var wheel_item = is_struct(wheel_slot) ? inventory_get_item(wheel_slot.id) : undefined;
-    if (keyboard_check(vk_shift) && !is_undefined(wheel_item) && wheel_item.kind == "tool")
-        inventory_adjust_tool_area(wheel_slot, -wheel_direction);
-    else
-    {
-        var slot_count = inventory_columns * (inventory_open ? inventory_rows : 1);
-        inventory_selected_slot = (inventory_selected_slot + wheel_direction + slot_count) mod slot_count;
-    }
+    var slot_count = inventory_columns * (inventory_open ? inventory_rows : 1);
+    inventory_selected_slot = (inventory_selected_slot + wheel_direction + slot_count) mod slot_count;
 }
 for (var slot_index = 0; slot_index < inventory_columns; slot_index++)
 {

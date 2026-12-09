@@ -1,6 +1,5 @@
 /// 인벤토리 및 구매 처리
-// 장비 가격은 상점의 기본 가격 × [나무, 구리, 철, 금, 티타늄] 배수입니다.
-// 슬롯에는 id, quantity, 물뿌리개의 water, 도구의 area_level을 저장합니다.
+// 슬롯에는 id, quantity, 물뿌리개의 water를 저장합니다.
 function inventory_seed_id(_seed)
 {
     return is_numeric(_seed.id) ? object_get_name(_seed.id) : _seed.id;
@@ -31,35 +30,6 @@ function inventory_initialize()
             seed.id = inventory_seed_id(seed);
             seed.kind = "seed";
             global.inventory_definitions[$ seed.id] = seed;
-        }
-        var tool_ids = ["hoe", "can", "shovel", "sickle", "rod"];
-        var tier_prices = [1, 2, 4, 8, 16];
-        for (var i = 0; i < array_length(codex[1]); i++)
-        {
-            var tool = codex[1][i];
-            var tool_object = tool.id;
-            tool.id = tool.inventory_id;
-            tool.object_id = tool_object;
-            tool.kind = "tool";
-            tool.tool_kind = tool_ids[i div 5];
-            tool.tier = i mod 5;
-            var base_price = 0;
-            var base_description = tool.description;
-            for (var j = 0; j < array_length(market_entries); j++)
-            {
-                var market_entry = market_entries[j];
-                if (market_entry.tab == "tool" && variable_struct_exists(market_entry, "tool_kind"))
-                {
-                    if (market_entry.tool_kind == tool.tool_kind)
-                    {
-                        base_price = market_entry.price;
-                        base_description = market_entry.description;
-                    }
-                }
-            }
-            tool.price = base_price * tier_prices[tool.tier];
-            tool.description = base_description;
-            global.inventory_definitions[$ tool.id] = tool;
         }
         for (var i = 0; i < array_length(market_entries); i++)
         {
@@ -99,8 +69,6 @@ function inventory_initialize()
     if (!variable_global_exists("inventory_slots"))
     {
         global.inventory_slots = array_create(18, undefined);
-        // Starting straight in the wild gives an empty bag; the farm tools belong to the farm.
-        if (room != rm_survival) inventory_grant_starter_tools();
     }
     if (!variable_global_exists("player_gold")) global.player_gold = 10000;
 }
@@ -142,7 +110,6 @@ function inventory_reset()
     item_drops_reset();
     cooking_reset();
     building_reset();
-    inventory_grant_starter_tools();
 }
 
 // 가방 확장으로 늘릴 수 있는 인벤토리 최대 칸 수(9열 x 4줄).
@@ -154,25 +121,6 @@ function inventory_bag_maxed()
     return array_length(global.inventory_slots) >= INVENTORY_MAX_SLOTS;
 }
 
-function inventory_grant_starter_tools()
-{
-    var kinds = ["hoe", "can", "shovel", "sickle"];
-    for (var tool = 0; tool < array_length(kinds); tool++)
-    {
-        if (inventory_tool_slot(kinds[tool]) != -1) continue;
-        var target = inventory_empty_slot();
-        if (target == -1)
-        {
-            target = array_length(global.inventory_slots);
-            if (target + 9 > INVENTORY_MAX_SLOTS) continue;
-            array_resize(global.inventory_slots, target + 9);
-            for (var slot = target; slot < target + 9; slot++) global.inventory_slots[slot] = undefined;
-        }
-        var item_id = kinds[tool] + "_wood";
-        global.inventory_slots[target] = inventory_make_slot(item_id, 1);
-        codex_discover(inventory_get_item(item_id).object_id);
-    }
-}
 
 function inventory_get_item(_id)
 {
@@ -226,7 +174,6 @@ function inventory_kind_label(_item)
     switch (kind)
     {
         case "seed": return "씨앗";
-        case "tool": return "도구";
         case "crop": return "작물";
         case "fish": return "물고기";
         case "food": return "요리";
@@ -451,8 +398,7 @@ function inventory_draw_hover_tooltip(_data)
     if (extra_line != "")
     {
         cursor_y += px(extra_gap, scale);
-        draw_set_color(make_color_rgb(120, 190, 235));
-        if (item.kind != "tool") draw_set_color(palette.muted);
+        draw_set_color(palette.muted);
         ui_draw_text_smooth(icon_left, cursor_y, extra_line, scale, scale, 0);
     }
     draw_set_color(old_colour);
@@ -467,11 +413,6 @@ function inventory_object_for_item(_item_id)
     if (string_length(_item_id) >= 13
         && string_copy(_item_id, string_length(_item_id) - 12, 13) == "_quality_high")
         _item_id = string_delete(_item_id, string_length(_item_id) - 12, 13);
-    if (string_copy(_item_id, 1, 4) == "hoe_") return obj_hoe;
-    if (string_copy(_item_id, 1, 4) == "can_") return obj_watering_can;
-    if (string_copy(_item_id, 1, 7) == "shovel_") return obj_shovel;
-    if (string_copy(_item_id, 1, 7) == "sickle_") return obj_sickle;
-    if (string_copy(_item_id, 1, 4) == "rod_") return obj_fishing_rod;
     // 설계도는 obj_blueprint 하나로 여러 종류를 씁니다 ("blueprint_restaurant" 등, scr_building).
     if (string_copy(_item_id, 1, 10) == "blueprint_") return obj_blueprint;
     var object_name = "obj_" + _item_id;
@@ -504,8 +445,6 @@ function inventory_bind_objects()
             if (object_sprite != -1) item.sprite = object_sprite;
         }
         if (variable_struct_exists(item, "quality_id")) item.sprite_frame = item.quality_id == "high" ? 1 : 0;
-        else if (item.kind == "tool")
-            item.sprite_frame = item.tool_kind == "rod" ? item.tier * 2 : item.tier;
     }
 }
 
@@ -515,24 +454,6 @@ function inventory_make_slot(_id, _quantity)
     return { id: _id, object_id: is_undefined(item) ? noone : item.object_id, quantity: _quantity };
 }
 
-function inventory_tool_slot(_kind)
-{
-    var found = -1;
-    var highest = -1;
-    for (var i = 0; i < array_length(global.inventory_slots); i++)
-    {
-        var slot = global.inventory_slots[i];
-        if (!is_struct(slot)) continue;
-        var item = inventory_get_item(slot.id);
-        if (is_undefined(item) || item.kind != "tool" || item.tool_kind != _kind) continue;
-        if (item.tier > highest)
-        {
-            highest = item.tier;
-            found = i;
-        }
-    }
-    return found;
-}
 
 function inventory_empty_slot()
 {
@@ -586,7 +507,7 @@ function inventory_move(_source, _destination)
 
 function inventory_item_stackable(_item)
 {
-    if (is_undefined(_item) || _item.kind == "tool" || _item.kind == "bag") return false;
+    if (is_undefined(_item) || _item.kind == "bag") return false;
     // 곡괭이·도끼처럼 한 칸에 하나씩만 들어가는 아이템은 정의에 stackable: false 를 둡니다.
     return !(variable_struct_exists(_item, "stackable") && !_item.stackable);
 }
@@ -1018,24 +939,19 @@ function inventory_snapshot()
             result[i] = { id: slot.id, quantity: slot.quantity };
             var item = inventory_get_item(slot.id);
             if (inventory_holds_water(item)) result[i].water = inventory_water_amount(slot);
-            if (item.kind == "tool") result[i].area_level = inventory_tool_area_level(slot);
         }
     }
     return result;
 }
 
-function inventory_restore(_saved, _grant_starters = true)
+function inventory_restore(_saved)
 {
     inventory_initialize();
     // Keep every slot from an existing save (up to 36); new inventories start with two rows.
     var count = is_array(_saved)
         ? clamp(ceil(array_length(_saved) / 9) * 9, 18, INVENTORY_MAX_SLOTS) : 18;
     global.inventory_slots = array_create(count, undefined);
-    if (!is_array(_saved))
-    {
-        if(_grant_starters)inventory_grant_starter_tools();
-        return;
-    }
+    if (!is_array(_saved)) return;
     for (var i = 0; i < array_length(_saved); i++)
     {
         var saved = _saved[i];
@@ -1043,8 +959,6 @@ function inventory_restore(_saved, _grant_starters = true)
         var item_id = variable_struct_get(saved, "id");
         var quantity = variable_struct_get(saved, "quantity");
         if (!is_string(item_id) || !is_numeric(quantity) || quantity < 1) continue;
-        if (string_copy(item_id, 1, 7) == "trowel_")
-            item_id = "shovel_" + string_delete(item_id, 1, 7);
         item_id = inventory_migrate_item_id(item_id);
         // Fold old crop grades into the two-grade system and old dish grades into one item.
         if (string_copy(item_id, 1, 5) == "crop_")
@@ -1088,47 +1002,22 @@ function inventory_restore(_saved, _grant_starters = true)
         }
         if (inventory_holds_water(item) && restore_slot != -1)
             global.inventory_slots[restore_slot].water = inventory_water_amount(saved);
-        if (item.kind == "tool" && restore_slot != -1)
-        {
-            var saved_area = variable_struct_get(saved, "area_level");
-            if (is_numeric(saved_area))
-                global.inventory_slots[restore_slot].area_level = clamp(floor(saved_area), 0, item.tier);
-        }
         codex_discover(item.object_id);
     }
-    // Keep only the highest tier if an imported save contains duplicate tools.
-    var kinds = ["hoe", "can", "shovel", "sickle", "rod"];
-    for (var tool = 0; tool < array_length(kinds); tool++)
-    {
-        var keep = inventory_tool_slot(kinds[tool]);
-        for (var i = 0; i < count; i++)
-        {
-            if (i == keep || !is_struct(global.inventory_slots[i])) continue;
-            var item = inventory_get_item(global.inventory_slots[i].id);
-            if (item.kind == "tool" && item.tool_kind == kinds[tool])
-                global.inventory_slots[i] = undefined;
-        }
-    }
-    if(_grant_starters)inventory_grant_starter_tools();
 }
 
 
-/// 물을 담는 아이템이면 true: 농장 물뿌리개(tool can)와 water_capacity가 있는 아이템(나무 물뿌리개).
+/// 물을 담는 아이템이면 true: water_capacity가 있는 아이템(나무 물뿌리개).
 function inventory_holds_water(_item)
 {
-    if (is_undefined(_item)) return false;
-    if (variable_struct_exists(_item, "water_capacity")) return true;
-    return _item.kind == "tool" && variable_struct_exists(_item, "tool_kind") && _item.tool_kind == "can";
+    return !is_undefined(_item) && variable_struct_exists(_item, "water_capacity");
 }
 
 function inventory_water_capacity(_slot)
 {
     var item = inventory_get_item(_slot.id);
     if (!is_undefined(item) && variable_struct_exists(item, "water_capacity")) return item.water_capacity;
-    var tier = !is_undefined(item) && item.kind == "tool" && item.tool_kind == "can"
-        ? clamp(item.tier, 0, 4) : 0;
-    var capacities = [6, 12, 18, 24, 36];
-    return capacities[tier];
+    return 0;
 }
 
 function inventory_water_amount(_slot)
@@ -1172,24 +1061,8 @@ function inventory_seed_count(_id)
 }
 
 
-function inventory_tool_area_level(_slot)
-{
-    if (!is_struct(_slot)) return 0;
-    var item = inventory_get_item(_slot.id);
-    if (is_undefined(item) || item.kind != "tool") return 0;
-    var saved_level = variable_struct_get(_slot, "area_level");
-    if (is_numeric(saved_level)) return clamp(floor(saved_level), 0, item.tier);
-    return clamp(floor(item.tier), 0, 4);
-}
 
 
-function inventory_adjust_tool_area(_slot, _change)
-{
-    if (!is_struct(_slot) || _change == 0) return;
-    var item = inventory_get_item(_slot.id);
-    if (is_undefined(item) || item.kind != "tool" || item.tool_kind == "rod") return;
-    _slot.area_level = clamp(inventory_tool_area_level(_slot) + sign(_change), 0, item.tier);
-}
 
 // =============================================================================
 // 기본 조합법
@@ -1314,14 +1187,12 @@ function workbench_step(_hero)
 
 /// 손에 들거나 바닥에 떨어졌을 때의 스프라이트 프레임. 인벤토리(핫바·가방·툴팁)는 항상 1번 프레임(index 0)이고,
 /// 그 밖에는 따로 정하지 않은 아이템 모두 2번 프레임(index 1)입니다.
-/// world_frame이 있으면 그 값을 쓰고, 도구는 등급 프레임(sprite_frame)을 그대로 씁니다.
+/// world_frame이 있으면 그 값을 씁니다.
 /// 작물(quality_id)은 스프라이트 마지막 프레임(작은 모습)을 씁니다: 하트비트 등은 0 일반, 1 고품질, 2 실루엣, 3 손·바닥용.
 function inventory_world_frame(_item)
 {
     var frame = 1;
     if (variable_struct_exists(_item, "world_frame")) frame = _item.world_frame;
-    else if (variable_struct_exists(_item, "tool_kind"))
-        frame = variable_struct_exists(_item, "sprite_frame") ? _item.sprite_frame : 0;
     else if (variable_struct_exists(_item, "quality_id")) frame = 3;
     return clamp(frame, 0, max(0, sprite_get_number(_item.sprite) - 1));
 }
@@ -2020,8 +1891,6 @@ function chest_items(_record)
         var quantity = inventory_item_stackable(item) ? clamp(floor(saved.quantity), 1, 99) : 1;
         var slot = inventory_make_slot(item_id, quantity);
         if (variable_struct_exists(saved, "water") && is_numeric(saved.water)) slot.water = saved.water;
-        if (variable_struct_exists(saved, "area_level") && is_numeric(saved.area_level))
-            slot.area_level = item.kind == "tool" ? clamp(floor(saved.area_level), 0, item.tier) : saved.area_level;
         _record.items[i] = slot;
     }
     return _record.items;

@@ -30,12 +30,7 @@ function codex_object_key(_value)
     if (is_string(_value))
     {
         var item_id = fishing_migrate_item_id(_value);
-        if (string_copy(item_id, 1, 4) == "hoe_") item_id = "obj_hoe";
-        else if (string_copy(item_id, 1, 4) == "can_") item_id = "obj_watering_can";
-        else if (string_copy(item_id, 1, 7) == "shovel_") item_id = "obj_shovel";
-        else if (string_copy(item_id, 1, 7) == "sickle_") item_id = "obj_sickle";
-        else if (string_copy(item_id, 1, 4) == "rod_") item_id = "obj_fishing_rod";
-        else if (string_copy(item_id, 1, 9) == "obj_seed_") item_id = "obj_" + string_delete(item_id, 1, 9) + "_seed";
+        if (string_copy(item_id, 1, 9) == "obj_seed_") item_id = "obj_" + string_delete(item_id, 1, 9) + "_seed";
         else if (string_copy(item_id, 1, 5) == "spr_" && string_copy(item_id, string_length(item_id) - 4, 5) == "_seed")
             item_id = "obj_" + string_delete(item_id, 1, 4);
         else if (string_copy(item_id, 1, 9) == "obj_fish_") item_id = "obj_" + string_delete(item_id, 1, 9);
@@ -60,11 +55,6 @@ function codex_object_key(_value)
         else if (string_copy(item_id, 1, 5) == "food_") item_id = "obj_" + string_delete(item_id, 1, 5);
         else if (string_copy(item_id, 1, 9) == "prepared_") item_id = "obj_" + string_delete(item_id, 1, 9);
         else if (string_copy(item_id, 1, 9) == "spr_seed_") item_id = "obj_" + string_delete(item_id, 1, 9) + "_seed";
-        else if (item_id == "hoe_wood") item_id = "obj_hoe";
-        else if (item_id == "can_wood") item_id = "obj_watering_can";
-        else if (item_id == "shovel_wood") item_id = "obj_shovel";
-        else if (item_id == "sickle_wood") item_id = "obj_sickle";
-        else if (item_id == "rod_wood") item_id = "obj_fishing_rod";
         var object_name = item_id;
         var object_asset = asset_get_index(object_name);
         if (object_asset != -1 && object_exists(object_asset)) return object_get_name(object_asset);
@@ -126,7 +116,6 @@ function codex_restore_history(_saved)
     {
         var key = _saved[i];
         if (!is_string(key) || string_length(key) == 0 || string_length(key) > 128) continue;
-        if (string_copy(key, 1, 7) == "trowel_") key = "shovel_" + string_delete(key, 1, 7);
         if ((string_copy(key, 1, 9) == "obj_crop_" && string_copy(key, string_length(key) - 4, 5) == "_high")
             || (string_copy(key, 1, 5) == "crop_" && string_copy(key, string_length(key) - 4, 5) == "_high"))
         {
@@ -167,35 +156,7 @@ function scr_item_book_catalog()
         array_push(seeds, seed);
     }
 
-    var tier_names = ["나무", "구리", "철", "금", "티타늄"];
-    var tier_ids = ["wood", "copper", "iron", "gold", "titanium"];
-    var tool_names = ["괭이", "물뿌리개", "삽", "낫", "낚싯대"];
-    // Keep IDs aligned with inventory and shop records (including existing saves).
-    var tool_ids = ["hoe", "can", "shovel", "sickle", "rod"];
-    var tool_objects = [obj_hoe, obj_watering_can, obj_shovel, obj_sickle, obj_fishing_rod];
-    var tool_descriptions = [
-        "땅을 갈아 경작지로 만듭니다.",
-        "땅에 물을 뿌려 젖게 만듭니다.",
-        "경작지를 땅으로 되돌리거나 작물을 씨앗으로 반환합니다.",
-        "다 자란 작물을 수확하는 농기구입니다.",
-        "물에 찌를 던져 물고기를 잡는 도구입니다."
-    ];
-    var tools = [];
-    for (var tool = 0; tool < array_length(tool_names); tool++)
-    {
-        for (var tier = 0; tier < array_length(tier_names); tier++)
-        {
-            array_push(tools, {
-                id: tool_objects[tool],
-                inventory_id: tool_ids[tool] + "_" + tier_ids[tier],
-                name: tier_names[tier] + " " + tool_names[tool],
-                sprite_frame: tool_ids[tool] == "rod" ? tier * 2 : tier,
-                description: tool_descriptions[tool],
-                colour: c_white
-            });
-        }
-    }
-    return [seeds, tools];
+    return [seeds];
 }
 
 function codex_draw_item(_item, _bounds, _found, _fit_slot = false, _pixel_snap = true, _alpha = 1)

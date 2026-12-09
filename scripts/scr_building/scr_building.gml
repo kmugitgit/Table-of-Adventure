@@ -1,8 +1,7 @@
 /// 설계도와 건축 구역 (obj_blueprint, obj_blueprint_area).
 ///
 /// - 설계도는 obj_blueprint 하나로 여러 종류를 씁니다. 인벤토리 아이템 id가 "blueprint_<종류>"이고,
-///   종류별 이름·크기·아이콘 프레임은 building_blueprints()에 있습니다. (도구가 obj_hoe 하나로
-///   "hoe_wood", "hoe_iron"...을 쓰는 것과 같은 방식)
+///   종류별 이름·크기·아이콘 프레임은 building_blueprints()에 있습니다.
 /// - 설계도를 손에 들면 obj_blueprint_area 미리보기가 마우스를 따라 16px 칸에 맞춰 움직입니다.
 ///   구역은 spr_blueprint_area(울타리)로 그리고, 미리보기·이동 중에는 그 위에 spr_build_area를 덮습니다:
 ///   설치 불가능: spr_build_area 1번 프레임(index 0, 빨강) / 가능: 2번 프레임(index 1, 초록).
@@ -1127,14 +1126,6 @@ function placeable_held_item(_hero)
     return slot.id;
 }
 
-/// 손에 든 것이 낚싯대면 왼쪽 클릭은 낚시가 씁니다.
-function placeable_holding_rod(_hero)
-{
-    var slot = global.inventory_slots[_hero.inventory_selected_slot];
-    if (!is_struct(slot)) return false;
-    var item = inventory_get_item(slot.id);
-    return !is_undefined(item) && item.kind == "tool" && item.tool_kind == "rod";
-}
 
 /// 매 스텝 (obj_blueprint_area 미리보기 인스턴스의 Step에서 호출): 횃불 애니메이션, 설치 미리보기와 설치, 부수기.
 function placeable_step(_hero, _allowed)
@@ -1171,7 +1162,6 @@ function placeable_step(_hero, _allowed)
 
     if (!_allowed || _hero == noone) return;
     if (building_blocks_attack(_hero)) return;
-    if (_hero.fishing.state != "idle") return;
 
     // 설치 미리보기: 마우스가 가리키는 칸 (건축 구역 미리보기와 같은 방식)
     var held_id = placeable_held_item(_hero);
@@ -1230,7 +1220,7 @@ function placeable_step(_hero, _allowed)
         if (!is_undefined(cell)) target = placeable_at_cell(cell.col, cell.row);
     }
     ui.target = target;
-    if (target != noone && !placeable_holding_rod(_hero) && mouse_check_button(mb_left) && ui.hit_cooldown <= 0)
+    if (target != noone && mouse_check_button(mb_left) && ui.hit_cooldown <= 0)
     {
         ui.hit_cooldown = wild_harvest_rules().swing_seconds;
         placeable_hit(_hero, target);

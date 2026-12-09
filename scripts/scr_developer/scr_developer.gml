@@ -4,7 +4,7 @@ function developer_initialize()
     if(variable_global_exists("developer"))return;
     global.developer={open:false,tab:0,surface:-1,edit:"",buffer:"",message:"",
         clock_rate:1,noclip:false,speed_override:-1,category:0,item_page:0,item_id:"",quantity:1,
-        slot:0,tool_tier:0,recipe:0,fish:0,teleport_x:0,teleport_y:0};
+        slot:0,recipe:0,fish:0,teleport_x:0,teleport_y:0};
 }
 function developer_hero(){return instance_find(obj_main_chr_girl,0);}
 function developer_pointer()
@@ -43,25 +43,15 @@ function developer_items()
 /// 아이템 탭 분류 (첫 값이 대표 kind). 이름은 developer_draw의 kinds와 같은 순서입니다.
 function developer_item_groups()
 {
-    return [["seed"],["tool","gear"],["crop"],["prepared"],["food"],["fish"],["item"],["blueprint","structure"]];
+    return [["seed"],["gear"],["crop"],["prepared"],["food"],["fish"],["item"],["blueprint","structure"]];
 }
 function developer_give(_item_id,_amount)
 {
     var item=inventory_get_item(_item_id);if(is_undefined(item)){global.developer.message="지급할 아이템을 선택하세요.";return 0;}
     var added=0;
-    if(item.kind=="tool"){
-        var slot=inventory_tool_slot(item.tool_kind);if(slot==-1)slot=inventory_empty_slot();
-        if(slot!=-1){global.inventory_slots[slot]=inventory_make_slot(item.id,1);added=1;
-            for(var i=0;i<array_length(global.inventory_slots);i++){
-                if(i==slot||!is_struct(global.inventory_slots[i]))continue;
-                var other_item=inventory_get_item(global.inventory_slots[i].id);
-                if(!is_undefined(other_item)&&other_item.kind=="tool"&&other_item.tool_kind==item.tool_kind)global.inventory_slots[i]=undefined;
-            }
-            if(item.tool_kind=="can")global.inventory_slots[slot].water=inventory_water_capacity(global.inventory_slots[slot]);
-        }
-    }else added=_amount-inventory_stack_add(_item_id,_amount);
+    added=_amount-inventory_stack_add(_item_id,_amount);
     if(added>0){codex_discover(item.object_id,variable_struct_exists(item,"quality_id")?item.quality_id:"normal");inventory_notify_gain(_item_id,added);}
-    global.developer.message=item.name+" "+string(added)+"개 지급"+(added<_amount&&item.kind!="tool"?" (가방 공간 부족)":"");
+    global.developer.message=item.name+" "+string(added)+"개 지급"+(added<_amount?" (가방 공간 부족)":"");
     return added;
 }
 function developer_number(_key)
@@ -120,7 +110,7 @@ function developer_rows()
         case 4:
             rows=[["이전 물고기","fish_prev","action"],["다음 물고기","fish_next","action"],
                 ["선택 물고기 지급","fish_give","action"],
-                ["나무 낚싯대 지급","rod","action"],["낚싯대 티타늄으로","rod_max","action"]];break;
+                ["나무 낚싯대 지급","rod","action"]];break;
     }return rows;
 }
 function developer_room(_destination)
@@ -140,7 +130,7 @@ function developer_action(_key)
         case "survival":developer_room(rm_survival);break;
         case "reveal_map":d.message=wild_minimap_reveal_all_begin();break;
         case "advance":c.game_minutes+=240;break;
-        case "refill":for(var i=0;i<array_length(global.inventory_slots);i++){var slot=global.inventory_slots[i];if(is_struct(slot)){var item=inventory_get_item(slot.id);if(item.kind=="tool"&&item.tool_kind=="can")slot.water=inventory_water_capacity(slot);}}break;
+        case "refill":for(var i=0;i<array_length(global.inventory_slots);i++){var slot=global.inventory_slots[i];if(is_struct(slot)&&inventory_holds_water(inventory_get_item(slot.id)))slot.water=inventory_water_capacity(slot);}break;
         case "seeds":var crops=global.farming_rules.crops;for(var i=0;i<array_length(crops);i++)developer_give(crops[i].seed_id,9);break;
         case "recipe_prev":d.recipe=(d.recipe+array_length(global.cooking_recipes)-1) mod array_length(global.cooking_recipes);break;
         case "recipe_next":d.recipe=(d.recipe+1) mod array_length(global.cooking_recipes);break;
@@ -149,7 +139,7 @@ function developer_action(_key)
         case "fish_prev":d.fish=(d.fish+array_length(global.fishing_entries)-1) mod array_length(global.fishing_entries);break;
         case "fish_next":d.fish=(d.fish+1) mod array_length(global.fishing_entries);break;
         case "fish_give":developer_give(object_get_name(global.fishing_entries[d.fish].id),d.quantity);break;
-        case "rod":developer_give("rod_wood",1);break;case "rod_max":developer_give("rod_titanium",1);break;
+        case "rod":developer_give(WFISH_ROD,1);break;
         case "give":developer_give(d.item_id,d.quantity);break;
         case "wild_restaurant_kit":
             // 야생 식당 테스트용: 설계도 1장, 건설·업그레이드 재료 (건설 30/15 + 업그레이드 40/20, 60/40)
@@ -159,8 +149,6 @@ function developer_action(_key)
         case "bag":var old=array_length(global.inventory_slots);if(old<INVENTORY_MAX_SLOTS){array_resize(global.inventory_slots,INVENTORY_MAX_SLOTS);for(var i=old;i<INVENTORY_MAX_SLOTS;i++)global.inventory_slots[i]=undefined;}break;
         case "delete_slot":global.inventory_slots[d.slot]=undefined;break;
         case "select_slot":if(h!=noone)h.inventory_selected_slot=d.slot;break;
-        case "tools":var tiers=["wood","copper","iron","gold","titanium"];var kinds=["hoe","can","shovel","sickle","rod"];for(var i=0;i<5;i++)developer_give(kinds[i]+"_"+tiers[d.tool_tier],1);break;
-        case "tier":d.tool_tier=(d.tool_tier+1) mod 5;break;
         case "book":var keys=variable_struct_get_names(global.inventory_definitions);for(var i=0;i<array_length(keys);i++)codex_discover(inventory_get_item(keys[i]).object_id);break;
     }
 }
@@ -203,7 +191,7 @@ function developer_step(_controller)
         for(var i=0;i<9;i++)if(d.item_page*9+i<array_length(items)&&developer_hit(point,28,146+i*34,480,30)){d.item_id=items[d.item_page*9+i];return true;}
         if(developer_hit(point,28,458,90,28)){d.item_page=max(0,d.item_page-1);return true;}
         if(developer_hit(point,418,458,90,28)){d.item_page=min(pages-1,d.item_page+1);return true;}
-        var controls=[["quantity",true],["give",false],["slot",true],["select_slot",false],["delete_slot",false],["bag",false],["tier",false],["tools",false],["refill",false],["book",false]];
+        var controls=[["quantity",true],["give",false],["slot",true],["select_slot",false],["delete_slot",false],["bag",false],["refill",false],["book",false]];
         for(var i=0;i<array_length(controls);i++)if(developer_hit(point,530,146+i*34,400,30)){
             if(controls[i][1]){d.edit=controls[i][0];d.buffer=string(developer_number(d.edit));keyboard_string=d.buffer;}
             else developer_action(controls[i][0]);return true;
@@ -245,8 +233,7 @@ function developer_draw()
             }
             developer_button(28,458,90,28,"이전",false);developer_button(418,458,90,28,"다음",false);
             draw_set_halign(fa_center);draw_set_color(c_white);draw_text(268,475,string(d.item_page+1)+" / "+string(pages));
-            var tiers=["나무","구리","철","금","티타늄"];
-            var labels=["지급 수량: "+string(d.quantity),"선택 아이템 지급","슬롯 번호: "+string(d.slot+1),"해당 슬롯을 손에 선택","해당 슬롯 아이템 삭제","가방 45칸 해금","장비 단계: "+tiers[d.tool_tier],"모든 농기구를 선택 단계로 교체","물뿌리개 충전","도감 전체 발견 처리"];
+            var labels=["지급 수량: "+string(d.quantity),"선택 아이템 지급","슬롯 번호: "+string(d.slot+1),"해당 슬롯을 손에 선택","해당 슬롯 아이템 삭제","가방 45칸 해금","물뿌리개 충전","도감 전체 발견 처리"];
             for(var i=0;i<array_length(labels);i++)developer_button(530,146+i*34,400,30,labels[i],false);
         }else{
             if(d.tab==3){draw_set_color(c_white);draw_set_halign(fa_left);draw_text(30,120,"선택 요리: "+global.cooking_recipes[d.recipe].name);}

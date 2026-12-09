@@ -40,46 +40,6 @@ function scr_market_entries()
             price: 28
         },
         {
-            id: obj_hoe,
-            name: "괭이",
-            tab: "tool",
-            tool_kind: "hoe",
-            description: "단단한 땅을 갈아\n이랑을 만들 때 씁니다.",
-            price: 120
-        },
-        {
-            id: obj_watering_can,
-            name: "물뿌리개",
-            tab: "tool",
-            tool_kind: "can",
-            description: "씨앗과 작물에 물을\n고르게 뿌리는 도구입니다.",
-            price: 140
-        },
-        {
-            id: obj_shovel,
-            name: "삽",
-            tab: "tool",
-            tool_kind: "shovel",
-            description: "흙과 경작지를 정리하고\n심은 씨앗을 회수합니다.",
-            price: 80
-        },
-        {
-            id: obj_sickle,
-            name: "낫",
-            tab: "tool",
-            tool_kind: "sickle",
-            description: "다 자란 작물을 베어 수확합니다.",
-            price: 100
-        },
-        {
-            id: obj_fishing_rod,
-            name: "낚싯대",
-            tab: "tool",
-            tool_kind: "rod",
-            description: "물에 좌클릭으로 찌를 던집니다.\n입질이 오면 표시된 WASD를 순서대로 누르세요.",
-            price: 180
-        },
-        {
             id: obj_inventory_expansion,
             name: "가방 확장",
             tab: "tool",

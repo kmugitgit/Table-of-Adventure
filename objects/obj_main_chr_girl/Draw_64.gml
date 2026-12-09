@@ -379,7 +379,7 @@ if (tool_cooldown_left > 0 || food_cooldown_left > 0)
         var cd_item = inventory_get_item(cd_stack.id);
         if (is_undefined(cd_item)) continue;
         var cd_amount = 0;
-        if (cd_item.kind == "tool" || cd_item.kind == "gear") cd_amount = tool_cooldown_left;
+        if (cd_item.kind == "gear") cd_amount = tool_cooldown_left;
         else if (!is_undefined(player_stats_food(cd_stack.id))) cd_amount = food_cooldown_left;
         if (cd_amount <= 0) continue;
         var cd_row = cd_slot div inventory_columns;

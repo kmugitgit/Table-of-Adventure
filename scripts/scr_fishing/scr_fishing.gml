@@ -3,8 +3,6 @@ function fishing_initialize()
 {
     if (variable_global_exists("fishing_entries")) return;
     global.fishing_entries = scr_fishing_entries();
-    global.fishing_rods = scr_fishing_rod_profiles();
-    global.fishing_time_limits = scr_fishing_time_limits();
     if (!variable_global_exists("fishing_randomized")) { randomize(); global.fishing_randomized = true; }
 }
 
@@ -65,20 +63,6 @@ function fishing_book_entries(_base)
 }
 
 
-function fishing_new_state()
-{
-    return { state: "idle", elapsed: 0, bobber_x: 0, bobber_y: 0, target_x: 0, target_y: 0,
-        from_x: 0, from_y: 0, rod_id: "", rod_tier: 0, entry: undefined,
-        sequence: [], key_index: 0, time_limit: 0, remaining: 0,
-        wait_remaining: 0, reward_granted: false, message: "", success: false,
-        origin_x: 0, origin_y: 0, camera: -1, camera_width: 0, camera_height: 0, camera_zoom: 1, camera_zoom_target: 1 };
-}
 
-function fishing_busy(_player)
-{
-    if (!variable_instance_exists(_player, "fishing")) return false;
-    var state = _player.fishing.state;
-    return state == "casting" || state == "waiting" || state == "challenge" || state == "reeling";
-}
 
 

@@ -104,59 +104,6 @@ function terrain_held_hand(_player)
     };
 }
 
-function terrain_held_tool_pose(_player, _item)
-{
-    // Same scale as the character, so tool pixels match the character's pixels.
-    var tool_scale = abs(_player.image_yscale);
-    var hand = terrain_held_hand(_player);
-    // Held items are drawn mirrored left-right compared with the hand side.
-    var mirror = -hand.mirror;
-    var hand_x = hand.x;
-    var hand_y = hand.y;
-    var is_shovel = _item.tool_kind == "shovel";
-    var is_can = _item.tool_kind == "can";
-    var is_rod = _item.tool_kind == "rod";
-    var handle_x = is_rod ? 5 : (is_shovel ? 24 : (is_can ? 11 : 8));
-    var handle_y = is_rod ? 27 : (is_shovel ? 8 : (is_can ? 15 : 24));
-    var swing = 0;
-    // Tools no longer swing when used; only the watering can tilts to pour.
-    // 사용 동작은 야생의 공격 자세를 따르므로 물뿌리개도 더 이상 기울이지 않습니다.
-    if (false && is_can && _player.tool_use_timer > 0 && _player.tool_use_item_id == _item.id)
-    {
-        var progress = clamp(1 - _player.tool_use_timer / max(1, _player.tool_use_duration), 0, 1);
-        if (is_can)
-        {
-            // Tilt the spout, hold briefly to pour, then lift it upright.
-            var amount = progress < 0.25 ? progress / 0.25
-                : (progress < 0.7 ? 1 : (1 - progress) / 0.3);
-            amount = clamp(amount, 0, 1);
-            swing = -45 * amount * amount * (3 - 2 * amount);
-        }
-    }
-    // The shovel source points opposite to the hoe. Mirror the tilt with the hand.
-    var tool_angle = (is_shovel ? 180 : 0) + swing * mirror;
-    if (is_rod && fishing_busy(_player))
-    {
-        var action = _player.fishing;
-        if (action.state == "casting")
-        {
-            var profile = global.fishing_rods[action.rod_tier];
-            var progress = clamp(action.elapsed / max(0.1, profile.cast_seconds), 0, 1);
-            tool_angle += -35 * sin(progress * pi) * mirror;
-        }
-        else if (action.state == "challenge") tool_angle += sin(action.elapsed * 8) * 3 * mirror;
-    }
-    var grip_offset_x = (sprite_get_xoffset(_item.sprite) - handle_x) * tool_scale * mirror;
-    var grip_offset_y = (sprite_get_yoffset(_item.sprite) - handle_y) * tool_scale;
-    var cosine = dcos(tool_angle);
-    var sine = dsin(tool_angle);
-    return {
-        x: hand_x + grip_offset_x * cosine + grip_offset_y * sine,
-        y: hand_y - grip_offset_x * sine + grip_offset_y * cosine,
-        xscale: tool_scale * mirror, yscale: tool_scale, angle: tool_angle,
-        hand_x: hand_x, hand_y: hand_y, handle_x: handle_x, handle_y: handle_y
-    };
-}
 
 function terrain_draw_held_tool(_player, _behind)
 {
@@ -165,33 +112,22 @@ function terrain_draw_held_tool(_player, _behind)
     if (!is_struct(slot)) return;
     var item = inventory_get_item(slot.id);
     if (is_undefined(item) || !sprite_exists(item.sprite)) return;
-    if (item.kind != "tool")
-    {
-        // Show the selected hotbar item in the character's hand, like equipped tools.
-        var hand = terrain_held_hand(_player);
-        // Held items are drawn mirrored left-right compared with the hand side.
-        var mirror = -hand.mirror;
-        var hand_x = hand.x;
-        var hand_y = hand.y;
-        var held_scale = abs(_player.image_yscale);
-        // Items with a separate world frame (wild materials) show it in the hand; the icon frame stays for the bag.
-        // 손에 든 모습은 따로 정하지 않았다면 2번 프레임입니다 (inventory_world_frame).
-        var held_frame = inventory_world_frame(item);
-        // 나무 낚싯대: 줄을 던진 동안에는 4번 프레임 (scr_wild_fishing)
-        if (item.id == WFISH_ROD && wfish_line_out()) held_frame = clamp(3, 0, sprite_get_number(item.sprite) - 1);
-        // Same subpixel position as the character, so the item doesn't shake while walking.
-        // The item sits in the hand: its lower part rests on the hand pixel.
-        draw_sprite_ext(item.sprite, held_frame, hand_x, hand_y - 4 * abs(_player.image_yscale),
-            held_scale * mirror, held_scale, 0, c_white, _player.image_alpha);
-        return;
-    }
-    var pose = terrain_held_tool_pose(_player, item);
-    var frame = variable_struct_exists(item, "sprite_frame") ? item.sprite_frame : 0;
-    if (item.tool_kind == "rod")
-        frame = item.tier * 2 + (fishing_busy(_player) ? 1 : 0);
-    frame = clamp(frame, 0, sprite_get_number(item.sprite) - 1);
-    draw_sprite_ext(item.sprite, frame, pose.x, pose.y,
-        pose.xscale, pose.yscale, pose.angle, c_white, _player.image_alpha);
+    // Show the selected hotbar item in the character's hand.
+    var hand = terrain_held_hand(_player);
+    // Held items are drawn mirrored left-right compared with the hand side.
+    var mirror = -hand.mirror;
+    var hand_x = hand.x;
+    var hand_y = hand.y;
+    var held_scale = abs(_player.image_yscale);
+    // Items with a separate world frame (wild materials) show it in the hand; the icon frame stays for the bag.
+    // 손에 든 모습은 따로 정하지 않았다면 2번 프레임입니다 (inventory_world_frame).
+    var held_frame = inventory_world_frame(item);
+    // 나무 낚싯대: 줄을 던진 동안에는 4번 프레임 (scr_wild_fishing)
+    if (item.id == WFISH_ROD && wfish_line_out()) held_frame = clamp(3, 0, sprite_get_number(item.sprite) - 1);
+    // Same subpixel position as the character, so the item doesn't shake while walking.
+    // The item sits in the hand: its lower part rests on the hand pixel.
+    draw_sprite_ext(item.sprite, held_frame, hand_x, hand_y - 4 * abs(_player.image_yscale),
+        held_scale * mirror, held_scale, 0, c_white, _player.image_alpha);
 }
 
 
@@ -210,8 +146,6 @@ function terrain_family(_index)
 {
     return _index > 0 && _index < 288 && _index mod 48 != 0 ? _index div 48 : -1;
 }
-
-
 
 
 // ---- Ground decoration (grass tufts, soil specks, pebbles) ------------------------------

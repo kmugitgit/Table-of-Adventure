@@ -443,7 +443,6 @@ function restaurant_inside_step(_controller)
     var point = wild_pointer_room();
     if (is_undefined(point)) return;
     _controller.hover = restaurant_inside_aim(hero, point);
-    if (placeable_holding_rod(hero)) return;
     if (mouse_check_button(mb_left) && _controller.swing_timer <= 0)
     {
         var dx = point.x - hero.x;

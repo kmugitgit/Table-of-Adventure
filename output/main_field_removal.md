@@ -102,3 +102,34 @@
 - `.yyp`(316개 경로)와 `.resource_order`(173개 경로)가 가리키는 파일이 모두 있습니다. 두 파일 모두 JSON으로 읽힙니다(GameMaker식 끝 쉼표 허용).
 - Igor(런타임 2026.1.1.30) 컴파일: 스크립트·룸·오브젝트 컴파일과 최종 컴파일이 오류 없이 끝났습니다(룸 3개, 오브젝트 102개). zip 포장 단계는 출력 파일 이름 인자 문제로 실패했지만 컴파일 결과와는 관계없습니다.
 - 게임을 직접 실행해서 플레이해 보지는 않았습니다. IDE에서 새 게임 → 야생 → 야생 식당 → 저장/불러오기를 한 번 확인하세요.
+
+## 6. 추가 삭제: 예전 농기구 (2026-12-10)
+
+이름에 wooden이 붙지 않은 예전 농기구를 삭제했습니다. wooden이 붙은 아이템(나무 괭이·삽·물뿌리개·도끼·곡괭이·낚싯대·검 등)은 그대로 두었습니다.
+
+### 삭제한 리소스 (10)
+- 오브젝트 5개: `obj_hoe`, `obj_shovel`, `obj_sickle`, `obj_watering_can`, `obj_fishing_rod`
+- 스프라이트 5개: `spr_hoe`, `spr_shovel`, `spr_sickle`, `spr_watering_can`, `spr_fishing_rod`
+- 이름에 wooden이 없는 도끼·곡괭이는 원래 프로젝트에 없었습니다.
+
+### 함께 지운 코드
+- 아이템 정의: 괭이·물뿌리개·삽·낫·낚싯대 × 나무~티타늄 5단계(kind "tool", 25개)를 더 이상 등록하지 않습니다(`scr_inventory`, `scr_item_book_catalog`, `scr_market_entries`).
+- 시작 지급 농기구(`inventory_grant_starter_tools`), 같은 종류 도구 정리, 도구 범위(`area_level`, Shift+휠)를 지웠습니다.
+- 손에 든 도구 자세(`terrain_held_tool_pose`)를 지웠습니다. 손에 든 아이템은 모두 같은 방식으로 그립니다.
+- 예전 낚시 상태(`fishing_new_state`, `fishing_busy`, 낚싯대 성능표 `scr_fishing_rod_profiles`, 시간 제한 `scr_fishing_time_limits`)를 지웠습니다. 예전 낚싯대가 없어져 더 이상 쓰이지 않습니다.
+- 예전 낚싯대 판별(`placeable_holding_rod`, 야생 컨트롤러의 `holding_rod`)을 지웠습니다. 나무 낚싯대는 `scr_wild_fishing`이 따로 처리하므로 영향이 없습니다.
+- 물 담기 아이템 판별은 `water_capacity`가 있는 아이템(나무 물뿌리개)만 확인하도록 줄였습니다.
+- 예전 도감 화면의 "농기구" 탭을 지웠습니다.
+- 개발자 메뉴: "장비 단계", "모든 농기구 교체", "낚싯대 티타늄으로" 항목을 지웠습니다. "나무 낚싯대 지급"은 나무 낚싯대(`obj_wooden_fishing_rod`)를 지급하도록 바꿨습니다. "물뿌리개 충전"은 나무 물뿌리개를 채웁니다.
+
+### 저장 호환
+- 예전 저장 파일의 `hoe_wood` 같은 도구 아이템은 정의가 없으므로 불러올 때 건너뜁니다. 저장에 남은 `area_level` 값은 읽지 않습니다.
+
+### 애매해서 남긴 항목
+- `obj_pot`, `obj_pan`, `obj_mortar`, `obj_plate`, `obj_board`: 이번 작업 전부터 코드에서 이름으로 참조되지 않는 조리도구 오브젝트입니다. 메인필드 전용이라는 근거가 없고 야생 조리에 쓰일 수 있어서 남겼습니다.
+- `obj_inventory_expansion`(가방 확장): 상점 목록의 tool 탭에 있지만 농기구가 아니고 인벤토리가 사용하므로 남겼습니다.
+
+### 검사 결과
+- 삭제한 이름 10개, 지운 함수 이름이 남은 `.gml`/`.yy`/`.yyp`/`.resource_order`에서 0건입니다.
+- `.yyp`와 `.resource_order`는 JSON으로 읽히고 가리키는 경로가 모두 있습니다.
+- Igor 컴파일이 오류 없이 끝났습니다(룸 3개, 오브젝트 98개, 스프라이트 90개).

@@ -43,7 +43,7 @@ function controls_draw(_menu)
     }
     // 튜토리얼 안내 문구는 삭제되었습니다. message는 항상 비어 있으므로 안내가 표시되지 않습니다.
     // Modal screens suppress immediately; no fading text on top of their controls.
-    if (!allowed || (hero != noone && (hero.inventory_open || hero.fishing.state != "idle")))
+    if (!allowed || (hero != noone && hero.inventory_open))
     {
         hint.text = ""; hint.alpha = 0; hint.candidate = ""; hint.dwell = 0;
         return;

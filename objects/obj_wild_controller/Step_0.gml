@@ -53,16 +53,8 @@ if (wfish_holding_rod(hero)) hover = wfish_aim(hero, point);
 if (wfish_cast_step(hero, hover, id)) exit;
 if (wfish_active()) exit;
 
-// A fishing rod keeps its own click; everything else (or an empty hand) harvests.
-var slot = global.inventory_slots[hero.inventory_selected_slot];
-var holding_rod = false;
-if (is_struct(slot))
-{
-    var item = inventory_get_item(slot.id);
-    holding_rod = !is_undefined(item) && item.kind == "tool" && item.tool_kind == "rod";
-}
 // 경작: 나무 괭이·나무 물뿌리개·씨앗 우클릭, 다 자란 작물 수확 (scr_wild_farm). 했으면 이 클릭은 공격하지 않습니다.
-if (!holding_rod && wild_farm_step(hero, point, hover, id)) exit;
+if (wild_farm_step(hero, point, hover, id)) exit;
 
 // Holding the button keeps swinging; a swing at empty ground still plays the attack.
 // Berry bushes are picked with a click (one berry each), not swung at.
@@ -70,7 +62,7 @@ var on_bush = !is_undefined(hover) && hover.inst != noone && instance_exists(hov
     && wild_resource_family(hover.inst) == "bush";
 if (on_bush)
 {
-    if (!holding_rod && mouse_check_button_pressed(mb_left) && swing_timer <= 0)
+    if (mouse_check_button_pressed(mb_left) && swing_timer <= 0)
     {
         // 수확도 공격처럼 베리 쪽을 보고 손을 휘두르며 잠깐 멈춥니다.
         var bush_dx = point.x - hero.x;
@@ -84,7 +76,7 @@ if (on_bush)
         }
     }
 }
-else if (!holding_rod && mouse_check_button(mb_left) && swing_timer <= 0)
+else if (mouse_check_button(mb_left) && swing_timer <= 0)
 {
     wild_hero_attack(hero, point, hover, id);
     swing_timer = wild_harvest_rules().swing_seconds;

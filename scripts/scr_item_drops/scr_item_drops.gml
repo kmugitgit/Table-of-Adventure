@@ -123,12 +123,8 @@ function item_drops_restore(_saved){
   item_id=inventory_migrate_item_id(item_id);if(is_undefined(inventory_get_item(item_id))||!room_exists(asset_get_index(building_room_base(room_name))))continue;
   var armed=variable_struct_get(saved,"armed");
   var stack=inventory_make_slot(item_id,floor(qty));var saved_stack=variable_struct_get(saved,"stack_data");var definition=inventory_get_item(item_id);
-  // 나무 물뿌리개(water_capacity)는 도구가 아니어도 물을 저장합니다.
-  if(is_struct(saved_stack)&&definition.kind!="tool"&&inventory_holds_water(definition)){saved_stack.id=item_id;stack.water=inventory_water_amount(saved_stack);}
-  if(is_struct(saved_stack)&&definition.kind=="tool"){
-   if(definition.tool_kind=="can"){saved_stack.id=item_id;stack.water=inventory_water_amount(saved_stack);}
-   var area=variable_struct_get(saved_stack,"area_level");if(is_numeric(area))stack.area_level=clamp(floor(area),0,definition.tier);
-  }
+  // 나무 물뿌리개(water_capacity)는 물을 저장합니다.
+  if(is_struct(saved_stack)&&inventory_holds_water(definition)){saved_stack.id=item_id;stack.water=inventory_water_amount(saved_stack);}
   var drop={uid:global.item_drop_next_uid,item_id:item_id,quantity:floor(qty),room_name:room_name,home_x:px,home_y:py,
    start_x:px,start_y:py,x:px,y:py,phase:"ground",armed:is_bool(armed)?armed:false,age:0,z:0,speed:0,retry:0,stack_data:stack};
   global.item_drop_next_uid++;array_push(global.item_drops,drop);

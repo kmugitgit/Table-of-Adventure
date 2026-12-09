@@ -19,8 +19,7 @@ var data = pending_load;
 pending_load = undefined;
 game_clock_restore(variable_struct_get(data, "game_minutes"));
 codex_restore_history(variable_struct_get(data, "codex_discovered"));
-// Modern saves can intentionally have starter tools on the ground.
-inventory_restore(variable_struct_get(data, "inventory"),!is_array(variable_struct_get(data,"ground_items")));
+inventory_restore(variable_struct_get(data, "inventory"));
 item_drops_restore(variable_struct_get(data,"ground_items"));
 var saved_gold = variable_struct_get(data, "gold");
 global.player_gold = is_numeric(saved_gold) && saved_gold >= 0 ? floor(saved_gold) : 100;

@@ -46,7 +46,6 @@ knock_y = 0;
 tool_use_duration = 1;
 tool_use_item_id = "";
 tool_cooldown_timer = 0;
-self.fishing = fishing_new_state();   // 사운드 에셋 fishing과 이름이 같아 self. 로 씁니다
 image_speed = 0;
 image_index = idle_frames[facing];
 

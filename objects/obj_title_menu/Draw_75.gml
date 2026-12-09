@@ -89,17 +89,6 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
             draw_control(codex_tab_bounds(tab), codex_tabs[tab], codex_category == tab);
         draw_bevel(25, 81, 399, 207, 3, make_color_rgb(64, 44, 31));
 
-        if (codex_category == 1)
-        {
-            draw_set_color(parchment);
-            draw_set_halign(fa_center);
-            for (var tier = 0; tier < array_length(codex_tiers); tier++)
-                draw_text(140 + tier * 54, 92, codex_tiers[tier]);
-            draw_set_halign(fa_left);
-            for (var tool = 0; tool < array_length(codex_tool_names); tool++)
-                draw_text(34, 121 + tool * 34, codex_tool_names[tool]);
-        }
-
         var items = codex_catalog[codex_category];
         var hover_entry = undefined;
         for (var slot = 0; slot < codex_page_size(); slot++)

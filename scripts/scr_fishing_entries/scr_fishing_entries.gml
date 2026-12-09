@@ -141,18 +141,4 @@ function scr_fishing_entries()
     ];
 }
 
-// tier_weights order is [tier 1, tier 2, tier 3, tier 4, tier 5].
-// Weights are split equally between fish of the same tier in any water tile.
-function scr_fishing_rod_profiles()
-{
-    return [
-        { name: "나무", tier_weights: [0, 0, 0, 25, 75], bite_min: 2, bite_max: 5, cast_seconds: 0.5, reel_seconds: 0.45 },
-        { name: "구리", tier_weights: [0, 0, 10, 30, 60], bite_min: 2, bite_max: 5, cast_seconds: 0.5, reel_seconds: 0.45 },
-        { name: "철", tier_weights: [0, 10, 20, 30, 40], bite_min: 2, bite_max: 5, cast_seconds: 0.5, reel_seconds: 0.45 },
-        { name: "금", tier_weights: [5, 15, 25, 25, 30], bite_min: 2, bite_max: 5, cast_seconds: 0.5, reel_seconds: 0.45 },
-        { name: "티타늄", tier_weights: [15, 20, 25, 20, 20], bite_min: 2, bite_max: 5, cast_seconds: 0.5, reel_seconds: 0.45 }
-    ];
-}
 
-// Total seconds, ordered [tier 1, tier 2, tier 3, tier 4, tier 5].
-function scr_fishing_time_limits() { return [5, 4.5, 4, 3.5, 3]; }
