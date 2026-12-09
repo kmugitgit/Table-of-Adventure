@@ -2648,8 +2648,8 @@ function chest_draw(_hero, _hover_enabled)
 #macro BOARD_REACH 72
 #macro BOARD_CUTS_NEEDED 3
 #macro BOARD_MAX_PIECES 24
-#macro BOARD_PANEL_HEIGHT 156
-#macro BOARD_WIDTH 224
+#macro BOARD_ITEM_ZOOM 3
+#macro BOARD_PIP_AREA 44
 #macro BOARD_GAP 1.5
 
 function cutting_board_state(_hero)
@@ -2776,7 +2776,7 @@ function cutting_board_finish(_state)
     if (is_undefined(result_id)) { _state.phase = "ready"; return; }
     cutting_board_set_slot(_state, inventory_make_slot(result_id, 1));
     _state.phase = "result";
-    _state.timer = 0.7;
+    _state.timer = 0.5;
     inventory_notify_gain(result_id, 1);
     sfx_play(snd_pickup_item, 0.05);
 }
@@ -2896,18 +2896,32 @@ function cutting_board_layout(_hero)
     var scale = inventory.scale;
     var pad = _hero.inventory_padding;
     var width = pad * 2 + (CHEST_COLUMNS - 1) * _hero.inventory_slot_step + _hero.inventory_slot_size;
-    var height = BOARD_PANEL_HEIGHT;
     var left = inventory.x + (inventory.width - width) * 0.5 * scale;
     var max_rows = INVENTORY_MAX_SLOTS div _hero.inventory_columns;
     var max_height = _hero.inventory_row_top(max_rows - 1, _hero.inventory_grid_top) + _hero.inventory_slot_size + pad;
     var max_top = display_get_gui_height() - max_height * scale;
+    // 창 높이: 기본 크기, 단 화면 위쪽(4+18px)과 인벤토리(24px 간격) 사이에 들어가도록 줄입니다.
+    var room_h = (max_top - (4 + 18 * scale) - 24 * scale) / scale;
+    // 재료 크기: 인벤토리 아이콘(스프라이트 1px을 icon_k 화면 px로 그림)의 BOARD_ITEM_ZOOM배.
+    // 창 높이는 그 재료와 아래 칸 줄이 딱 들어가는 크기로 하고, 화면이 낮으면 재료를 줄입니다.
+    var icon_k = max(1, floor((_hero.inventory_slot_size - 6) * scale - 2) div 32);
+    var item_k = icon_k * BOARD_ITEM_ZOOM;
+    var wanted_h = 32 * item_k / scale + BOARD_PIP_AREA + 16 + pad * 2;
+    var height = min(wanted_h, max(120, room_h));
     var top = max_top - (height + 24) * scale;
+    // 나무판은 창을 거의 가득 채우고, 재료는 위쪽에, 자른 횟수 칸은 재료 아래 BOARD_PIP_AREA 줄에 둡니다.
     var board_h = height - pad * 2;
+    var board_w = width - pad * 2;
+    item_k = max(1, min(item_k, floor((board_h - BOARD_PIP_AREA - 16) * scale / 32)));
+    var pixel = item_k / scale;
     return {
-        x: round(left), y: round(max(4 + 18 * scale, top)), scale: scale, width: width, height: height, pad: pad,
-        board_x: (width - BOARD_WIDTH) * 0.5, board_y: pad, board_w: BOARD_WIDTH, board_h: board_h,
-        // 재료 스프라이트 1px을 기본 몇 px로 그릴지 (32px 그림이 나무판 안에 여유 있게 들어가도록)
-        pixel: max(1, floor((board_h - 28) / 32))
+        x: recipe_book_panel_x(_hero, round(left), scale), y: round(max(4 + 18 * scale, top)), scale: scale, width: width, height: height, pad: pad,
+        board_x: pad, board_y: pad, board_w: board_w, board_h: board_h,
+        // 재료 스프라이트 1px을 몇 px로 그릴지 (나무판 안에서 가능한 가장 크게)
+        pixel: pixel,
+        // 재료 중심의 나무판 안쪽 y (위 여백과 아래 칸 영역 사이의 가운데), 칸 줄의 가운데 y
+        center_y: (board_h - BOARD_PIP_AREA) * 0.5,
+        pip_y: board_h - BOARD_PIP_AREA * 0.5 - 2
     };
 }
 
@@ -2922,7 +2936,7 @@ function cutting_board_center(_layout)
 {
     var s = _layout.scale;
     return [_layout.x + (_layout.board_x + _layout.board_w * 0.5) * s,
-            _layout.y + (_layout.board_y + _layout.board_h * 0.5) * s,
+            _layout.y + (_layout.board_y + _layout.center_y) * s,
             _layout.pixel * s];
 }
 
@@ -3241,15 +3255,6 @@ function cutting_board_draw(_hero, _hover_enabled)
     draw_set_color(palette.gold);
     draw_rectangle(x1 + 5 * s, y1 + 5 * s, x2 - 5 * s, y2 - 5 * s, true);
 
-    // 제목 (패널 위에 붙임)
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_bottom);
-    var title_text = "나무 도마";
-    draw_set_color(palette.shadow);
-    ui_draw_text_smooth((x1 + x2) * 0.5 + s, y1 - 3 * s + s, title_text, s, s, 0);
-    draw_set_color(palette.parchment);
-    ui_draw_text_smooth((x1 + x2) * 0.5, y1 - 3 * s, title_text, s, s, 0);
-
     // 나무판: 밝은 나무색, 모서리를 깎은 테두리, 결 무늬 세 줄
     var bx1 = x1 + layout.board_x * s;
     var by1 = y1 + layout.board_y * s;
@@ -3302,13 +3307,6 @@ function cutting_board_draw(_hero, _hover_enabled)
         codex_draw_item(item, [center[0] - icon * 0.5, center[1] + rise - icon * 0.5,
             center[0] + icon * 0.5, center[1] + rise + icon * 0.5], true, true, true, alpha);
     }
-    else
-    {
-        draw_set_halign(fa_center);
-        draw_set_valign(fa_middle);
-        cutting_board_text((bx1 + bx2) * 0.5, (by1 + by2) * 0.5, "재료를 올리세요.",
-            (layout.board_w - 24) * s, s, board_edge, board_light, alpha * 0.9);
-    }
 
     // 방금 자른 선이 잠깐 하얗게 빛납니다.
     if (is_struct(state.flash))
@@ -3321,64 +3319,29 @@ function cutting_board_draw(_hero, _hover_enabled)
     if (state.stroke)
         cutting_board_draw_dashes(state.stroke_x, state.stroke_y, device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), s, alpha);
 
-    // 왼쪽: 조작 안내
-    var column_w = (layout.board_x - layout.pad - 8) * s;
-    var left_x = x1 + (layout.pad + 2) * s;
-    var line_y = y1 + (layout.pad + 4) * s;
-    draw_set_halign(fa_left);
-    draw_set_valign(fa_top);
-    var guide = [["올리기", "클릭 / Shift+클릭"], ["자르기", "우클릭 드래그"], ["꺼내기", "빈손 클릭"]];
-    for (var i = 0; i < array_length(guide); i++)
+    // 자른 횟수 칸: 재료 바로 아래, 나무판 가운데에 큼직하게 (글자 없음). 3칸이 다 차면 결과물로 바뀝니다.
+    if (!is_undefined(item) && state.phase != "result")
     {
-        line_y += cutting_board_text(left_x, line_y, guide[i][0], column_w, s, palette.gold, palette.shadow, alpha);
-        line_y += cutting_board_text(left_x, line_y, guide[i][1], column_w, s, palette.parchment, palette.shadow, alpha) + 6 * s;
-    }
-
-    // 오른쪽: 재료 이름, 자른 횟수, 결과물
-    var right_x = bx2 + 10 * s;
-    var right_w = x2 - (layout.pad + 2) * s - right_x;
-    line_y = y1 + (layout.pad + 4) * s;
-    if (!is_undefined(item))
-    {
-        line_y += cutting_board_text(right_x, line_y, item.name, right_w, s, palette.parchment, palette.shadow, alpha) + 4 * s;
-        if (state.phase == "result")
+        var pip = 16 * s;
+        var pip_gap = 10 * s;
+        var pip_total = BOARD_CUTS_NEEDED * pip + (BOARD_CUTS_NEEDED - 1) * pip_gap;
+        var pip_left = (bx1 + bx2) * 0.5 - pip_total * 0.5;
+        var pip_top = by1 + layout.pip_y * s - pip * 0.5;
+        for (var p = 0; p < BOARD_CUTS_NEEDED; p++)
         {
-            line_y += cutting_board_text(right_x, line_y, "완성!", right_w, s, palette.gold, palette.shadow, alpha);
-        }
-        else
-        {
-            var result_id = cutting_board_result(state.slot.id);
-            // 자른 횟수: 칸 3개 (넘으면 숫자로)
-            var pip = 8 * s;
-            for (var p = 0; p < BOARD_CUTS_NEEDED; p++)
+            var pip_x = pip_left + p * (pip + pip_gap);
+            var filled = p < state.cuts;
+            draw_set_alpha(alpha);
+            draw_set_color(palette.shadow);
+            draw_rectangle(pip_x, pip_top, pip_x + pip, pip_top + pip, false);
+            draw_set_color(filled ? palette.gold : board_grain);
+            draw_rectangle(pip_x + 2 * s, pip_top + 2 * s, pip_x + pip - 2 * s, pip_top + pip - 2 * s, false);
+            if (filled)
             {
-                var pip_x = right_x + p * (pip + 4 * s);
-                draw_set_alpha(alpha);
-                draw_set_color(palette.shadow);
-                draw_rectangle(pip_x, line_y, pip_x + pip, line_y + pip, false);
-                draw_set_color(p < state.cuts ? palette.gold : palette.well);
-                draw_rectangle(pip_x + s, line_y + s, pip_x + pip - s, line_y + pip - s, false);
-            }
-            if (state.cuts > BOARD_CUTS_NEEDED)
-                cutting_board_text(right_x + BOARD_CUTS_NEEDED * (pip + 4 * s) + 2 * s, line_y - 3 * s, "+" + string(state.cuts - BOARD_CUTS_NEEDED),
-                    right_w * 0.4, s, palette.muted, palette.shadow, alpha);
-            line_y += pip + 8 * s;
-            var result_item = is_undefined(result_id) ? undefined : inventory_get_item(result_id);
-            if (!is_undefined(result_item))
-            {
-                line_y += cutting_board_text(right_x, line_y, string(BOARD_CUTS_NEEDED) + "번 자르면", right_w, s, palette.muted, palette.shadow, alpha);
-                line_y += cutting_board_text(right_x, line_y, result_item.name, right_w, s, palette.gold, palette.shadow, alpha);
+                draw_set_color(palette.parchment);
+                draw_rectangle(pip_x + 3 * s, pip_top + 3 * s, pip_x + pip - 3 * s, pip_top + 4 * s, false);
             }
         }
-    }
-
-    // 잠깐 뜨는 안내 (나무판 아래쪽)
-    if (state.message_time > 0 && state.message != "")
-    {
-        draw_set_halign(fa_center);
-        draw_set_valign(fa_bottom);
-        cutting_board_text((bx1 + bx2) * 0.5, by2 - 4 * s, state.message, (layout.board_w - 12) * s, s,
-            palette.parchment, palette.shadow, alpha * clamp(state.message_time / 0.3, 0, 1));
     }
 
     gpu_set_texfilter(old_filter);
@@ -3403,10 +3366,10 @@ function cutting_board_draw(_hero, _hover_enabled)
 
 #macro COOKING_TABLE_REACH 72
 #macro COOKING_TABLE_SLOTS 4
-#macro COOKING_TABLE_RESULT_SECONDS 0.9   // 완성품이 그릇 자리에 보이는 시간
+#macro COOKING_TABLE_RESULT_SECONDS 0.5   // 완성품이 그릇 자리에 보이는 시간
 #macro COOKING_TABLE_BUTTON_W 96
 #macro COOKING_TABLE_BUTTON_H 26
-#macro COOKING_TABLE_NEED_CONTAINER "올릴 수 없는 아이템입니다. 그릇 또는 접시를 올려주세요."
+#macro COOKING_TABLE_NEED_CONTAINER "그릇 또는 접시를 먼저 올려주세요."
 #macro COOKING_TABLE_REJECT "올릴 수 없는 아이템입니다."
 
 /// 조리대에 올릴 수 있는 그릇 아이템.
@@ -3424,7 +3387,10 @@ function cooking_table_recipes()
     static recipes = [
         // 그릇에 잘린 하트비트를 넣고 조리하면 하트비트 샐러드
         { ingredients: [{ id: "obj_HeartBeet_chopped", quantity: 1 }],
-          result: "obj_HeartBeet_salad", quantity: 1 }
+          result: "obj_HeartBeet_salad", quantity: 1 },
+        // 그릇에 꿀사과와 그림자베리를 넣고 조리하면 과일 샐러드
+        { ingredients: [{ id: "obj_HoneyApple", quantity: 1 }, { id: "obj_ShadowBerry", quantity: 1 }],
+          result: "obj_fruit_salad", quantity: 1 }
     ];
     return recipes;
 }
@@ -3637,7 +3603,6 @@ function cooking_table_layout(_hero)
     var cloth_h = cs + 24;
     var inner = cs * 0.5 + 10 + size * 0.5;  // 가운데에서 안쪽 재료 칸 중심까지
     var outer = inner + size + 6;            // 바깥쪽 재료 칸 중심까지
-    var cloth_w = min(width - pad * 2 - 8, outer * 2 + size + 28);
     var height = pad + cloth_h + 10 + COOKING_TABLE_BUTTON_H + pad;
     var left = inventory.x + (inventory.width - width) * 0.5 * scale;
     var max_rows = INVENTORY_MAX_SLOTS div _hero.inventory_columns;
@@ -3645,10 +3610,11 @@ function cooking_table_layout(_hero)
     var max_top = display_get_gui_height() - max_height * scale;
     var top = max_top - (height + 24) * scale;
     return {
-        x: round(left), y: round(max(4 + 18 * scale, top)), scale: scale, width: width, height: height,
+        x: recipe_book_panel_x(_hero, round(left), scale), y: round(max(4 + 18 * scale, top)), scale: scale, width: width, height: height,
         pad: pad, size: size, step: step, cs: cs,
-        cloth_x: (width - cloth_w) * 0.5, cloth_y: pad, cloth_w: cloth_w, cloth_h: cloth_h,
-        cx: width * 0.5, cy: pad + cloth_h * 0.5,
+        // 흰 천은 갈색 틀의 금색 테두리 안쪽 끝까지 덮습니다 (그릇·칸·버튼 자리는 그대로).
+        cloth_x: 6, cloth_y: 6, cloth_w: width - 12, cloth_h: height - 12,
+        cx: width * 0.5, cy: height * 0.5,   // 그릇·재료 칸은 창의 한가운데
         ing_dx: [-inner, inner, -outer, outer],   // 재료 칸 순서: 안쪽 왼, 안쪽 오른, 바깥 왼, 바깥 오른
         pixel: max(1, floor((cs - 4) / 32)),      // 그릇 그림 1px을 몇 px로 그릴지
         button_x: (width - COOKING_TABLE_BUTTON_W) * 0.5, button_y: pad + cloth_h + 10
@@ -3728,9 +3694,15 @@ function cooking_table_accept(_state, _stack, _part, _index)
         if (is_struct(_state.container)) return false;
         if (!is_undefined(_part) && _part != "container") { cooking_table_say(_state, COOKING_TABLE_REJECT); return false; }
         _state.container = inventory_copy_stack(_stack, 1);
+        _state.message_time = 0;   // 알맞게 올리면 경고는 바로 사라집니다
         return true;
     }
-    if (!is_struct(_state.container)) { cooking_table_say(_state, COOKING_TABLE_NEED_CONTAINER); return false; }
+    if (!is_struct(_state.container))
+    {
+        // 올릴 수 있는 재료인데 그릇이 없으면 그릇 먼저, 어차피 올릴 수 없는 아이템이면 그냥 올릴 수 없다고 알립니다.
+        cooking_table_say(_state, cooking_table_is_ingredient(_stack.id) ? COOKING_TABLE_NEED_CONTAINER : COOKING_TABLE_REJECT);
+        return false;
+    }
     if (!cooking_table_is_ingredient(_stack.id) || (!is_undefined(_part) && _part != "ingredient"))
     {
         cooking_table_say(_state, COOKING_TABLE_REJECT);
@@ -3744,6 +3716,7 @@ function cooking_table_accept(_state, _stack, _part, _index)
     }
     if (target < 0 || target >= COOKING_TABLE_SLOTS || is_struct(_state.ingredients[target])) return false;
     _state.ingredients[target] = inventory_copy_stack(_stack, 1);
+    _state.message_time = 0;   // 알맞게 올리면 경고는 바로 사라집니다
     return true;
 }
 
@@ -3754,16 +3727,16 @@ function cooking_table_cook(_hero)
     if (is_struct(state.result)) return;   // 완성품이 가방으로 들어가는 중
     if (!is_struct(state.container)) { cooking_table_say(state, "그릇 또는 접시를 올려주세요."); return; }
     var recipe = cooking_table_match(state);
-    if (is_undefined(recipe)) { cooking_table_say(state, "만들 수 없는 조합입니다."); return; }
+    if (is_undefined(recipe)) return;
     var result_id = cooking_table_result_id(state, recipe);
     var item = inventory_get_item(result_id);
-    if (is_undefined(item)) { cooking_table_say(state, "만들 수 없는 조합입니다."); return; }
+    if (is_undefined(item)) return;
     state.container = undefined;
     state.ingredients = array_create(COOKING_TABLE_SLOTS, undefined);
     // 완성품이 그릇 자리에 잠깐 나타난 뒤 가방으로 들어갑니다 (cooking_table_step).
     state.result = inventory_make_slot(result_id, recipe.quantity);
     state.result_t = COOKING_TABLE_RESULT_SECONDS;
-    codex_discover(item.object_id);
+    codex_discover(item.object_id, variable_struct_exists(item, "quality_id") ? item.quality_id : "normal");
     sfx_play(snd_pickup_item, 0.08);
 }
 
@@ -3984,9 +3957,7 @@ function cooking_table_draw(_hero, _hover_enabled)
     draw_rectangle(cloth[0] + 2 * s, cloth[1] + 2 * s, cloth[2] - 2 * s, cloth[3] - 2 * s, false);
     draw_set_color(cloth_light);
     draw_rectangle(cloth[0] + 4 * s, cloth[1] + 2 * s, cloth[2] - 4 * s, cloth[1] + 3 * s, false);
-    draw_set_color(cloth_fold);
-    draw_rectangle(cloth[0] + 8 * s, cloth[1] + floor(cloth_h * 0.25), cloth[2] - 8 * s, cloth[1] + floor(cloth_h * 0.25) + max(1, floor(s)) - 1, false);
-    draw_rectangle(cloth[0] + 8 * s, cloth[1] + floor(cloth_h * 0.75), cloth[2] - 8 * s, cloth[1] + floor(cloth_h * 0.75) + max(1, floor(s)) - 1, false);
+
 
     // 올릴 수 있는 것을 들고 천 위에 있을 때 금색 테두리
     var over_cloth = !is_undefined(hover);
@@ -4005,6 +3976,19 @@ function cooking_table_draw(_hero, _hover_enabled)
     var ccx = (container_b[0] + container_b[2]) * 0.5;
     var ccy = (container_b[1] + container_b[3]) * 0.5;
     var container_hover = !is_undefined(hover) && hover.part == "container";
+    // 비어 있을 때만 나무 그릇과 나무 접시가 2초 간격으로 번갈아 반투명하게 보입니다. 원 테두리는 늘 보입니다.
+    var ghost_id = (floor(current_time / 2000) mod 2 == 0) ? "obj_wooden_bowl" : "obj_wooden_dish";
+    var ghost_item = inventory_get_item(ghost_id);
+    var ghost_hot = container_hover || (holding && cooking_table_is_container(held.id) && over_cloth);
+    if (!has_container && !is_struct(state.result) && !is_undefined(ghost_item) && ghost_item.sprite != noone && sprite_exists(ghost_item.sprite))
+    {
+        var gspr = ghost_item.sprite;
+        var gk = layout.pixel * s;
+        draw_sprite_ext(gspr, cooking_table_item_frame(ghost_item),
+            ccx + (sprite_get_xoffset(gspr) - sprite_get_width(gspr) * 0.5) * gk,
+            ccy + (sprite_get_yoffset(gspr) - sprite_get_height(gspr) * 0.5) * gk,
+            gk, gk, 0, c_white, alpha * (ghost_hot ? 0.6 : 0.35));
+    }
     if (has_container)
     {
         var container_item = inventory_get_item(state.container.id);
@@ -4024,13 +4008,13 @@ function cooking_table_draw(_hero, _hover_enabled)
                 k, k, 0, c_white, alpha);
         }
     }
-    else if (!is_struct(state.result))
-    {
-        draw_set_alpha(alpha * (container_hover || (holding && cooking_table_is_container(held.id) && over_cloth) ? 0.9 : 0.5));
-        draw_set_color(container_hover ? palette.bronze : cloth_edge);
-        draw_circle(ccx, ccy, layout.cs * 0.32 * s, true);
-        draw_circle(ccx, ccy, layout.cs * 0.32 * s - 1, true);
-    }
+    // 원 테두리 (그릇 칸 표시)
+    var ring_r = layout.cs * 0.5 * s;
+    draw_set_alpha(alpha);
+    draw_set_color(ghost_hot ? palette.gold : make_color_rgb(112, 98, 76));
+    draw_circle(ccx, ccy, ring_r, true);
+    draw_circle(ccx, ccy, ring_r - 1, true);
+    if (s >= 2) draw_circle(ccx, ccy, ring_r - 2, true);
 
     // 조리한 뒤: 완성품이 그릇 자리에 톡 하고 나타납니다 (가방과 같은 프레임).
     if (is_struct(state.result))
@@ -4061,11 +4045,14 @@ function cooking_table_draw(_hero, _hover_enabled)
         var is_hover = !is_undefined(hover) && hover.part == "ingredient" && hover.index == i;
         var can_drop = is_hover && holding && !is_struct(state.ingredients[i]) && has_container
             && cooking_table_is_ingredient(held.id);
-        draw_set_alpha(alpha * (has_container ? 1 : 0.45));
-        draw_set_color(can_drop ? palette.gold : (is_hover ? palette.bronze : cloth_edge));
+        draw_set_alpha(alpha * (has_container ? 1 : 0.7));
+        draw_set_color(make_color_rgb(234, 228, 212));   // 칸 안쪽을 천보다 살짝 어둡게
+        draw_rectangle(b[0], b[1], b[2], b[3], false);
+        draw_set_alpha(alpha * (has_container ? 1 : 0.7));
+        draw_set_color(can_drop ? palette.gold : (is_hover ? palette.bronze : make_color_rgb(112, 98, 76)));
         draw_rectangle(b[0], b[1], b[2], b[3], true);
-        draw_set_color(cloth_fold);
-        draw_rectangle(b[0] + s, b[1] + s, b[2] - s, b[3] - s, true);
+        draw_rectangle(b[0] + 1, b[1] + 1, b[2] - 1, b[3] - 1, true);
+        if (s >= 2) draw_rectangle(b[0] + 2, b[1] + 2, b[2] - 2, b[3] - 2, true);
         var slot = state.ingredients[i];
         if (is_struct(slot))
         {
@@ -4106,13 +4093,23 @@ function cooking_table_draw(_hero, _hover_enabled)
     cutting_board_text((button_b[0] + button_b[2]) * 0.5, (button_b[1] + button_b[3]) * 0.5, "조리",
         (COOKING_TABLE_BUTTON_W - 12) * s, s, ready ? palette.parchment : palette.muted, palette.shadow, alpha);
 
-    // 잠깐 뜨는 안내 (패널 위 제목 줄)
+    // 잠깐 뜨는 경고: 흰 천 한가운데에 어두운 띠를 깔고 띄웁니다.
     if (state.message_time > 0 && state.message != "")
     {
+        var msg_alpha = alpha * clamp(state.message_time / 0.3, 0, 1);
+        var msg_cx = (cloth[0] + cloth[2]) * 0.5;
+        var msg_cy = ccy;
+        var msg_w = min(layout.width - 24, 330) * s;
+        var msg_h = 26 * s;
+        draw_set_alpha(msg_alpha * 0.85);
+        draw_set_color(ink);
+        draw_rectangle(msg_cx - msg_w * 0.5, msg_cy - msg_h * 0.5, msg_cx + msg_w * 0.5, msg_cy + msg_h * 0.5, false);
+        draw_set_color(palette.gold);
+        draw_rectangle(msg_cx - msg_w * 0.5, msg_cy - msg_h * 0.5, msg_cx + msg_w * 0.5, msg_cy + msg_h * 0.5, true);
         draw_set_halign(fa_center);
-        draw_set_valign(fa_bottom);
-        cutting_board_text((x1 + x2) * 0.5, y1 - 20 * s, state.message, layout.width * s, s,
-            make_color_rgb(240, 120, 96), palette.shadow, alpha * clamp(state.message_time / 0.3, 0, 1));
+        draw_set_valign(fa_middle);
+        cutting_board_text(msg_cx, msg_cy, state.message, msg_w - 12 * s, s,
+            make_color_rgb(255, 150, 120), palette.shadow, msg_alpha);
     }
 
     // 손에 든 것이 없을 때 칸 아이템 설명창 (가방 칸과 같은 툴팁)
@@ -4147,4 +4144,560 @@ function cooking_table_item_frame(_item)
     var frame = variable_struct_exists(_item, "sprite_frame") ? _item.sprite_frame : 0;
     if (variable_struct_exists(_item, "quality_id")) frame = _item.quality_id == "high" ? 1 : 0;
     return clamp(frame, 0, max(0, sprite_get_number(_item.sprite) - 1));
+}
+
+// =============================================================================
+// 레시피북 (도마·조리대 창에서 R)
+// - 도마 또는 조리대 창이 열려 있을 때 왼쪽 단축키 칸에 레시피북(spr_recipe_book_UI, R)이 나타나고,
+//   R을 누르면 그 도구로 만들 수 있는 레시피 목록이 창 왼쪽에 열립니다 (창은 그만큼 오른쪽으로 비킵니다).
+// - 가로 3칸, 레시피가 늘면 세로로 늘어나고 5줄을 넘으면 도감처럼 스크롤됩니다 (마우스 휠, 스크롤바 드래그).
+// - 만들 수 있는 레시피는 칸 테두리가 금빛으로 바뀌고, 재료가 모자라면 아이콘이 반투명해집니다 (나무 작업대와 같은 방식).
+// - 만들 수 있는 칸을 클릭하면 필요한 아이템(조리대는 그릇·접시 포함)이 가방에서 창 위로 자동으로 올라갑니다.
+// - 도마 레시피는 요리 설정(scr_cooking_entries)에서 첫 단계가 "board"인 것, 조리대 레시피는 cooking_table_recipes()에서 가져옵니다.
+// =============================================================================
+
+#macro RECIPE_BOOK_COLUMNS 3
+#macro RECIPE_BOOK_VISIBLE_ROWS 5
+#macro RECIPE_BOOK_GAP 8
+#macro RECIPE_BOOK_SCROLL_W 10
+#macro RECIPE_HINT_SECONDS 1   // "레시피를 떠올렸습니다." 문구가 캐릭터 위에 뜨는 시간
+
+function recipe_book_state(_hero)
+{
+    if (!variable_instance_exists(_hero, "recipe_book_ui")) _hero.recipe_book_ui = { open: false, scroll: 0, dragging: false, age: 0, hints: [] };
+    return _hero.recipe_book_ui;
+}
+
+/// 지금 열려 있는 창의 종류: "board"(도마), "table"(조리대), 없으면 "".
+function recipe_book_kind(_hero)
+{
+    if (!_hero.inventory_open) return "";
+    if (cutting_board_open(_hero)) return "board";
+    if (cooking_table_open(_hero)) return "table";
+    return "";
+}
+
+/// 도마 또는 조리대 창이 열려 있으면 true (이때는 R이 도감이 아니라 레시피북을 엽니다).
+function recipe_book_window_open()
+{
+    var hero = instance_find(obj_main_chr_girl, 0);
+    if (hero == noone) return false;
+    return recipe_book_kind(hero) != "";
+}
+
+/// 가방에서 아이템 종류(오브젝트)가 같은 칸을 뒤쪽부터 찾습니다 (품질 상관없음), 없으면 -1.
+function recipe_book_bag_index_object(_object)
+{
+    for (var i = array_length(global.inventory_slots) - 1; i >= 0; i--)
+    {
+        var slot = global.inventory_slots[i];
+        if (!is_struct(slot)) continue;
+        var item = inventory_get_item(slot.id);
+        if (!is_undefined(item) && variable_struct_exists(item, "object_id") && item.object_id == _object) return i;
+    }
+    return -1;
+}
+
+/// 재료 id의 일반/고품질 중 가방에 있는 쪽을 돌려줍니다 (일반 우선), 없으면 "".
+function recipe_book_bag_id(_base)
+{
+    if (crafting_count(_base) > 0) return _base;
+    var high = _base + "_quality_high";
+    if (!is_undefined(inventory_get_item(high)) && crafting_count(high) > 0) return high;
+    return "";
+}
+
+/// 가방 칸에서 하나를 꺼내 한 개짜리 묶음으로 돌려줍니다.
+function recipe_book_take_slot(_index)
+{
+    var slot = global.inventory_slots[_index];
+    if (!is_struct(slot)) return undefined;
+    var copy = inventory_copy_stack(slot, 1);
+    slot.quantity -= 1;
+    if (slot.quantity <= 0) global.inventory_slots[_index] = undefined;
+    return copy;
+}
+
+/// 가방에서 id가 같은 아이템 하나를 꺼내 돌려줍니다 (없으면 undefined).
+function recipe_book_take_from_bag(_id)
+{
+    for (var i = array_length(global.inventory_slots) - 1; i >= 0; i--)
+    {
+        var slot = global.inventory_slots[i];
+        if (is_struct(slot) && slot.id == _id) return recipe_book_take_slot(i);
+    }
+    return undefined;
+}
+
+/// 조리대에서 쓸 그릇: 올려 둔 것, 없으면 가방에 있는 그릇, 그다음 접시 (아무것도 없으면 나무 그릇).
+function recipe_book_container_id(_hero)
+{
+    var table = cooking_table_state(_hero);
+    if (is_struct(table.container)) return table.container.id;
+    var containers = cooking_table_containers();
+    for (var c = 0; c < array_length(containers); c++)
+        if (crafting_count(containers[c]) > 0) return containers[c];
+    return containers[0];
+}
+
+/// 레시피북에 보일 레시피 목록. 각 항목: { kind, result, quantity, materials:[{id, quantity}] (툴팁용), ... }.
+/// _all가 true면 아직 도감에 등록하지 못한 재료의 레시피까지 모두 돌려줍니다 (새로 떠올릴 레시피를 찾을 때).
+function recipe_book_recipes(_kind, _hero = noone, _all = false)
+{
+    var list = [];
+    if (_kind == "board")
+    {
+        cooking_initialize();
+        for (var i = 0; i < array_length(global.cooking_recipes); i++)
+        {
+            var recipe = global.cooking_recipes[i];
+            if (!is_array(recipe.steps) || array_length(recipe.steps) == 0 || recipe.steps[0].station != "board") continue;
+            var ingredient_id = cooking_recipe_ingredient_item_id(recipe);
+            var result_id = object_get_name(recipe.id);
+            if (ingredient_id == "" || is_undefined(inventory_get_item(ingredient_id)) || is_undefined(inventory_get_item(result_id))) continue;
+            var board_recipe = { kind: "board", result: result_id, quantity: 1, source: recipe.ingredient,
+                materials: [{ id: ingredient_id, quantity: 1 }] };
+            if (_all || recipe_book_unlocked(board_recipe)) array_push(list, board_recipe);
+        }
+    }
+    else if (_kind == "table")
+    {
+        var container_id = _hero == noone ? cooking_table_containers()[0] : recipe_book_container_id(_hero);
+        var recipes = cooking_table_recipes();
+        for (var i = 0; i < array_length(recipes); i++)
+        {
+            var r = recipes[i];
+            if (is_undefined(inventory_get_item(r.result))) continue;
+            // 툴팁에는 그릇(또는 접시)도 재료로 함께 보입니다.
+            var materials = [{ id: container_id, quantity: 1 }];
+            for (var m = 0; m < array_length(r.ingredients); m++) array_push(materials, { id: r.ingredients[m].id, quantity: r.ingredients[m].quantity });
+            var table_recipe = { kind: "table", result: r.result, quantity: r.quantity, ingredients: r.ingredients, materials: materials };
+            if (_all || recipe_book_unlocked(table_recipe)) array_push(list, table_recipe);
+        }
+    }
+    return list;
+}
+
+/// 레시피를 알고 있는지: 재료를 모두 도감에 등록했으면 true (그릇·접시는 도감에 없으므로 따지지 않습니다).
+function recipe_book_unlocked(_recipe)
+{
+    if (_recipe.kind == "board") return codex_was_found(_recipe.source);
+    for (var i = 0; i < array_length(_recipe.ingredients); i++)
+        if (!codex_was_found(_recipe.ingredients[i].id)) return false;
+    return true;
+}
+
+/// 새로 알게 된 레시피를 찾아 "떠올렸습니다." 문구를 띄웁니다 (0.17초마다 확인).
+/// 게임을 시작한 지 1초 뒤의 첫 확인에서는 이미 아는 레시피를 조용히 기록만 합니다 (불러오기 직후 문구가 쏟아지지 않게).
+function recipe_book_unlock_check(_hero)
+{
+    var state = recipe_book_state(_hero);
+    state.age += 1;
+    if (state.age < 60 || state.age mod 10 != 0) return;
+    var discovered = variable_global_exists("codex_discovered") ? array_length(global.codex_discovered) : 0;
+    var silent = !variable_global_exists("recipe_known") || !is_struct(global.recipe_known)
+        || !variable_global_exists("recipe_known_count") || discovered < global.recipe_known_count;
+    if (silent) global.recipe_known = {};
+    global.recipe_known_count = discovered;
+    var kinds = ["board", "table"];
+    for (var k = 0; k < array_length(kinds); k++)
+    {
+        var recipes = recipe_book_recipes(kinds[k], _hero, true);
+        for (var i = 0; i < array_length(recipes); i++)
+        {
+            var key = recipes[i].kind + ":" + recipes[i].result;
+            if (variable_struct_exists(global.recipe_known, key) || !recipe_book_unlocked(recipes[i])) continue;
+            global.recipe_known[$ key] = true;
+            if (silent) continue;
+            var item = inventory_get_item(recipes[i].result);
+            var dish = is_undefined(item) ? recipes[i].result : item.name;
+            array_push(state.hints, { text: dish + "의 레시피를 떠올렸습니다.", t: RECIPE_HINT_SECONDS });
+        }
+    }
+}
+
+/// 캐릭터 머리 위에 "레시피를 떠올렸습니다." 문구를 띄웁니다 (주인공 Draw GUI 맨 끝에서 부릅니다). 여러 개면 차례로.
+function recipe_hint_draw(_hero)
+{
+    var state = recipe_book_state(_hero);
+    if (array_length(state.hints) == 0) return;
+    if (!room_is_field() || view_camera[0] == -1 || player_is_dead() || _hero.inventory_open) return;
+    var hint = state.hints[0];
+    hint.t -= ui_dt();
+    if (hint.t <= 0) { array_delete(state.hints, 0, 1); return; }
+    var sprite = _hero.sprite_index;
+    var head_y = _hero.y + (sprite_get_bbox_top(sprite) - sprite_get_yoffset(sprite)) * _hero.image_yscale;
+    var scale = max(1, _hero.inventory_layout().scale);
+    // "배고파.." 문구가 떠 있으면 그 위에 띄웁니다.
+    player_stats_initialize();
+    var lift = global.player_stats.hunger <= global.player_stats.hunger_max * HUNGER_WARNING_RATIO ? 14 : 0;
+    var p = building_room_to_gui(_hero.x, head_y - 6 - lift);
+    var old_font = draw_get_font();
+    var old_halign = draw_get_halign();
+    var old_valign = draw_get_valign();
+    var old_alpha = draw_get_alpha();
+    var old_colour = draw_get_color();
+    draw_set_font(_hero.inventory_font);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_bottom);
+    draw_set_alpha(clamp(hint.t / 0.2, 0, 1));
+    draw_set_color(make_color_rgb(20, 15, 12));
+    ui_draw_text_smooth(p.x + scale, p.y + scale, hint.text, scale, scale, 0);
+    ui_draw_text_smooth(p.x - scale, p.y, hint.text, scale, scale, 0);
+    ui_draw_text_smooth(p.x + scale, p.y, hint.text, scale, scale, 0);
+    ui_draw_text_smooth(p.x, p.y - scale, hint.text, scale, scale, 0);
+    draw_set_color(make_color_rgb(190, 235, 170));
+    ui_draw_text_smooth(p.x, p.y, hint.text, scale, scale, 0);
+    draw_set_font(old_font);
+    draw_set_halign(old_halign);
+    draw_set_valign(old_valign);
+    draw_set_alpha(old_alpha);
+    draw_set_color(old_colour);
+}
+
+/// 이미 창 위에 올려 둔 것과 가방에 있는 것을 합쳐 지금 만들 수 있는 레시피인지.
+function recipe_book_ready(_hero, _recipe)
+{
+    if (_recipe.kind == "board")
+    {
+        var state = cutting_board_state(_hero);
+        if (state.phase == "settle" || state.phase == "result") return false;
+        if (recipe_book_bag_index_object(_recipe.source) >= 0) return true;
+        if (!is_struct(state.slot)) return false;
+        var placed = inventory_get_item(state.slot.id);
+        return !is_undefined(placed) && variable_struct_exists(placed, "object_id") && placed.object_id == _recipe.source;
+    }
+    var table = cooking_table_state(_hero);
+    if (is_struct(table.result)) return false;
+    var total = 0;
+    for (var m = 0; m < array_length(_recipe.ingredients); m++) total += _recipe.ingredients[m].quantity;
+    if (total > COOKING_TABLE_SLOTS) return false;
+    var has_container = is_struct(table.container);
+    var containers = cooking_table_containers();
+    for (var c = 0; c < array_length(containers); c++)
+        if (crafting_count(containers[c]) > 0) has_container = true;
+    if (!has_container) return false;
+    for (var m = 0; m < array_length(_recipe.ingredients); m++)
+    {
+        var base = _recipe.ingredients[m].id;
+        var have = crafting_count(base) + crafting_count(base + "_quality_high");
+        for (var k = 0; k < COOKING_TABLE_SLOTS; k++)
+            if (is_struct(table.ingredients[k]) && cooking_table_base_id(table.ingredients[k].id) == base) have += 1;
+        if (have < _recipe.ingredients[m].quantity) return false;
+    }
+    return true;
+}
+
+/// 레시피를 클릭했을 때: 올려 둔 재료는 가방으로 돌려보내고, 이 레시피에 필요한 아이템을 가방에서 올립니다.
+function recipe_book_apply(_hero, _recipe)
+{
+    if (!recipe_book_ready(_hero, _recipe)) return false;
+    if (_recipe.kind == "board")
+    {
+        var state = cutting_board_state(_hero);
+        cutting_board_return_item(_hero);
+        var index = recipe_book_bag_index_object(_recipe.source);
+        if (index < 0) return false;
+        var stack = recipe_book_take_slot(index);
+        if (!is_struct(stack)) return false;
+        cutting_board_set_slot(state, stack);
+        state.message_time = 0;
+        sfx_play(snd_pickup_item, 0.08);
+        return true;
+    }
+    var table = cooking_table_state(_hero);
+    cooking_table_return_ingredients(_hero);
+    if (!is_struct(table.container))
+    {
+        var containers = cooking_table_containers();
+        for (var c = 0; c < array_length(containers) && !is_struct(table.container); c++)
+        {
+            if (crafting_count(containers[c]) <= 0) continue;
+            table.container = recipe_book_take_from_bag(containers[c]);
+        }
+    }
+    if (!is_struct(table.container)) return false;
+    var target = 0;
+    for (var m = 0; m < array_length(_recipe.ingredients); m++)
+    {
+        for (var q = 0; q < _recipe.ingredients[m].quantity; q++)
+        {
+            var bag_item = recipe_book_bag_id(_recipe.ingredients[m].id);
+            if (bag_item == "" || target >= COOKING_TABLE_SLOTS) continue;
+            var piece = recipe_book_take_from_bag(bag_item);
+            if (!is_struct(piece)) continue;
+            table.ingredients[target] = piece;
+            target++;
+        }
+    }
+    table.message_time = 0;
+    sfx_play(snd_pickup_item, 0.08);
+    return true;
+}
+
+/// 플레이어 Step에서 부릅니다: R로 레시피북을 열고 닫고, 도마·조리대 창이 닫히면 같이 닫습니다.
+function recipe_book_step(_hero)
+{
+    recipe_book_unlock_check(_hero);
+    var state = recipe_book_state(_hero);
+    if (recipe_book_kind(_hero) == "") { state.open = false; state.dragging = false; state.scroll = 0; return; }
+    if (keyboard_check_pressed(ord("R"))) { state.open = !state.open; state.dragging = false; }
+}
+
+// ---- 배치 · 입력 -------------------------------------------------------------------
+
+/// 레시피북 창의 너비 (배치 단위). 5줄을 넘으면 스크롤바 자리가 더해집니다.
+function recipe_book_width(_hero, _count)
+{
+    var scrollable = ceil(_count / RECIPE_BOOK_COLUMNS) > RECIPE_BOOK_VISIBLE_ROWS;
+    return _hero.inventory_padding * 2 + (RECIPE_BOOK_COLUMNS - 1) * _hero.inventory_slot_step + _hero.inventory_slot_size
+        + (scrollable ? RECIPE_BOOK_SCROLL_W : 0);
+}
+
+/// 레시피북 창의 왼쪽 화면 좌표: 레시피북의 3번째 칸이 핫바 1번째 칸과 가로 위치가 같아지게 합니다.
+function recipe_book_x(_hero, _scale)
+{
+    return max(4, round(_hero.inventory_layout().x - (RECIPE_BOOK_COLUMNS - 1) * _hero.inventory_slot_step * _scale));
+}
+
+/// 도마·조리대 창의 왼쪽 화면 좌표. 레시피북이 열려 있으면 레시피북 바로 오른쪽으로 비키고, 닫혀 있으면 원래 자리(_left)입니다.
+function recipe_book_panel_x(_hero, _left, _scale)
+{
+    var state = recipe_book_state(_hero);
+    var kind = recipe_book_kind(_hero);
+    if (!state.open || kind == "") return _left;
+    var width = recipe_book_width(_hero, array_length(recipe_book_recipes(kind, _hero)));
+    return recipe_book_x(_hero, _scale) + round((width + RECIPE_BOOK_GAP) * _scale);
+}
+
+/// 도마·조리대 창의 왼쪽 옆에 붙는 레시피북의 화면 위치와 크기.
+function recipe_book_layout(_hero, _count, _kind)
+{
+    var panel = _kind == "board" ? cutting_board_layout(_hero) : cooking_table_layout(_hero);
+    var scale = panel.scale;
+    var pad = _hero.inventory_padding;
+    var size = _hero.inventory_slot_size;
+    var step = _hero.inventory_slot_step;
+    var rows_total = max(1, ceil(_count / RECIPE_BOOK_COLUMNS));
+    var visible_rows = min(rows_total, RECIPE_BOOK_VISIBLE_ROWS);
+    var scrollable = rows_total > RECIPE_BOOK_VISIBLE_ROWS;
+    var width = recipe_book_width(_hero, _count);
+    var height = pad * 2 + (visible_rows - 1) * step + size;
+    var left = recipe_book_x(_hero, scale);
+    var top = panel.y + (panel.height - height) * 0.5 * scale;
+    return {
+        count: _count, x: round(max(4, left)), y: round(max(4, top)), scale: scale,
+        width: width, height: height, columns: RECIPE_BOOK_COLUMNS, rows_total: rows_total, visible_rows: visible_rows,
+        max_scroll: max(0, rows_total - visible_rows), scrollable: scrollable,
+        pad: pad, size: size, step: step
+    };
+}
+
+function recipe_book_slot_bounds(_layout, _index, _scroll)
+{
+    var column = _index mod _layout.columns;
+    var row = (_index div _layout.columns) - _scroll;
+    var left = _layout.x + (_layout.pad + column * _layout.step) * _layout.scale;
+    var top = _layout.y + (_layout.pad + row * _layout.step) * _layout.scale;
+    return [left, top, left + _layout.size * _layout.scale, top + _layout.size * _layout.scale];
+}
+
+/// 스크롤바 길 [왼, 위, 오른, 아래] (스크롤이 없는 크기면 빈 영역).
+function recipe_book_track_bounds(_layout)
+{
+    var s = _layout.scale;
+    var x2 = _layout.x + (_layout.width - 6) * s;
+    return [x2 - 4 * s, _layout.y + _layout.pad * s, x2, _layout.y + (_layout.height - _layout.pad) * s];
+}
+
+function recipe_book_pointer_over(_layout)
+{
+    return point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
+        _layout.x, _layout.y, _layout.x + _layout.width * _layout.scale, _layout.y + _layout.height * _layout.scale);
+}
+
+function recipe_book_hover_index(_layout, _scroll)
+{
+    var pointer_x = device_mouse_x_to_gui(0);
+    var pointer_y = device_mouse_y_to_gui(0);
+    var first = _scroll * _layout.columns;
+    var last = min(_layout.count, (_scroll + _layout.visible_rows) * _layout.columns);
+    for (var i = first; i < last; i++)
+    {
+        var b = recipe_book_slot_bounds(_layout, i, _scroll);
+        if (point_in_rectangle(pointer_x, pointer_y, b[0], b[1], b[2], b[3])) return i;
+    }
+    return -1;
+}
+
+/// 플레이어 Step에서 마우스 휠을 읽기 전에 부릅니다: 레시피북 위에서 굴리면 스크롤하고 true (핫바가 바뀌지 않게).
+function recipe_book_wheel(_hero)
+{
+    var state = recipe_book_state(_hero);
+    var kind = recipe_book_kind(_hero);
+    if (!state.open || kind == "") return false;
+    var layout = recipe_book_layout(_hero, array_length(recipe_book_recipes(kind, _hero)), kind);
+    if (!recipe_book_pointer_over(layout)) return false;
+    var wheel = mouse_wheel_down() - mouse_wheel_up();
+    if (wheel != 0) state.scroll = clamp(state.scroll + wheel, 0, layout.max_scroll);
+    return wheel != 0;
+}
+
+/// 인벤토리가 열려 있을 때 플레이어 Step에서 부릅니다. 마우스가 레시피북 위에 있으면 true (아이템 버리기를 막습니다).
+function recipe_book_handle_input(_hero, _left_pressed)
+{
+    var state = recipe_book_state(_hero);
+    var kind = recipe_book_kind(_hero);
+    if (!state.open || kind == "") return false;
+    var recipes = recipe_book_recipes(kind, _hero);
+    var layout = recipe_book_layout(_hero, array_length(recipes), kind);
+    state.scroll = clamp(state.scroll, 0, layout.max_scroll);
+
+    // 스크롤바 드래그 (도감처럼)
+    if (layout.scrollable)
+    {
+        var track = recipe_book_track_bounds(layout);
+        var pointer_y = device_mouse_y_to_gui(0);
+        if (_left_pressed && point_in_rectangle(device_mouse_x_to_gui(0), pointer_y, track[0] - 3 * layout.scale, track[1], track[2] + 3 * layout.scale, track[3]))
+            state.dragging = true;
+        if (state.dragging)
+        {
+            if (!mouse_check_button(mb_left)) state.dragging = false;
+            else
+            {
+                var ratio = clamp((pointer_y - track[1]) / max(1, track[3] - track[1]), 0, 1);
+                state.scroll = clamp(round(ratio * layout.max_scroll), 0, layout.max_scroll);
+                return true;
+            }
+        }
+    }
+
+    if (!recipe_book_pointer_over(layout)) return false;
+    if (!_left_pressed) return true;
+    var index = recipe_book_hover_index(layout, state.scroll);
+    if (index >= 0) recipe_book_apply(_hero, recipes[index]);
+    return true;
+}
+
+// ---- 그리기 ------------------------------------------------------------------------
+
+/// 플레이어 Draw GUI에서 조리대·도마 창을 그린 뒤 부릅니다.
+function recipe_book_draw(_hero, _hover_enabled)
+{
+    var state = recipe_book_state(_hero);
+    var kind = recipe_book_kind(_hero);
+    if (!state.open || kind == "") return;
+    var recipes = recipe_book_recipes(kind, _hero);
+    var layout = recipe_book_layout(_hero, array_length(recipes), kind);
+    state.scroll = clamp(state.scroll, 0, layout.max_scroll);
+    var s = layout.scale;
+    var palette = _hero.inventory_colors;
+    var open_anim = _hero.ui_inv_anim;
+    var alpha = ui_ease_out_cubic(open_anim / 0.6);
+    var rise = round((1 - ui_ease_out_cubic(open_anim)) * 14 * s);
+    var x1 = layout.x;
+    var y1 = layout.y + rise;
+    var x2 = x1 + layout.width * s;
+    var y2 = y1 + layout.height * s;
+
+    var old_colour = draw_get_color();
+    var old_alpha = draw_get_alpha();
+    var old_font = draw_get_font();
+    var old_halign = draw_get_halign();
+    var old_valign = draw_get_valign();
+    var old_filter = gpu_get_texfilter();
+    gpu_set_texfilter(false);
+    draw_set_font(_hero.inventory_font);
+
+    // 인벤토리와 같은 나무 틀
+    var ink = make_color_rgb(20, 15, 12);
+    var gold_dark = make_color_rgb(132, 93, 47);
+    draw_set_alpha(alpha * 0.45);
+    draw_set_color(c_black);
+    draw_rectangle(x1 + 3 * s, y1 + 3 * s, x2 + 3 * s, y2 + 3 * s, false);
+    draw_set_alpha(alpha);
+    draw_set_color(ink);
+    draw_rectangle(x1, y1, x2, y2, false);
+    draw_set_color(palette.wood);
+    draw_rectangle(x1 + s, y1 + s, x2 - s, y2 - s, false);
+    draw_set_color(palette.wood_highlight);
+    draw_rectangle(x1 + 6 * s, y1 + s, x2 - 6 * s, y1 + 2 * s, false);
+    draw_set_color(gold_dark);
+    draw_rectangle(x1 + 4 * s, y1 + 4 * s, x2 - 4 * s, y2 - 4 * s, true);
+    draw_set_color(palette.gold);
+    draw_rectangle(x1 + 5 * s, y1 + 5 * s, x2 - 5 * s, y2 - 5 * s, true);
+
+    // 제목 (패널 위에 붙임)
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_bottom);
+    draw_set_color(palette.shadow);
+    ui_draw_text_smooth((x1 + x2) * 0.5 + s, y1 - 3 * s + s, "레시피북", s, s, 0);
+    draw_set_color(palette.parchment);
+    ui_draw_text_smooth((x1 + x2) * 0.5, y1 - 3 * s, "레시피북", s, s, 0);
+
+    var hovered = (_hover_enabled && open_anim >= 1) ? recipe_book_hover_index(layout, state.scroll) : -1;
+    var first = state.scroll * layout.columns;
+    var last = min(layout.count, (state.scroll + layout.visible_rows) * layout.columns);
+    for (var i = first; i < last; i++)
+    {
+        var recipe = recipes[i];
+        var bounds = recipe_book_slot_bounds(layout, i, state.scroll);
+        var left = bounds[0];
+        var top = bounds[1] + rise;
+        var right = bounds[2];
+        var bottom = bounds[3] + rise;
+        var ready = recipe_book_ready(_hero, recipe);
+        var is_hover = i == hovered;
+        // 만들 수 있는 칸은 테두리가 금빛을 띱니다 (나무 작업대와 같은 방식).
+        var border = is_hover ? palette.bronze : palette.wood_highlight;
+        if (ready && !is_hover) border = merge_colour(palette.wood_highlight, palette.gold, 0.45);
+        if (ready && is_hover) border = palette.gold;
+        draw_set_alpha(alpha);
+        draw_set_color(border);
+        draw_rectangle(left + s, top, right - s, bottom, false);
+        draw_rectangle(left, top + s, right, bottom - s, false);
+        draw_set_color(palette.shadow);
+        draw_rectangle(left + 2 * s, top + 2 * s, right - 2 * s, bottom - 2 * s, false);
+        var well = is_hover ? palette.selected_well : palette.well;
+        draw_set_color(well);
+        draw_rectangle(left + 3 * s, top + 4 * s, right - 3 * s, bottom - 3 * s, false);
+        draw_set_color(merge_colour(well, palette.parchment, 0.12));
+        draw_rectangle(left + 4 * s, top + 4 * s, right - 4 * s, top + 4 * s + max(1, floor(s)) - 1, false);
+
+        var item = inventory_get_item(recipe.result);
+        if (!is_undefined(item) && item.sprite != noone && sprite_exists(item.sprite))
+        {
+            var box = (layout.size - 6) * s;
+            var source = max(sprite_get_width(item.sprite), sprite_get_height(item.sprite));
+            var icon_size = source * max(1, floor((box - 2) / source));
+            var cx = (left + right) * 0.5;
+            var cy = (top + bottom) * 0.5 - (is_hover ? s : 0);
+            // 재료가 모자라면 아이콘을 반투명하게 그립니다.
+            codex_draw_item(item, [cx - icon_size * 0.5 - 1, cy - icon_size * 0.5 - 1,
+                cx + icon_size * 0.5 + 1, cy + icon_size * 0.5 + 1], true, true, true, alpha * (ready ? 1 : 0.4));
+        }
+    }
+
+    // 스크롤바 (5줄이 넘을 때)
+    if (layout.scrollable)
+    {
+        var track = recipe_book_track_bounds(layout);
+        var track_h = track[3] - track[1];
+        var thumb_h = max(8 * s, track_h * layout.visible_rows / layout.rows_total);
+        var thumb_y = track[1] + rise + (track_h - thumb_h) * (layout.max_scroll > 0 ? state.scroll / layout.max_scroll : 0);
+        draw_set_alpha(alpha);
+        draw_set_color(palette.shadow);
+        draw_rectangle(track[0], track[1] + rise, track[2], track[3] + rise, false);
+        draw_set_color(state.dragging ? palette.gold : palette.bronze);
+        draw_rectangle(track[0], thumb_y, track[2], thumb_y + thumb_h, false);
+    }
+
+    if (hovered >= 0) crafting_draw_tooltip(_hero, recipes[hovered], recipe_book_slot_bounds(layout, hovered, state.scroll), s);
+
+    gpu_set_texfilter(old_filter);
+    draw_set_color(old_colour);
+    draw_set_alpha(old_alpha);
+    draw_set_font(old_font);
+    draw_set_halign(old_halign);
+    draw_set_valign(old_valign);
 }

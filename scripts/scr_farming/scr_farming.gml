@@ -20,8 +20,8 @@ function farming_initialize()
     }
     global.farming_rules = {
         qualities: [
-            { id: "normal", name: "일반", chance: 98 },
-            { id: "high", name: "고품질", chance: 2 }
+            { id: "normal", name: "일반", chance: 96 },
+            { id: "high", name: "고품질", chance: 4 }
         ],
         crops: crop_entries
     };

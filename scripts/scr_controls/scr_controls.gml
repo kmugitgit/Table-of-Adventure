@@ -129,9 +129,13 @@ function controls_draw_shortcuts(_menu)
 
     var sprites = [];
     var keys = [];
-    // 위: 가방(Tab), 아래: 지도(M). 식당 안에서는 지도 대신 메뉴판(spr_restaurant_UI, M) (scr_restaurant_service).
+    // 위: 가방(Tab), 야생에서는 그 아래 도감(R), 맨 아래: 지도(M). 식당 안에서는 지도 대신 메뉴판(spr_restaurant_UI, M) (scr_restaurant_service).
     array_push(sprites, spr_inventory_UI);
     array_push(keys, "Tab");
+    // 야생: 가방(Tab)과 지도(M) 사이에 도감(R)을 놓습니다.
+    // 도마·조리대 창이 열려 있으면 도감 자리에 레시피북(R)이 나타납니다.
+    if (recipe_book_window_open() && sprite_exists(spr_recipe_book_UI)) { array_push(sprites, spr_recipe_book_UI); array_push(keys, "R"); }
+    else if (room == rm_survival && sprite_exists(spr_item_book_UI)) { array_push(sprites, spr_item_book_UI); array_push(keys, "R"); }
     if (show_map) { array_push(sprites, spr_map_UI); array_push(keys, "M"); }
     else if (restaurant_inside_room() && sprite_exists(spr_restaurant_UI)) { array_push(sprites, spr_restaurant_UI); array_push(keys, "M"); }
 

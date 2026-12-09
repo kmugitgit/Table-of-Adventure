@@ -50,10 +50,14 @@ chest_step(id);
 cutting_board_step(id);
 // 설치된 조리대를 고르고 E: 조리대 창 열기/닫기 (scr_inventory "조리대").
 cooking_table_step(id);
+// 도마·조리대 창에서 R: 레시피북 열기/닫기 (scr_inventory "레시피북").
+recipe_book_step(id);
 // 설치한 나무 의자를 고르고 E: 앉기, 이동키 또는 E: 일어나기 (scr_building "나무 의자").
 seat_step(id);
 
 var wheel_direction = mouse_wheel_down() - mouse_wheel_up();
+// 레시피북 위에서 휠을 굴리면 레시피북만 스크롤됩니다 (핫바가 바뀌지 않게).
+if (recipe_book_wheel(id)) wheel_direction = 0;
 // Ctrl + wheel zooms the camera instead of changing the hotbar slot.
 if (wheel_direction != 0 && keyboard_check(vk_control))
 {
@@ -129,6 +133,8 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant_test)
     var pointer_over_board = cutting_board_handle_input(id, left_pressed, right_pressed, right_released);
     // 조리대 창(열려 있을 때만): 그릇·접시와 재료 올리기/꺼내기, 조리 버튼.
     var pointer_over_cooking = cooking_table_handle_input(id, left_pressed, right_pressed);
+    // 레시피북(R): 만들 수 있는 레시피를 클릭하면 재료가 자동으로 올라갑니다.
+    var pointer_over_recipe_book = recipe_book_handle_input(id, left_pressed);
     // 식당 메뉴판 창(식당 안에서 M): 음식을 칸에 넣어 메뉴 등록(음식은 줄지 않음), 영업 버튼 (scr_restaurant_service).
     var pointer_over_menu = restaurant_menu_handle_input(id, left_pressed, right_pressed);
 
@@ -205,7 +211,7 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant_test)
     // Discard only outside the whole inventory panel, never in padding or slot gaps.
     var outside_inventory=!point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
         layout.x,layout.y,layout.x+layout.width*layout.scale,layout.y+layout.height*layout.scale);
-    if(room_is_field()&&outside_inventory&&!pointer_over_crafting&&!pointer_over_chest&&!pointer_over_board&&!pointer_over_cooking&&!pointer_over_menu&&is_struct(inventory_held_stack)){
+    if(room_is_field()&&outside_inventory&&!pointer_over_crafting&&!pointer_over_chest&&!pointer_over_board&&!pointer_over_cooking&&!pointer_over_recipe_book&&!pointer_over_menu&&is_struct(inventory_held_stack)){
         // Press outside to discard a carried stack; releasing an actual drag works too.
         // Clearing drag_mode after a right-button press prevents a second drop on release.
         if(right_pressed||(right_released&&inventory_drag_mode=="right"))inventory_drop_held(id,1);

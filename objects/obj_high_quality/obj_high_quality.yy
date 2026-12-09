@@ -27,10 +27,7 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":{
-    "name":"spr_high_quality",
-    "path":"sprites/spr_high_quality/spr_high_quality.yy",
-  },
+  "spriteId":null,
   "spriteMaskId":null,
   "visible":true,
 }

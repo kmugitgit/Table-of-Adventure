@@ -106,8 +106,10 @@ function wild_register_items()
           // 들고 오른쪽 클릭하면 심습니다 (scr_building placeable). 설치 후 모습은 2번 프레임.
           place: { object: obj_wood_sapling, hits: 2, hit_reset: 1, outline: true, blocks: false,
                    anim_first: 1, anim_count: 1, anim_fps: 0, base_y: 23, base_inset: 4, shadow_dy: 0, shadow_w: 4, shadow_h: 1.5 } },
-        { id: "obj_HoneyApple", object: obj_HoneyApple, name: "꿀사과", price: 4, description: "사과나무를 베면 얻는 달콤한 사과.", kind_label: "음식" },
-        { id: "obj_ShadowBerry", object: obj_ShadowBerry, name: "그림자베리", price: 3, description: "베리 덤불에서 딴 열매.", kind_label: "음식" },
+        { id: "obj_HoneyApple", object: obj_HoneyApple, name: "꿀사과", price: 4, description: "사과나무를 베면 얻는 달콤한 사과.", kind_label: "음식", quality: true },
+        { id: "obj_ShadowBerry", object: obj_ShadowBerry, name: "그림자베리", price: 3, description: "베리 덤불에서 딴 열매.", kind_label: "음식", quality: true },
+        // 조리대에서 그릇 + 꿀사과 + 그림자베리로 만듭니다 (cooking_table_recipes).
+        { id: "obj_fruit_salad", object: obj_fruit_salad, name: "과일 샐러드", price: 100, description: "꿀사과와 그림자베리를 곁들인 과일 샐러드입니다.", kind_label: "음식", quality: true },
         // 그린 슬라임을 잡으면 1~3개 떨어집니다 (scr_monsters). 먹을 수 없는 재료.
         { id: "obj_GreenSlime_jelly", object: obj_GreenSlime_jelly, sprite: spr_GreenSlime_jelly, name: "그린 슬라임 젤리", price: 3,
           description: "그린 슬라임이 남긴 말랑한 젤리.", kind_label: "재료" }
@@ -131,7 +133,24 @@ function wild_register_items()
         // 툴팁의 분류 표시 (먹을 수 있는 열매는 "음식"). kind는 "item" 그대로 두어 요리 음식과 섞이지 않게 합니다.
         if (variable_struct_exists(entry, "kind_label")) definition.kind_label = entry.kind_label;
         if (variable_struct_exists(entry, "place")) definition.place = entry.place;
+        // 품질이 있는 아이템: 하트비트처럼 가방·도감은 0/1번, 손·바닥은 3번 프레임 (quality_id 규칙).
+        if (variable_struct_exists(entry, "quality"))
+        {
+            variable_struct_remove(definition, "world_frame");
+            definition.quality_id = "normal";
+        }
         global.inventory_definitions[$ entry.id] = definition;
+        if (variable_struct_exists(entry, "quality"))
+        {
+            var high = {};
+            var names = variable_struct_get_names(definition);
+            for (var n = 0; n < array_length(names); n++) high[$ names[n]] = definition[$ names[n]];
+            high.id = entry.id + "_quality_high";
+            high.quality_id = "high";
+            high.sprite_frame = 1;
+            high.description = "고품질 " + entry.name + "입니다.";
+            global.inventory_definitions[$ high.id] = high;
+        }
     }
 }
 
@@ -634,12 +653,28 @@ function wild_bush_pick(_hero, _res)
 
 /// Spreads drops one by one in front of (below) the base so they never land behind the
 /// tree or stone that dropped them.
+/// 수확물 하나가 고품질이 될 확률(%). 작물·꿀사과·그림자베리 모두 같습니다.
+#macro HIGH_QUALITY_PERCENT 4
+
+/// 고품질 버전이 있는 아이템이면 4% 확률로 고품질 id, 아니면 받은 id 그대로.
+function wild_quality_roll_id(_item_id)
+{
+    var base = _item_id;
+    var high_id = "";
+    if (string_copy(_item_id, 1, 5) == "crop_" && string_length(_item_id) > 7
+        && string_copy(_item_id, string_length(_item_id) - 6, 7) == "_normal")
+        high_id = string_copy(_item_id, 1, string_length(_item_id) - 7) + "_high";
+    else if (string_copy(_item_id, 1, 4) == "obj_") high_id = _item_id + "_quality_high";
+    if (high_id != "" && !is_undefined(inventory_get_item(high_id)) && random(100) < HIGH_QUALITY_PERCENT) return high_id;
+    return base;
+}
+
 function wild_resource_drop(_item_id, _quantity, _base)
 {
     if (is_undefined(inventory_get_item(_item_id))) return;
     for (var i = 0; i < _quantity; i++)
     {
-        item_drop_create(_item_id, 1, _base.x + random_range(-11, 11),
+        item_drop_create(wild_quality_roll_id(_item_id), 1, _base.x + random_range(-11, 11),
             _base.y + random_range(6, 11), room_get_name(room));
     }
 }
