@@ -34,7 +34,7 @@ function controls_draw(_menu)
     // Never place a lesson over a modal UI or fishing's own timing prompts.
     var allowed = hero != noone && !_menu.gameplay_input_blocked
         && room != rm_title && !global.minimap.expanded
-        && !global.developer.open && !_menu.item_book_open;
+        && !global.developer.open && !_menu.item_book_open && !_menu.skill_tree_open;
     var message = "";
     if (hint.last_room != room)
     {
@@ -107,7 +107,7 @@ function controls_draw_shortcuts(_menu)
 {
     var hero = instance_find(obj_main_chr_girl, 0);
     if (hero == noone || room == rm_title) return;
-    if (_menu.gameplay_input_blocked || _menu.item_book_open || global.minimap.expanded || global.developer.open) return;
+    if (_menu.gameplay_input_blocked || _menu.item_book_open || _menu.skill_tree_open || global.minimap.expanded || global.developer.open) return;
     if (!sprite_exists(spr_map_UI) || !sprite_exists(spr_inventory_UI)) return;
 
     var gui_w = display_get_gui_width();

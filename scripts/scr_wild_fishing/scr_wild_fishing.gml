@@ -336,7 +336,7 @@ function wfish_cast_step(_hero, _hover, _controller)
     s.input_lock = 0.3;
 
     var profile = wfish_rod_profile();
-    s.wait = random_range(profile.wait_min, profile.wait_max);
+    s.wait = random_range(profile.wait_min, profile.wait_max) * skill_fish_wait_multiplier();   // 낚시 스킬 "빠른 입질"
     // 가짜 입질: 0~2번, 진짜 입질 직전은 피합니다.
     var nibble_count = s.wait > 2.6 ? irandom(1) : 0;
     for (var i = 0; i < nibble_count; i++) array_push(s.nibbles, random_range(0.5, max(0.6, s.wait - 0.9)));
@@ -364,7 +364,7 @@ function wfish_pick(_s)
     for (var t = 0; t < 5; t++)
     {
         if (counts[t] <= 0) continue;
-        weights[t] = max(0, profile.tier_weights[t]);
+        weights[t] = max(0, profile.tier_weights[t]) * (t <= 2 ? skill_fish_rare_multiplier() : 1);   // "대어의 예감": 1~3티어 확률 증가
         total += weights[t];
     }
     if (total <= 0) return undefined;
@@ -487,7 +487,7 @@ function wfish_update(_hero, _dt)
                 s.fish = fish;
                 s.tier = fish.tier;
                 s.state = "bite"; s.t = 0;
-                s.bite_len = wfish_fight_profile(fish.tier).bite;
+                s.bite_len = wfish_fight_profile(fish.tier).bite + skill_fish_bite_bonus();   // "침착한 손"
                 wfish_splash(s.tx, s.ty, 10);
                 wfish_ripple(s.tx, s.ty, 1.4, 0.9);
                 sfx_play(snd_fishing_water, 0.04);   // 입질 물소리
@@ -615,6 +615,8 @@ function wfish_grant(_hero)
     var s = wfish_state();
     var fish = s.fish;
     var quantity = fish.junk ? fish.qty : 1;
+    if (!fish.junk && random(1) < skill_fish_double_chance()) quantity = 2;   // "겹낚시"
+    if (!fish.junk && skill_fish_xp() > 0) player_stats_add_xp(skill_fish_xp());   // "낚시 수련"
     var left = inventory_stack_add(fish.id, quantity);
     // 가방이 가득 차면 발치에 떨어뜨립니다.
     if (left > 0) wild_resource_drop(fish.id, left, { x: _hero.x, y: wild_hero_feet(_hero) - 6 });

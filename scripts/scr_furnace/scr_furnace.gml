@@ -63,7 +63,7 @@ function furnace_sanitize(_saved)
         data.out_id = out_id;
         data.out_n = clamp(floor(out_n), 1, FURNACE_STACK_MAX);
     }
-    if (is_numeric(progress)) data.t = clamp(progress, 0, FURNACE_SMELT_SECONDS);
+    if (is_numeric(progress)) data.t = clamp(progress, 0, skill_smelt_seconds());
     return data;
 }
 
@@ -76,14 +76,14 @@ function furnace_tick(_data, _dt)
     var recipe = furnace_recipe_for(_data.in_id);
     if (is_undefined(recipe)) return;
     _data.t += _dt;
-    while (_data.t >= FURNACE_SMELT_SECONDS && _data.in_n > 0)
+    while (_data.t >= skill_smelt_seconds() && _data.in_n > 0)
     {
         if (_data.out_n > 0 && (_data.out_id != recipe.result || _data.out_n >= FURNACE_STACK_MAX))
         {
-            _data.t = FURNACE_SMELT_SECONDS;   // 다 녹았지만 놓을 자리가 없어 기다립니다
+            _data.t = skill_smelt_seconds();   // 다 녹았지만 놓을 자리가 없어 기다립니다
             return;
         }
-        _data.t -= FURNACE_SMELT_SECONDS;
+        _data.t -= skill_smelt_seconds();
         _data.in_n -= 1;
         _data.out_id = recipe.result;
         _data.out_n += 1;
@@ -464,7 +464,7 @@ function furnace_draw(_hero, _hover_enabled)
     var smelting = data.in_n > 0;
     var blocked = smelting && data.out_n > 0 && !is_undefined(furnace_recipe_for(data.in_id))
         && (data.out_id != furnace_recipe_for(data.in_id).result || data.out_n >= FURNACE_STACK_MAX);
-    var ratio = smelting ? clamp(data.t / FURNACE_SMELT_SECONDS, 0, 1) : 0;
+    var ratio = smelting ? clamp(data.t / skill_smelt_seconds(), 0, 1) : 0;
     draw_set_alpha(alpha);
     draw_set_color(ink);
     draw_rectangle(bar[0] - s, bar[1] - s, bar[2] + s, bar[3] + s, false);

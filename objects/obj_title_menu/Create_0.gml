@@ -21,6 +21,17 @@ controls_initialize();
 menu_page = room == rm_title ? TitleMenuPage.Title : TitleMenuPage.Playing;
 gameplay_input_blocked = false;
 item_book_open = false;
+// 스킬 트리 (T키, scr_skill_tree): 열려 있는 동안 도감처럼 게임이 멈춥니다.
+skill_tree_open = false;
+skill_tree_message = "";
+skill_tree_flash = {};
+skill_tree_zoom = SKILL_ZOOM_DEFAULT;   // 휠 확대·축소
+skill_tree_pan_x = 0;                   // 빈 곳을 끌어 옮긴 거리
+skill_tree_pan_y = 0;
+skill_tree_dragging = false;
+skill_tree_drag_x = 0;
+skill_tree_drag_y = 0;
+skill_tree_surface = -1;
 item_book_entries = scr_item_book_entries();
 item_book_tags = ["plant", "fish", "meat", "condiment", "food"];
 item_book_tag_index = 0;
@@ -812,6 +823,8 @@ write_progress = function(_name, _files, _previous)
         game_minutes: game_minutes,
         selected_slot: player.inventory_selected_slot, gold: global.player_gold,
         player_stats: player_stats_snapshot(),
+        skill_tree: skill_tree_snapshot(),
+        tutorial: tutorial_snapshot(),   // 튜토리얼 진행 단계 (scr_tutorial)
         codex_discovered: global.codex_discovered,
         inventory: inventory_snapshot(),
         ground_items: item_drops_snapshot(),
@@ -861,7 +874,7 @@ return_to_title = function()
 // One real second advances one game minute. Days roll over at midnight.
 game_clock_advance = function(_seconds)
 {
-    if (room == rm_title || menu_page != TitleMenuPage.Playing || gameplay_input_blocked || item_book_open) return;
+    if (room == rm_title || menu_page != TitleMenuPage.Playing || gameplay_input_blocked || item_book_open || skill_tree_open) return;
     // 허기는 실제 플레이 시간 기준으로 줄어듭니다 (개발자 시계 배속과 무관).
     player_stats_tick(max(0, _seconds));
     _seconds *= global.developer.clock_rate;

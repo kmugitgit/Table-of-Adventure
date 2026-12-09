@@ -51,18 +51,26 @@ if (minimap_step(id)) exit;
 var click = mouse_check_button_pressed(mb_left);
 var escape_pressed = keyboard_check_pressed(vk_escape);
 // 열려 있는 창(지도, 가방·작업대·상자·도마·조리대·메뉴판, 건축 메뉴)이 있으면 ESC는 그 창만 닫고 일시정지 메뉴는 열지 않습니다.
-var escape_closed_window = escape_pressed && menu_page == TitleMenuPage.Playing && !item_book_open
+var escape_closed_window = escape_pressed && menu_page == TitleMenuPage.Playing && !item_book_open && !skill_tree_open
     && ui_escape_close_window(minimap_was_open);
 var pause_pressed = escape_pressed && !escape_closed_window;
 // 도마·조리대 창이 열려 있을 때의 R은 도감이 아니라 레시피북입니다 (scr_inventory "레시피북").
-var item_book_pressed = room_is_field() && keyboard_check_pressed(ord("R")) && !recipe_book_window_open();
+var item_book_pressed = room_is_field() && keyboard_check_pressed(ord("R")) && !recipe_book_window_open() && !skill_tree_open;
+// T: 스킬 트리 (도감이 열려 있을 때는 무시)
+var skill_tree_pressed = room_is_field() && keyboard_check_pressed(ord("T")) && !item_book_open && !item_book_pressed && !recipe_book_window_open() && !player_is_dead();
 var in_title = room == rm_title;
-gameplay_input_blocked = !in_title && (menu_page != TitleMenuPage.Playing || pause_pressed || item_book_open || item_book_pressed);
+gameplay_input_blocked = !in_title && (menu_page != TitleMenuPage.Playing || pause_pressed || item_book_open || item_book_pressed || skill_tree_open || skill_tree_pressed);
+// 새 게임의 튜토리얼 진행 / 건너뛰기 창이 열려 있으면 그 창만 입력을 받습니다 (scr_tutorial).
+if (tutorial_choice_step(id)) exit;
 
 switch (menu_page)
 {
     case TitleMenuPage.Playing:
-        if (item_book_open || item_book_pressed)
+        if (skill_tree_open || skill_tree_pressed)
+        {
+            skill_tree_step(id);
+        }
+        else if (item_book_open || item_book_pressed)
         {
             scr_item_book_step(id);
         }
@@ -75,6 +83,7 @@ switch (menu_page)
         {
             play_time_ms += delta_time / 1000;
             game_clock_advance(delta_time / 1000000);
+            tutorial_step(id);   // 야생 튜토리얼 단계 확인 (scr_tutorial)
         }
         exit;
 
@@ -350,19 +359,8 @@ switch (menu_page)
             switch (hovered_button)
             {
                 case TitleMenuButton.New:
-                    current_save_name = "";
-                    play_time_ms = 0;
-                    game_minutes = 6 * 60;
-                    player_stats_reset();
-                    inventory_reset();
-                    // A new game starts in the wild with an empty bag (no farm starter tools).
-                    global.inventory_slots = array_create(array_length(global.inventory_slots), undefined);
-                    // 새 게임 지급품: 식당 설계도 1장 (scr_building).
-                    building_reset();
-                    building_grant_starter_blueprints();
-                    wild_world_reset();
-                    // Show the loading screen for a frame first; loading the big wild room takes a moment.
-                    wild_loading_goto = 2;
+                    // 먼저 튜토리얼 진행 / 건너뛰기를 고르고, 고르면 새 게임을 시작합니다 (scr_tutorial tutorial_start_new_game).
+                    tutorial_choice_open(id);
                     break;
                 case TitleMenuButton.Load:
                     refresh_load_entries();

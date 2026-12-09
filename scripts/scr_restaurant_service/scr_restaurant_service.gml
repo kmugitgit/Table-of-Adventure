@@ -26,6 +26,7 @@
 #macro RESTAURANT_MENU_SLOTS 18        // 메뉴판 칸 최대 수 (실제로 쓰는 칸은 식당 레벨에 따름, restaurant_menu_capacity)
 #macro RESTAURANT_GAP_MIN 3            // 다음 손님이 들어오기까지 최소 (초)
 #macro RESTAURANT_GAP_MAX 10           // 다음 손님이 들어오기까지 최대 (초)
+#macro RESTAURANT_SALE_XP 1            // 음식 하나를 팔 때 얻는 경험치
 
 /// 메뉴판에 올릴 수 있는 음식 (지금은 "음식" 분류인 꿀사과·그림자베리·하트비트만).
 /// price: 손님이 내는 판매가(G). items: 이 메뉴로 건넬 수 있는 아이템 id (하트비트는 일반·고품질 모두).
@@ -71,7 +72,9 @@ function restaurant_service()
         global.restaurant_service_state = {
             open: false, menu_open: false, anim: 1, hover: -1, spawn_timer: 0,
             popups: [], notice: "", notice_time: 0,
-            serve_target: noone, serve_ok: false, serve_wrong: false
+            serve_target: noone, serve_ok: false, serve_wrong: false,
+            // 이번 영업 기록과, 영업 종료 후 띄우는 결과창 (undefined면 닫힘)
+            stats: { visitors: 0, sold: 0, gold: 0, xp: 0 }, result: undefined
         };
     return global.restaurant_service_state;
 }
@@ -86,6 +89,7 @@ function restaurant_service_room_start()
     s.spawn_timer = 0;
     s.notice_time = 0;
     s.serve_target = noone;
+    s.result = undefined;
 }
 
 /// 일시정지·도감·개발자 창이 열려 있으면 손님도 멈춥니다.
@@ -584,9 +588,14 @@ function restaurant_customer_serve(_inst, _item_id)
 function restaurant_customer_pay(_inst)
 {
     if (!is_struct(_inst.order)) return;
-    var price = _inst.order.price;
+    var price = round(_inst.order.price * skill_customer_pay_multiplier());   // 요리 스킬 "단골 손님"
     if (!variable_global_exists("player_gold")) global.player_gold = 0;
     global.player_gold += price;
+    player_stats_add_xp(RESTAURANT_SALE_XP);
+    var stats = restaurant_service().stats;
+    stats.sold += 1;
+    stats.gold += price;
+    stats.xp += RESTAURANT_SALE_XP;
     var spot = is_struct(_inst.spot) ? _inst.spot : { x: _inst.x, y: _inst.y };
     array_push(restaurant_service().popups, { x: spot.x, y: spot.y - 6, text: "+" + string(price) + " G", t: 0 });
     sfx_play(snd_pickup_item, 0.08);
@@ -661,6 +670,7 @@ function restaurant_service_step()
         if (restaurant_customer_spawn(chairs[k]) != noone)
         {
             s.spawn_timer = random_range(RESTAURANT_GAP_MIN, RESTAURANT_GAP_MAX);
+            s.stats.visitors += 1;
             return;
         }
         array_delete(chairs, k, 1);   // 길이 막힌 의자는 건너뜁니다
@@ -673,7 +683,16 @@ function restaurant_service_toggle_open()
     if (s.open)
     {
         s.open = false;
-        restaurant_notice("영업을 종료했습니다.");
+        // 남은 손님은 모두 돌아갑니다. 식사 중인 손님은 계산을 하고 나가서 결과에 포함됩니다.
+        with (obj_restaurant_customer)
+        {
+            if (kind != "customer" || state == "leave") continue;
+            if (state == "eat") restaurant_customer_pay(id);
+            restaurant_customer_leave(id);
+        }
+        s.result = { visitors: s.stats.visitors, sold: s.stats.sold, gold: s.stats.gold, xp: s.stats.xp };
+        with (obj_main_chr_girl) inventory_close();
+        s.menu_open = false;
         sfx_play(snd_inventory_close);
         return;
     }
@@ -683,6 +702,8 @@ function restaurant_service_toggle_open()
         return;
     }
     s.open = true;
+    s.stats = { visitors: 0, sold: 0, gold: 0, xp: 0 };
+    s.result = undefined;
     s.spawn_timer = 0.8;
     sfx_play(snd_pickup_item, 0.05);
     if (restaurant_chair_count() == 0) restaurant_notice("앉을 의자가 없습니다.");
@@ -714,6 +735,15 @@ function restaurant_service_hero_step(_hero)
     s.serve_target = noone;
     s.serve_ok = false;
     s.serve_wrong = false;
+    // 영업 결과창: E, Enter 또는 왼쪽 클릭으로 닫습니다 (ESC는 ui_escape_close_window).
+    if (is_struct(s.result) && restaurant_inside_room() && !restaurant_service_paused()
+        && (keyboard_check_pressed(ord("E")) || keyboard_check_pressed(vk_enter) || mouse_check_button_pressed(mb_left)))
+    {
+        s.result = undefined;
+        keyboard_clear(ord("E"));
+        sfx_play(snd_inventory_close);
+        return;
+    }
     restaurant_menu_key_step(_hero);
     if (!restaurant_inside_room() || _hero.inventory_open || restaurant_service_paused()) return;
     var target = restaurant_serve_candidate(_hero);
@@ -1079,6 +1109,48 @@ function restaurant_service_draw_world()
     draw_set_alpha(old_alpha);
 }
 
+/// 영업 결과창 (화면 가운데). 글꼴은 부르는 쪽에서 정해 둡니다.
+function restaurant_result_draw(_result, _palette, _sc)
+{
+    var sc = _sc;
+    var gui_w = display_get_gui_width();
+    var gui_h = display_get_gui_height();
+    var w = 220 * sc;
+    var h = 140 * sc;
+    var x1 = round((gui_w - w) * 0.5);
+    var y1 = round((gui_h - h) * 0.5);
+    var ink = make_color_rgb(20, 15, 12);
+    draw_set_alpha(0.55);
+    draw_set_color(c_black);
+    draw_rectangle(0, 0, gui_w, gui_h, false);
+    draw_set_alpha(1);
+    draw_set_color(ink);
+    draw_rectangle(x1, y1, x1 + w, y1 + h, false);
+    draw_set_color(_palette.wood);
+    draw_rectangle(x1 + sc, y1 + sc, x1 + w - sc, y1 + h - sc, false);
+    draw_set_color(_palette.gold);
+    draw_rectangle(x1 + 5 * sc, y1 + 5 * sc, x1 + w - 5 * sc, y1 + h - 5 * sc, true);
+
+    draw_set_valign(fa_top);
+    draw_set_halign(fa_center);
+    draw_set_color(_palette.gold);
+    ui_draw_text_smooth(x1 + w * 0.5, y1 + 12 * sc, "영업 결과", sc * 1.2, sc * 1.2, 0);
+    var labels = ["방문한 손님", "판매한 음식", "번 골드", "얻은 경험치"];
+    var values = [string(_result.visitors) + "명", string(_result.sold) + "개", string(_result.gold) + " G", string(_result.xp)];
+    for (var i = 0; i < array_length(labels); i++)
+    {
+        var line_y = y1 + (40 + i * 19) * sc;
+        draw_set_color(_palette.parchment);
+        draw_set_halign(fa_left);
+        ui_draw_text_smooth(x1 + 22 * sc, line_y, labels[i], sc, sc, 0);
+        draw_set_halign(fa_right);
+        ui_draw_text_smooth(x1 + w - 22 * sc, line_y, values[i], sc, sc, 0);
+    }
+    draw_set_halign(fa_center);
+    draw_set_color(_palette.gold);
+    ui_draw_text_smooth(x1 + w * 0.5, y1 + h - 23 * sc, "E 또는 클릭으로 닫으세요.", sc * 0.8, sc * 0.8, 0);
+}
+
 function restaurant_service_draw_gui(_hero)
 {
     if (!restaurant_inside_room() || view_camera[0] == -1) return;
@@ -1147,6 +1219,8 @@ function restaurant_service_draw_gui(_hero)
         draw_set_color(palette.gold);
         ui_draw_text_smooth(point.x, py, p.text, ts, ts, 0);
     }
+
+    if (is_struct(s.result) && !blocked) restaurant_result_draw(s.result, palette, sc);
 
     gpu_set_texfilter(old_filter);
     draw_set_color(old_colour);

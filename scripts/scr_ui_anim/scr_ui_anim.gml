@@ -280,13 +280,16 @@ function player_stats_tick(_seconds)
     // 마나: 항상 초당 1씩 차오릅니다.
     if (global.player_stats.mana < global.player_stats.mana_max)
         player_stats_change("mana", _seconds * rules.regen_mana_per_second);
-    player_stats_change("hunger", -_seconds / rules.seconds_per_point);
+    player_stats_change("hunger", -_seconds / rules.seconds_per_point * skill_hunger_multiplier());   // 요리 스킬 "든든한 한 끼"
     // 굶주림: 허기가 바닥나면 체력이 줄어듭니다.
     var s = global.player_stats;
     if (s.hunger <= 0) player_stats_change("hp", -_seconds * rules.starve_hp_per_second);
     // 배부름: 허기가 80% 이상이면 체력이 차오릅니다.
     else if (s.hunger >= s.hunger_max * rules.regen_hunger_ratio && s.hp < s.hp_max)
         player_stats_change("hp", _seconds * rules.regen_hp_per_second);
+    // 전투 스킬 "빠른 회복": 허기와 상관없이 체력이 더 차오릅니다.
+    if (skill_hp_regen() > 0 && global.player_stats.hp > 0 && global.player_stats.hp < global.player_stats.hp_max)
+        player_stats_change("hp", _seconds * skill_hp_regen());
 }
 
 /// 먹을 수 있는 음식과 채워 주는 양. 새 음식은 여기에 한 줄 추가하면 됩니다.
@@ -328,7 +331,8 @@ function player_stats_try_eat(_hero)
     }
     if (!useful) return false;
 
-    for (var i = 0; i < array_length(keys); i++) player_stats_change(keys[i], food[$ keys[i]]);
+    var taste = skill_food_multiplier();   // 요리 스킬 "깊은 맛"
+    for (var i = 0; i < array_length(keys); i++) player_stats_change(keys[i], round(food[$ keys[i]] * taste));
     slot.quantity--;
     if (slot.quantity <= 0) global.inventory_slots[slot_index] = undefined;
     sfx_play(snd_eat_food, 0.04);   // 음식을 먹는 소리
@@ -366,6 +370,7 @@ function player_stats_initialize()
 function player_stats_reset()
 {
     global.player_stats = player_stats_defaults();
+    skill_tree_reset();   // 스킬 트리도 처음으로 (scr_skill_tree)
     with (obj_title_menu) ui_stats_shown = undefined;
 }
 
@@ -436,6 +441,7 @@ function player_stats_add_xp(_amount)
         gained++;
     }
     if (s.level >= 999) s.xp = min(s.xp, player_stats_xp_needed(s.level) - 1);
+    skill_tree_add_points(gained);   // 레벨이 오를 때마다 스킬 포인트 1 (scr_skill_tree)
     return gained;
 }
 
@@ -756,6 +762,13 @@ function player_stats_text(_x, _y, _text, _px, _colour, _outline)
 function ui_escape_close_window(_minimap_was_open = false)
 {
     if (_minimap_was_open) return true;
+    // 식당 영업 결과창 (scr_restaurant_service)
+    var service = restaurant_service();
+    if (restaurant_inside_room() && is_struct(service.result))
+    {
+        service.result = undefined;
+        return true;
+    }
     var hero = instance_find(obj_main_chr_girl, 0);
     if (hero != noone && hero.inventory_open)
     {

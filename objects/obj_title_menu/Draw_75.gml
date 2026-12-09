@@ -24,6 +24,12 @@ wild_time_draw_hud(id);   // 야생 전용 시계: 화면 위 가운데 (scr_wil
 player_stats_draw_hud(id);
 minimap_draw(id);
 if(global.minimap.expanded)exit;
+if (skill_tree_open)
+{
+    ui_draw_dim(0.6);
+    skill_tree_draw(id);
+    exit;
+}
 if (item_book_open)
 {
     // 도감: 아래에서 살짝 튀어 올라오며 펼쳐집니다.
@@ -46,7 +52,9 @@ if (menu_page == TitleMenuPage.Playing)
 {
     controls_draw(id);
     controls_draw_shortcuts(id);
+    tutorial_draw(id);   // 지도 아래 튜토리얼 패널 (scr_tutorial)
 }
+if (menu_page == TitleMenuPage.Title) tutorial_choice_draw(id);   // 새 게임: 튜토리얼 진행 / 건너뛰기
 if (menu_page == TitleMenuPage.Title || menu_page == TitleMenuPage.Playing) exit;
 
 var previous_filter = gpu_get_texfilter();
@@ -178,8 +186,8 @@ if (surface_exists(panel_surface) && surface_set_target(panel_surface))
     }
     else if (menu_page == TitleMenuPage.Controls)
     {
-        var keys = ["WASD / 방향키", "F", "왼 / 오른 클릭", "1~9 / 휠", "Tab", "Shift + 휠", "R / M", "요리"];
-        var actions = ["이동", "문 앞에서 들어가기", "공격 / 농사 (갈기·물·심기·수확)", "퀵슬롯 선택", "가방 열기 / 닫기", "선택한 농기구의 작업 범위 조절", "도감 / 지도 열기", "재료를 작업대나 조리기구로 드래그"];
+        var keys = ["WASD / 방향키", "F", "왼 / 오른 클릭", "1~9 / 휠", "Tab", "Shift + 휠", "R / M / T", "요리"];
+        var actions = ["이동", "문 앞에서 들어가기", "공격 / 농사 (갈기·물·심기·수확)", "퀵슬롯 선택", "가방 열기 / 닫기", "선택한 농기구의 작업 범위 조절", "도감 / 지도 / 스킬 트리 열기", "재료를 작업대나 조리기구로 드래그"];
         draw_set_halign(fa_left);
         for (var row = 0; row < array_length(keys); row++)
         {

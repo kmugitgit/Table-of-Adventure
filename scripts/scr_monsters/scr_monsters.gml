@@ -109,16 +109,17 @@ function monster_move(_inst, _dx, _dy)
 /// 들고 있는 장비의 "공격력"(툴팁 능력치), 없으면 맨손 피해.
 function monster_player_damage(_hero)
 {
+    // 전투 스킬 "강타": 어떤 무기를 들어도 공격력 +N.
     var damage = wild_harvest_rules().hand_damage;
-    if (_hero == noone || !instance_exists(_hero) || !variable_global_exists("inventory_slots")) return damage;
-    if (_hero.inventory_selected_slot >= array_length(global.inventory_slots)) return damage;
+    if (_hero == noone || !instance_exists(_hero) || !variable_global_exists("inventory_slots")) return damage + skill_attack_bonus();
+    if (_hero.inventory_selected_slot >= array_length(global.inventory_slots)) return damage + skill_attack_bonus();
     var slot = global.inventory_slots[_hero.inventory_selected_slot];
-    if (!is_struct(slot)) return damage;
+    if (!is_struct(slot)) return damage + skill_attack_bonus();
     var item = inventory_get_item(slot.id);
-    if (is_undefined(item) || !variable_struct_exists(item, "stats")) return damage;
+    if (is_undefined(item) || !variable_struct_exists(item, "stats")) return damage + skill_attack_bonus();
     for (var i = 0; i < array_length(item.stats); i++)
         if (item.stats[i].label == "공격력") damage = max(damage, item.stats[i].value);
-    return damage;
+    return damage + skill_attack_bonus();
 }
 
 /// 휘두르기 한 번에 맞을 슬라임: 마우스가 가리키는 슬라임 중 손이 닿는 것, 없으면 noone.
@@ -184,9 +185,9 @@ function monster_die(_monster, _controller)
         wild_particles_burst(_controller, _monster.x, feet, 0, rules.particle_colours, 4, 20, "dust");
     }
     wild_resource_drop(rules.drop_item, irandom_range(rules.drop_min, rules.drop_max), { x: _monster.x, y: feet - 8 });
-    if (variable_struct_exists(rules, "core_item") && random(1) < rules.core_chance)
+    if (variable_struct_exists(rules, "core_item") && random(1) < skill_core_chance(rules.core_chance))
         wild_resource_drop(rules.core_item, 1, { x: _monster.x, y: feet - 8 });
-    player_stats_add_xp(rules.xp);
+    player_stats_add_xp(rules.xp + skill_kill_xp_bonus());   // 전투 스킬 "전투 경험"
     instance_destroy(_monster);
 }
 

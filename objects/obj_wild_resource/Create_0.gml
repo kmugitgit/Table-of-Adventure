@@ -20,6 +20,7 @@ if (!variable_instance_exists(id, "cell_col")) cell_col = floor(x / 16);
 if (!variable_instance_exists(id, "cell_row")) cell_row = floor(y / 16);
 if (!variable_instance_exists(id, "cell_key")) cell_key = string(cell_col) + "_" + string(cell_row);
 removed = false;
+stump_hits = 0;   // 밑동을 도끼로 때린 횟수 (scr_wild_resources wild_stump_hit)
 shake_time = 0;
 flash = 0;
 hp_bar_timer = 0;
