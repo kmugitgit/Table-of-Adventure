@@ -189,8 +189,7 @@ function furnace_layout(_hero)
     var step = _hero.inventory_slot_step;
     var width = pad * 2 + (CHEST_COLUMNS - 1) * step + size;
     var cs = size * 1.5;
-    var status_h = 18;
-    var height = pad + cs + 12 + status_h + pad;
+    var height = pad + cs + 4 + pad;
     var left = inventory.x + (inventory.width - width) * 0.5 * scale;
     var max_rows = INVENTORY_MAX_SLOTS div _hero.inventory_columns;
     var max_height = _hero.inventory_row_top(max_rows - 1, _hero.inventory_grid_top) + size + pad;
@@ -202,7 +201,7 @@ function furnace_layout(_hero)
         pad: pad, size: size, cs: cs,
         cx: width * 0.5, slot_cy: pad + cs * 0.5 + 2,
         bar_half: bar_half, slot_dx: bar_half + 12 + cs * 0.5,   // 가운데에서 재료/결과 칸 중심까지
-        status_y: pad + cs + 12
+        status_y: 0
     };
 }
 
@@ -365,6 +364,23 @@ function furnace_store_from_bag(_hero, _slot_index)
 
 // ---- 창 그리기 ------------------------------------------------------------------------
 
+/// 가방 팔레트의 갈색·금색을 돌 회색으로 바꾼 복사본.
+function furnace_palette(_base)
+{
+    var palette = {};
+    var names = variable_struct_get_names(_base);
+    for (var i = 0; i < array_length(names); i++) palette[$ names[i]] = _base[$ names[i]];
+    palette.wood = make_color_rgb(98, 98, 108);
+    palette.wood_highlight = make_color_rgb(140, 140, 150);
+    palette.gold = make_color_rgb(196, 196, 206);
+    palette.bronze = make_color_rgb(160, 160, 170);
+    palette.shadow = make_color_rgb(40, 40, 48);
+    palette.well = make_color_rgb(70, 70, 80);
+    palette.selected_well = make_color_rgb(90, 90, 102);
+    palette.parchment = make_color_rgb(226, 226, 232);
+    return palette;
+}
+
 /// 플레이어 Draw GUI에서 인벤토리 패널을 그린 뒤 부릅니다 (조리대 창과 같은 자리).
 function furnace_draw(_hero, _hover_enabled)
 {
@@ -373,7 +389,9 @@ function furnace_draw(_hero, _hover_enabled)
     var data = furnace_data(state.inst.placed_record);
     var layout = furnace_layout(_hero);
     var s = layout.scale;
-    var palette = _hero.inventory_colors;
+    // 화로는 돌이라 가방 색을 회색으로 바꾼 팔레트를 씁니다 (칸 그리기에도 같은 팔레트를 잠깐 씁니다).
+    var original_palette = _hero.inventory_colors;
+    var palette = furnace_palette(original_palette);
     var open_anim = _hero.ui_inv_anim;
     var alpha = ui_ease_out_cubic(open_anim / 0.6);
     var rise = round((1 - ui_ease_out_cubic(open_anim)) * 14 * s);
@@ -392,8 +410,13 @@ function furnace_draw(_hero, _hover_enabled)
     draw_set_font(_hero.inventory_font);
 
     // 인벤토리·상자·조리대 창과 같은 나무 틀
-    var ink = make_color_rgb(20, 15, 12);
-    var gold_dark = make_color_rgb(132, 93, 47);
+    // 화로는 돌이라 틀과 칸 모두 회색입니다.
+    var ink = make_color_rgb(18, 18, 22);
+    var gold_dark = make_color_rgb(92, 92, 102);
+    var stone = make_color_rgb(104, 104, 114);
+    var stone_light = make_color_rgb(150, 150, 160);
+    var stone_edge = make_color_rgb(190, 190, 198);
+    var stone_dark = make_color_rgb(54, 54, 62);
     draw_set_alpha(alpha * 0.45);
     draw_set_color(c_black);
     draw_rectangle(x1 + 3 * s, y1 + 3 * s, x2 + 3 * s, y2 + 3 * s, false);
@@ -409,14 +432,6 @@ function furnace_draw(_hero, _hover_enabled)
     draw_set_color(palette.gold);
     draw_rectangle(x1 + 5 * s, y1 + 5 * s, x2 - 5 * s, y2 - 5 * s, true);
 
-    // 제목 (패널 위에 붙임)
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_bottom);
-    draw_set_color(palette.shadow);
-    ui_draw_text_smooth((x1 + x2) * 0.5 + s, y1 - 3 * s + s, "화로", s, s, 0);
-    draw_set_color(palette.parchment);
-    ui_draw_text_smooth((x1 + x2) * 0.5, y1 - 3 * s, "화로", s, s, 0);
-
     var hover = (_hover_enabled && open_anim >= 1) ? furnace_hover(layout) : "";
     var held = _hero.inventory_held_stack;
     var holding = is_struct(held);
@@ -430,8 +445,10 @@ function furnace_draw(_hero, _hover_enabled)
     var b_out = furnace_bounds(layout, "output");
     b_in[1] += rise; b_in[3] += rise;
     b_out[1] += rise; b_out[3] += rise;
+    _hero.inventory_colors = palette;
     cooking_table_draw_slot(_hero, s, b_in, input_slot, hover == "input", can_drop, alpha);
     cooking_table_draw_slot(_hero, s, b_out, output_slot, hover == "output", false, alpha);
+    _hero.inventory_colors = original_palette;
 
     // 진행 막대: 지금 녹이는 원석 하나의 진행 (5초)
     var bar = furnace_bounds(layout, "bar");
@@ -454,25 +471,6 @@ function furnace_draw(_hero, _hover_enabled)
     }
     draw_set_color(gold_dark);
     draw_rectangle(bar[0] - s, bar[1] - s, bar[2] + s, bar[3] + s, true);
-
-    // 상태 글 (아래 한 줄): 안내 문구가 있으면 그것을, 아니면 제련 상태를
-    var status = "원석을 넣으세요.";
-    if (state.message_time > 0 && state.message != "") status = state.message;
-    else if (blocked) status = "결과 칸이 가득 차서 멈췄습니다.";
-    else if (smelting)
-    {
-        var left_time = FURNACE_SMELT_SECONDS - data.t;
-        status = "제련 중입니다. 남은 원석 " + string(data.in_n) + "개 / 다음 주괴까지 " + string_format(left_time, 1, 1) + "초";
-    }
-    else if (data.out_n > 0) status = "주괴를 꺼내세요.";
-    var status_x = (x1 + x2) * 0.5;
-    var status_y = y1 + (layout.status_y + 9) * s;
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_middle);
-    draw_set_color(palette.shadow);
-    ui_draw_text_smooth(status_x + s, status_y + s, status, s, s, 0);
-    draw_set_color(state.message_time > 0 ? make_color_rgb(244, 150, 120) : palette.parchment);
-    ui_draw_text_smooth(status_x, status_y, status, s, s, 0);
 
     draw_set_alpha(old_alpha);
     draw_set_color(old_colour);

@@ -233,7 +233,7 @@ function restaurant_try_door(_hero)
     return true;
 }
 
-/// 식당 안 기본 배치: 4번째 줄 선반(가장 왼쪽 칸 제외)과 아래 맨 윗줄 배치 (식당마다 처음 들어갈 때 한 번만, area.shelves_done가 저장에 남아서 부수고 나면 다시 생기지 않습니다).
+/// 식당 안 기본 배치: 4번째 줄 선반(왼쪽 두 칸 제외)과 아래 맨 윗줄 배치 (식당마다 처음 들어갈 때 한 번만, area.shelves_done가 저장에 남아서 부수고 나면 다시 생기지 않습니다).
 /// 내부 맨 윗줄(1번째 줄)에, 왼쪽에서 3~4번째 칸에 나무 선반 2개, 5~6번째 칸(가운데)에 조리대(2칸),
 /// 가장 왼쪽 선반(3번째 칸) 위에 나무 도마. 조리대와 도마는 식당을 지을 때 낸 재료입니다 (scr_building 설계도 재료).
 /// 이전 버전(shelves_ver 2, 4번째 줄에 선반을 깐 식당)은 그대로 둡니다. 예전 버전(shelves_ver 1)은 한 줄 위(3번째 줄)에
@@ -260,8 +260,8 @@ function restaurant_seed_shelves(_area)
         }
         return;
     }
-    // 기존 선반: 4번째 줄의 가장 왼쪽 칸만 빼고 모두.
-    for (var c = RESTAURANT_IN_COL0 + 1; c < RESTAURANT_IN_COL0 + RESTAURANT_IN_COLS; c++)
+    // 기존 선반: 4번째 줄의 왼쪽 두 칸만 빼고 모두.
+    for (var c = RESTAURANT_IN_COL0 + 2; c < RESTAURANT_IN_COL0 + RESTAURANT_IN_COLS; c++)
         array_push(records, { kind: "placeable", room_name: room_name, item_id: "obj_wooden_shelf", col: c, row: row });
     // 맨 윗줄: 선반 (3, 4)칸, 도마는 (3)칸 선반 위, 조리대는 (5~6)칸. 칸 번호는 1부터 셉니다.
     var top_row = RESTAURANT_IN_ROW0;
