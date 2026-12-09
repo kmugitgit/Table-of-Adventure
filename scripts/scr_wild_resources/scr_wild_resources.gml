@@ -686,7 +686,7 @@ function wild_hero_feet(_hero)
 
 // ---- Pointer and targeting -------------------------------------------------------
 
-/// Mouse in room coordinates through the current camera (same method as obj_tile_select).
+/// Mouse in room coordinates through the current camera.
 function wild_pointer_room()
 {
     if (view_camera[0] == -1) return undefined;

@@ -3,7 +3,7 @@ camera_zoom_watch();
 // 체력 0: 3초 쓰러짐 후 부활 (scr_monsters). 그동안 다른 조작은 막습니다.
 if (player_death_step(id)) exit;
 if (!(instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked)) hero_hurt_step(id);
-if (room == rm_market || (instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked)
+if ((instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked)
     || (room == rm_survival && wild_world_loading()))
 {
     walk_phase = 0;
@@ -12,13 +12,6 @@ if (room == rm_market || (instance_exists(obj_title_menu) && obj_title_menu.game
 }
 
 if (tool_cooldown_timer > 0) tool_cooldown_timer--;
-
-if (room != rm_kitchen && room != rm_restaurant_test && fishing_handle_input(id))
-{
-    walk_phase = (walk_phase + walk_frames_per_step) mod walk_frame_count;
-    image_index = idle_frame(facing);
-    exit;
-}
 
 // 야생 낚시(나무 낚싯대): 던지기·챔질·겨루기 중에는 제자리에 서 있습니다 (scr_wild_fishing).
 if (wfish_blocks_hero(id))
@@ -85,7 +78,7 @@ for (var slot_index = 0; slot_index < inventory_columns; slot_index++)
     }
 }
 
-if (inventory_open || room == rm_kitchen || room == rm_restaurant_test)
+if (inventory_open)
 {
     var direction_x = keyboard_check_pressed(vk_right) - keyboard_check_pressed(vk_left);
     var direction_y = keyboard_check_pressed(vk_down) - keyboard_check_pressed(vk_up);
@@ -245,14 +238,6 @@ if (inventory_open || room == rm_kitchen || room == rm_restaurant_test)
     exit;
 }
 
-// Kitchen and restaurant rooms keep the shared inventory controls and block world actions.
-if (room == rm_kitchen || room == rm_restaurant_test)
-{
-    walk_phase = 0;
-    image_index = idle_frame(facing);
-    exit;
-}
-
 // 음식 먹기: 그림자베리·꿀사과 등을 들고 우클릭 (채우는 양은 scr_ui_anim 의 player_stats_food).
 if (mouse_check_button_pressed(mb_right) && tool_cooldown_timer <= 0
     && !is_undefined(player_stats_food(is_struct(global.inventory_slots[inventory_selected_slot])
@@ -273,89 +258,11 @@ if (mouse_check_button_pressed(mb_right) && tool_cooldown_timer <= 0
 }
 
 if (tool_use_timer > 0) tool_use_timer--;
-// 농장 클릭
-// - 왼쪽 버튼: 야생(obj_wild_controller)과 같은 공격. 누르고 있으면 일정 간격으로 계속 휘두르고,
-//   휘두를 때 마우스 쪽을 바라봅니다. 낚싯대만 왼쪽 클릭으로 던집니다.
-// - 오른쪽 버튼: 농사 동작(괭이로 갈기·되돌리기·작물 뽑기, 물 주기·채우기, 씨앗 심기, 수확).
-//   사용할 때는 야생의 공격과 같은 휘두르기 동작을 씁니다.
-var selector = room == rm_main ? instance_find(obj_tile_select, 0) : noone;
-if (selector != noone && !selector.pointer_over_hotbar(id))
-{
-    var active_action_slot = global.inventory_slots[inventory_selected_slot];
-    var active_action_item = is_struct(active_action_slot)
-        ? inventory_get_item(active_action_slot.id) : undefined;
-    var holding_tool = !is_undefined(active_action_item) && active_action_item.kind == "tool";
-    var holding_rod = holding_tool && active_action_item.tool_kind == "rod";
-    var holding_can = holding_tool && active_action_item.tool_kind == "can";
-    var farming_item = (holding_tool && !holding_rod)
-        || (!is_undefined(active_action_item) && active_action_item.kind == "seed");
-
-    // 휘두를 때 마우스 쪽을 바라봅니다 (wild_hero_attack과 같은 규칙).
-    var face_pointer = false;
-    if (holding_rod)
-    {
-        if (mouse_check_button_pressed(mb_left) && tool_cooldown_timer <= 0
-            && terrain_use_tool(id, selector.pointer_target(id), false))
-        {
-            controls_complete("use_rod");
-            tool_cooldown_timer = max(1, round(game_get_speed(gamespeed_fps) * 0.5));
-        }
-    }
-    // 설계도를 들고 있으면 왼쪽 클릭은 건축(obj_blueprint_area)이 씁니다.
-    else if (mouse_check_button(mb_left) && tool_cooldown_timer <= 0 && !building_blocks_attack(id))
-    {
-        face_pointer = true;
-        start_attack();
-        tool_cooldown_timer = max(1, round(game_get_speed(gamespeed_fps) * wild_harvest_rules().swing_seconds));
-    }
-    else if (farming_item && mouse_check_button_pressed(mb_right) && tool_cooldown_timer <= 0)
-    {
-        var farm_target = selector.pointer_target(id);
-        // 물뿌리개: 물가를 가리키면 채우고, 아니면 밭에 물을 줍니다.
-        var refilled = holding_can && terrain_use_tool(id, farm_target, true);
-        var action_succeeded = refilled || terrain_use_tool(id, farm_target, false);
-        if (action_succeeded)
-        {
-            if (!refilled) controls_complete("use_" + (holding_tool ? active_action_item.tool_kind : active_action_item.kind));
-            face_pointer = true;
-            start_attack();
-            var cooldown_seconds = wild_harvest_rules().swing_seconds;
-            if (holding_tool) cooldown_seconds = max(cooldown_seconds, 0.8 - clamp(floor(active_action_item.tier), 0, 4) * 0.1);
-            tool_cooldown_timer = max(1, round(game_get_speed(gamespeed_fps) * cooldown_seconds));
-        }
-    }
-    if (face_pointer)
-    {
-        var aim = selector.cursor_target(id);
-        if (!is_undefined(aim))
-        {
-            var aim_dx = aim.point.x - x;
-            var aim_dy = aim.point.y - y;
-            if (abs(aim_dx) >= abs(aim_dy)) facing = aim_dx >= 0 ? HeroFacing.Right : HeroFacing.Left;
-            else facing = aim_dy >= 0 ? HeroFacing.Down : HeroFacing.Up;
-        }
-    }
-}
 
 if (keyboard_check_pressed(ord("F")))
 {
     // 야생 식당: 문 앞이면 들어가기, 식당 안 문 앞이면 나가기 (scr_restaurant).
     if (restaurant_try_door(id)) exit;
-    var restaurant=instance_nearest(x,y,obj_restaurant_test);
-    var restaurant_feet=y+(sprite_get_bbox_bottom(sprite_index)-sprite_get_yoffset(sprite_index))*image_yscale;
-    if(restaurant!=noone&&restaurant.player_at_door(x,restaurant_feet))
-    {
-        cooking_try_enter(id,restaurant);exit;
-    }
-    var windmill = instance_nearest(x, y, obj_windmill);
-    var player_feet_y = y + (sprite_get_bbox_bottom(sprite_index)
-        - sprite_get_yoffset(sprite_index)) * image_yscale;
-    if (windmill != noone && windmill.player_at_door(x, player_feet_y))
-    {
-        global.windmill_return = { room_id: room, x: x, y: y };
-        room_goto(rm_market);
-        exit;
-    }
 }
 
 // Hold the attack pose in place for a moment.
@@ -424,7 +331,7 @@ if (seat == noone && (move_x != 0 || move_y != 0))
     {
         if (move_attempt == 1) { next_x = full_next_x; next_y = y; }
         else if (move_attempt == 2) { next_x = x; next_y = full_next_y; }
-        // Use only the hero's feet to test the solid tower, not the head or the rotor.
+        // Use only the hero's feet to test collisions, not the head.
         var feet_y = next_y + (sprite_get_bbox_bottom(sprite_index) - origin_y) * image_yscale;
         var feet_half_width = 6 * abs(image_xscale);
         var current_feet_y = y + (sprite_get_bbox_bottom(sprite_index) - origin_y) * image_yscale;
@@ -432,10 +339,7 @@ if (seat == noone && (move_x != 0 || move_y != 0))
             min(x, next_x) - feet_half_width,
             min(current_feet_y, feet_y) - 4 * abs(image_yscale),
             max(x, next_x) + feet_half_width, max(current_feet_y, feet_y));
-        if ((next_x != x || next_y != y) && (global.developer.noclip || (!crosses_water && collision_rectangle(
-            next_x - feet_half_width, feet_y - 4 * abs(image_yscale),
-            next_x + feet_half_width, feet_y, obj_windmill, false, true) == noone
-            && !cooking_building_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
+        if ((next_x != x || next_y != y) && (global.developer.noclip || (!crosses_water
             && !wild_resource_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
             && !wild_wall_blocks(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)
             && !building_blocks_rect(next_x-feet_half_width,feet_y-4*abs(image_yscale),next_x+feet_half_width,feet_y)

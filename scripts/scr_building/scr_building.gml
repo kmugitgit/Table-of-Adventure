@@ -12,7 +12,7 @@
 ///   변과 가운데는 칸 수만큼 반복해서 그립니다(픽셀이 늘어나지 않게).
 /// - spr_build_area는 테두리 1px + 반투명 채우기라서 칸 크기에 맞춰 늘려 그립니다 (횃불·작업대 설치에도 씀).
 /// - 설치 불가: 물, 벽(절벽 윗면·옆면 포함), 나무·돌·덤불(그루터기 포함), 다른 건축 구역,
-///   농장의 풍차·식당·작물. 맵 밖이나 빈 타일도 불가입니다.
+///   작물. 맵 밖이나 빈 타일도 불가입니다.
 /// - 설치된 구역은 global.build_areas에 저장되어 방을 다시 들어오거나 저장/불러오기 해도 유지됩니다.
 /// - 설치된 구역도 오브젝트처럼 타일 커서로 고릅니다: 고르면 흰 테두리가 생기고 타일 커서는 숨습니다.
 ///   고른 상태에서 E를 누르면 전용 메뉴가 열립니다: 제거(X) / 이동(C) / 건설(E, 필요 재료 표시).
@@ -238,7 +238,7 @@ function building_create_area(_area, _placed)
     });
 }
 
-/// 땅 타일 레이어(깊이 93~100)와 타일 커서(obj_tile_select 50) 위, 모든 오브젝트(음수 깊이) 아래.
+/// 땅 타일 레이어(깊이 93~100)와 타일 커서(깊이 50) 위, 모든 오브젝트(음수 깊이) 아래.
 function building_depth()
 {
     return 40;
@@ -308,7 +308,6 @@ function building_area_free(_col, _row, _w, _h, _ignore = undefined, _on_shelf =
     if (hero != noone && !building_in_reach(hero, _col, _row, _w, _h)) return false;
 
     if (room == rm_survival) return building_area_free_wild(_col, _row, _w, _h);
-    if (room == rm_main) return building_area_free_farm(_col, _row, _w, _h);
     if (room == rm_restaurant_inside) return restaurant_inside_free(_col, _row, _w, _h);
     return false;
 }
@@ -377,28 +376,6 @@ function building_area_free_wild(_col, _row, _w, _h)
     return true;
 }
 
-/// 농장: 빈 타일·물·풍차·식당·작물이 있으면 불가.
-function building_area_free_farm(_col, _row, _w, _h)
-{
-    var hero = instance_find(obj_main_chr_girl, 0);
-    var map = hero == noone ? -1 : hero.terrain_tilemap;
-    if (map == -1) return false;
-    if (_col + _w > tilemap_get_width(map) || _row + _h > tilemap_get_height(map)) return false;
-    for (var r = _row; r < _row + _h; r++)
-        for (var c = _col; c < _col + _w; c++)
-        {
-            if (tile_get_index(tilemap_get(map, c, r)) == 0) return false;
-            if (terrain_crop_index(c, r) != -1) return false;
-        }
-    var x1 = _col * BUILD_TILE;
-    var y1 = _row * BUILD_TILE;
-    var x2 = (_col + _w) * BUILD_TILE - 1;
-    var y2 = (_row + _h) * BUILD_TILE - 1;
-    if (terrain_water_rectangle(map, x1, y1, x2, y2)) return false;
-    if (collision_rectangle(x1, y1, x2, y2, obj_windmill, false, true) != noone) return false;
-    if (cooking_building_blocks(x1, y1, x2, y2)) return false;
-    return true;
-}
 
 // ---- 입력 ------------------------------------------------------------------------
 
@@ -431,7 +408,7 @@ function building_preview_allowed(_hero)
     return !over_hotbar;
 }
 
-/// 건물·설치물이 놓인 칸의 경작지를 원래 바닥으로 되돌립니다 (야생은 경작지 기록, 농장은 밭 타일).
+/// 건물·설치물이 놓인 칸의 경작지를 원래 바닥으로 되돌립니다 (야생 경작지 기록).
 /// 작물이 있는 칸에는 설치할 수 없으니 작물은 따로 처리하지 않습니다.
 function building_clear_farmland(_col, _row, _w, _h)
 {
@@ -449,19 +426,6 @@ function building_clear_farmland(_col, _row, _w, _h)
                 array_push(cleared, { col: c, row: r });
             }
         for (var i = 0; i < array_length(cleared); i++) wild_farm_refresh_around(cleared[i].col, cleared[i].row);
-    }
-    else if (room == rm_main)
-    {
-        var hero = instance_find(obj_main_chr_girl, 0);
-        var map = hero == noone ? -1 : hero.terrain_tilemap;
-        if (map == -1) return;
-        for (var r = _row; r < _row + _h; r++)
-            for (var c = _col; c < _col + _w; c++)
-            {
-                var family = terrain_family(tile_get_index(tilemap_get(map, c, r)));
-                // 밭(마른 땅·젖은 땅)은 괭이로 되돌릴 때와 같은 흙 타일로 바꿉니다.
-                if (family == 4 || family == 5) terrain_change_cell(map, c, r, 54);
-            }
     }
 }
 
@@ -568,7 +532,7 @@ function building_draw_outline(_inst)
 
 // ---- 선택 · 메뉴 · 이동 · 제거 · 건설 -----------------------------------------------------
 
-/// 타일 커서가 가리키는 칸 (손이 닿는 범위 안에 고정, 야생·농장 커서와 같은 칸). 없으면 undefined.
+/// 타일 커서가 가리키는 칸 (손이 닿는 범위 안에 고정, 야생 커서와 같은 칸). 없으면 undefined.
 function building_aim_cell(_hero)
 {
     if (room == rm_survival)
@@ -577,13 +541,6 @@ function building_aim_cell(_hero)
         if (is_undefined(point)) return undefined;
         var target = wild_harvest_target(_hero, point);
         return is_undefined(target) ? undefined : { col: target.col, row: target.row };
-    }
-    if (room == rm_main)
-    {
-        var selector = instance_find(obj_tile_select, 0);
-        if (selector == noone) return undefined;
-        var aim = selector.cursor_target(_hero);
-        return is_undefined(aim) ? undefined : { col: aim.column, row: aim.row };
     }
     if (room == rm_restaurant_inside)
     {
@@ -1259,7 +1216,7 @@ function placeable_step(_hero, _allowed)
         }
     }
 
-    // 부수기 대상: 손이 닿는 칸 (야생·농장 타일 커서와 같은 칸)
+    // 부수기 대상: 손이 닿는 칸 (야생 타일 커서와 같은 칸)
     var target = noone;
     if (room == rm_survival)
     {

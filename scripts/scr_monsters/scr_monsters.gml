@@ -301,7 +301,7 @@ function player_is_dead()
 /// 주인공 Step 맨 앞에서 부릅니다. 죽어 있는 동안(부활 대기 3초) true를 돌려주면 Step을 끝냅니다.
 function player_death_step(_hero)
 {
-    if (room != rm_main && room != rm_survival) return false;
+    if (room != rm_survival) return false;
     if (room == rm_survival && wild_world_loading()) return false;
     player_stats_initialize();
 
@@ -354,7 +354,7 @@ function player_death_begin(_hero)
     with (GreenSlime) { angry = false; state = "idle"; state_time = 0; }
 }
 
-/// 부활: 체력·허기·마나는 최대치의 절반. 야생이면 시작 캠프, 농장이면 농장 시작 위치.
+/// 부활: 체력·허기·마나는 최대치의 절반. 야생이면 시작 캠프, 그 밖의 방이면 방 시작 위치.
 function player_respawn(_hero)
 {
     global.player_death = undefined;

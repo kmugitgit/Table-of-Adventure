@@ -1,5 +1,4 @@
 /// 야생 식당 (obj_restaurant, rm_restaurant_inside, obj_restaurant_inside).
-/// 농장의 예전 식당(obj_restaurant_test, rm_restaurant_test, scr_cooking)과는 따로 도는 새 시스템입니다.
 ///
 /// - 식당 설계도(scr_building "restaurant")로 구역을 설치하고, 구역 메뉴(E)에서 재료를 넣어 건설하면
 ///   구역 자리에 obj_restaurant가 생깁니다. 건설된 구역은 울타리 대신 건물로 보입니다.
@@ -34,10 +33,10 @@
 
 // ---- 방 이름 / 상태 -----------------------------------------------------------------
 
-/// 맵에서 걸어 다니며 설치·줍기·버리기를 하는 방 (농장, 야생, 식당 안).
+/// 맵에서 걸어 다니며 설치·줍기·버리기를 하는 방 (야생, 식당 안).
 function room_is_field()
 {
-    return room == rm_main || room == rm_survival || room == rm_restaurant_inside;
+    return room == rm_survival || room == rm_restaurant_inside;
 }
 
 function restaurant_inside_room()
@@ -293,8 +292,7 @@ function restaurant_exit(_hero)
         py = state.return_y;
     }
     global.restaurant_inside = undefined;
-    // 농장은 주인공 Create가 restaurant_return을 씁니다. 야생은 보관해 둔 방으로 돌아가서
-    // 주인공이 문 앞에 그대로 있습니다. 보관된 방이 없으면(새로 만들면) wild_place_at을 씁니다.
+    // 보관해 둔 야생 방으로 돌아가면 주인공이 문 앞에 그대로 있습니다. 보관된 방이 없으면(새로 만들면) wild_place_at을 씁니다.
     global.restaurant_return = { room_id: destination, x: px, y: py };
     if (destination == rm_survival)
     {
@@ -668,7 +666,7 @@ function restaurant_draw_placeholder(_left, _bottom, _w, _selected, _alpha, _tin
     draw_set_color(c_white);
 }
 
-/// F 안내 상자 (풍차 문과 같은 모양). 바깥 문 앞이나 안쪽 문 앞에 서 있을 때 (obj_main_chr_girl Draw GUI).
+/// F 안내 상자. 바깥 문 앞이나 안쪽 문 앞에 서 있을 때 (obj_main_chr_girl Draw GUI).
 function restaurant_draw_door_hint(_hero)
 {
     if (_hero.inventory_open || view_camera[0] == -1) return;
@@ -715,7 +713,7 @@ function restaurant_draw_door_hint(_hero)
 
 /// 지도 표식 (minimap_landmarks에서 부름): 이 방에 설치한 식당 설계도 구역마다 하나.
 /// 건설 전은 "식당 (건설 전)", 건설 후는 "식당 Lv.N". 위치는 구역 아래쪽 가운데(문)입니다.
-/// 농장 지도는 집 모양, 야생 지도는 kind "wild_restaurant" 집 모양으로 그립니다.
+/// 야생 지도는 kind "wild_restaurant" 집 모양으로 그립니다.
 function restaurant_map_landmarks(_map)
 {
     var result = [];

@@ -285,8 +285,6 @@ function wild_map_layout()
         var frame = max(4, round(6 * scale));
         var left = gui_w - round(14 * scale) - frame - size;
         var top = round(14 * scale) + frame;
-        var clock_bottom = ui_clock_hud_bottom();
-        if (clock_bottom > 0) top = clock_bottom + round(8 * scale) + frame;
         return { left: left, top: top, size: size, w: size, h: size, dot: dot, scale: scale, frame: frame,
             radius: size / 2, cx: left + size / 2, cy: top + size / 2, rect: true };
     }

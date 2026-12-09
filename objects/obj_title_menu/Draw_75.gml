@@ -20,12 +20,11 @@ if (menu_page != ui_panel_last_page)
 ui_panel_anim = ui_tween_toward(ui_panel_anim, 1, 0.24);
 
 if (global.developer.open) { developer_draw(); exit; }
-draw_game_hud();
 wild_time_draw_hud(id);   // 야생 전용 시계: 화면 위 가운데 (scr_wild_time)
 player_stats_draw_hud(id);
 minimap_draw(id);
 if(global.minimap.expanded)exit;
-if (room != rm_market && item_book_open)
+if (item_book_open)
 {
     // 도감: 아래에서 살짝 튀어 올라오며 펼쳐집니다.
     if (ui_book_anim <= 0) ui_book_grid_key = "";

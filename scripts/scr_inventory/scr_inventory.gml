@@ -139,8 +139,6 @@ function inventory_reset()
     global.inventory_slots = array_create(18, undefined);
     global.player_gold = 10000;
     codex_restore_history(undefined);
-    global.terrain_changes = [];
-    global.planted_crops = [];
     item_drops_reset();
     cooking_reset();
     building_reset();
@@ -558,79 +556,7 @@ function inventory_seed_slot(_id)
     return inventory_stack_slot(_id);
 }
 
-function inventory_purchase_error(_id)
-{
-    var item = inventory_get_item(_id);
-    if (is_undefined(item)) return "구매할 수 없는 품목입니다.";
-    if (!is_numeric(item.price) || item.price < 0 || item.price != floor(item.price))
-        return "가격 설정을 확인해 주세요.";
-    var target = -1;
-    if (item.kind == "tool")
-    {
-        target = inventory_tool_slot(item.tool_kind);
-        var current_tier = target == -1 ? -1 : inventory_get_item(global.inventory_slots[target].id).tier;
-        if (item.tier != current_tier + 1) return "다음 단계 장비를 선택하세요.";
-    }
-    if (global.player_gold < item.price) return "골드가 부족합니다.";
-    if (item.kind == "bag")
-    {
-        if (inventory_bag_maxed()) return INVENTORY_MAX_MESSAGE;
-        return "";
-    }
-    if (inventory_item_stackable(item)) target = inventory_stack_slot(item.id);
-    else if (item.kind == "tool") target = inventory_tool_slot(item.tool_kind);
-    if (target == -1 && inventory_empty_slot() == -1) return "인벤토리가 가득 찼습니다.";
-    return "";
-}
 
-function inventory_buy(_id)
-{
-    inventory_initialize();
-    var error = inventory_purchase_error(_id);
-    if (error != "") return error;
-
-    var item = inventory_get_item(_id);
-    if (item.kind == "bag")
-    {
-        var old_size = array_length(global.inventory_slots);
-        var new_size = min(old_size + 9, INVENTORY_MAX_SLOTS);
-        if (new_size <= old_size) return INVENTORY_MAX_MESSAGE;
-        array_resize(global.inventory_slots, new_size);
-        for (var i = old_size; i < new_size; i++) global.inventory_slots[i] = undefined;
-    }
-    else
-    {
-        var target = -1;
-        if (inventory_item_stackable(item)) target = inventory_stack_slot(item.id);
-        else if (item.kind == "tool") target = inventory_tool_slot(item.tool_kind);
-        if (target == -1) target = inventory_empty_slot();
-        if (inventory_item_stackable(item) && is_struct(global.inventory_slots[target]))
-        {
-            global.inventory_slots[target].quantity++;
-        }
-        else
-        {
-            // A tool upgrade replaces the old tool in its current slot.
-            var water = item.kind == "tool" && item.tool_kind == "can"
-                && is_struct(global.inventory_slots[target]) ? inventory_water_amount(global.inventory_slots[target]) : 6;
-            global.inventory_slots[target] = inventory_make_slot(item.id, 1);
-            if (item.kind == "tool" && item.tool_kind == "can") global.inventory_slots[target].water = water;
-            if (item.kind == "tool")
-            {
-                for (var i = 0; i < array_length(global.inventory_slots); i++)
-                {
-                    if (i == target || !is_struct(global.inventory_slots[i])) continue;
-                    var other_item = inventory_get_item(global.inventory_slots[i].id);
-                    if (other_item.kind == "tool" && other_item.tool_kind == item.tool_kind)
-                        global.inventory_slots[i] = undefined;
-                }
-            }
-        }
-        codex_discover(item.object_id);
-    }
-    global.player_gold -= item.price;
-    return "";
-}
 
 function inventory_move(_source, _destination)
 {
@@ -775,8 +701,6 @@ function inventory_drop_held(_player,_quantity=undefined)
     var landing_y=clamp(feet.y+lengthdir_y(22,throw_angle),4,room_height-4);
     var map=_player.terrain_tilemap;
     if(terrain_water_rectangle(map,landing_x-2,landing_y-2,landing_x+2,landing_y+2)
-        ||collision_rectangle(landing_x-2,landing_y-2,landing_x+2,landing_y+2,obj_windmill,false,true)!=noone
-        ||cooking_building_blocks(landing_x-2,landing_y-2,landing_x+2,landing_y+2)
         ||wild_resource_blocks(landing_x-2,landing_y-2,landing_x+2,landing_y+2)){
         landing_x=feet.x;landing_y=feet.y;
     }
@@ -1188,73 +1112,6 @@ function inventory_restore(_saved, _grant_starters = true)
     if(_grant_starters)inventory_grant_starter_tools();
 }
 
-function market_stock_catalog()
-{
-    inventory_initialize();
-    var base = scr_market_entries();
-    var seeds = [];
-    var tools = [];
-    var items = [];
-    var structures = [];
-    var tier_ids = ["wood", "copper", "iron", "gold", "titanium"];
-    var tier_names = ["나무", "구리", "철", "금", "티타늄"];
-    for (var i = 0; i < array_length(base); i++)
-    {
-        var entry = base[i];
-        if (entry.tab == "seed")
-        {
-            var seed = inventory_get_item(object_get_name(entry.id));
-            if (!is_undefined(seed)) array_push(seeds, seed);
-        }
-        else if (entry.id == obj_inventory_expansion)
-        {
-            var bag = inventory_get_item(object_get_name(entry.id));
-            if (!is_undefined(bag)) array_push(tools, bag);
-        }
-        else if (entry.tab == "tool")
-        {
-            var kind = entry.tool_kind;
-            var owned_slot = inventory_tool_slot(kind);
-            var tier = owned_slot == -1 ? (kind == "rod" ? 0 : 1) : inventory_get_item(global.inventory_slots[owned_slot].id).tier + 1;
-            if (tier < array_length(tier_ids))
-            {
-                var next = inventory_get_item(kind + "_" + tier_ids[tier]);
-                if (!is_undefined(next))
-                {
-                    var market_tool = {
-                        id: next.id,
-                        name: tier_names[tier] + " " + entry.name,
-                        tab: entry.tab,
-                        sprite: next.sprite,
-                        sprite_frame: next.sprite_frame,
-                        description: entry.description,
-                        price: next.price,
-                        kind: next.kind,
-                        tier: next.tier
-                    };
-                    array_push(tools, market_tool);
-                }
-            }
-        }
-        else if (entry.tab == "item")
-        {
-            var market_item_entry = inventory_get_item(object_get_name(entry.id));
-            if (!is_undefined(market_item_entry)) array_push(items, market_item_entry);
-        }
-        else if (entry.tab == "structure")
-        {
-            var market_structure_entry = inventory_get_item(object_get_name(entry.id));
-            if (!is_undefined(market_structure_entry)) array_push(structures, market_structure_entry);
-        }
-        else
-        {
-            var fallback_market_entry = inventory_get_item(object_get_name(entry.id));
-            if (!is_undefined(fallback_market_entry)) array_push(items, fallback_market_entry);
-        }
-    }
-    return [seeds, tools, items, structures];
-}
-
 
 /// 물을 담는 아이템이면 true: 농장 물뿌리개(tool can)와 water_capacity가 있는 아이템(나무 물뿌리개).
 function inventory_holds_water(_item)
@@ -1325,13 +1182,6 @@ function inventory_tool_area_level(_slot)
     return clamp(floor(item.tier), 0, 4);
 }
 
-function inventory_tool_area_shape(_slot)
-{
-    var item = is_struct(_slot) ? inventory_get_item(_slot.id) : undefined;
-    if (!is_undefined(item) && item.kind == "tool" && item.tool_kind == "rod") return { width: 1, height: 1 };
-    var size = inventory_tool_area_level(_slot) + 1;
-    return { width: size, height: size };
-}
 
 function inventory_adjust_tool_area(_slot, _change)
 {
@@ -1446,7 +1296,6 @@ function workbench_step(_hero)
         return;
     }
     if (!pressed || _hero.inventory_open) return;
-    if (room == rm_kitchen || room == rm_restaurant_test || room == rm_market) return;
     // 설계도 구역 메뉴(E)와 겹치지 않게, 구역을 가리키거나 설계도를 들고 있을 때는 건드리지 않습니다.
     if (building_ui().selected != noone || !is_undefined(building_held_blueprint(_hero))) return;
     // 마우스로 고른(흰 테두리가 보이는) 나무 작업대에서만 열립니다. 멀리 있는 것은 제외.
@@ -1757,7 +1606,7 @@ function crafting_panel_visible(_hero)
     if (cutting_board_open(_hero)) return false;
     if (cooking_table_open(_hero)) return false;
     if (crafting_station_open(_hero)) return true;
-    return _hero.inventory_open && room != rm_kitchen && room != rm_market;
+    return _hero.inventory_open;
 }
 
 /// 플레이어 인스턴스에 조합 패널 표시용 상태를 붙입니다 (Create 이벤트를 건드리지 않으려고).

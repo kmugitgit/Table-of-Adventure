@@ -167,29 +167,6 @@ function ui_draw_vignette(_strength, _colour = c_black)
     draw_primitive_end();
 }
 
-/// Draw GUI Begin에서 호출: 월드 위, UI 아래에 시간대 색을 입힙니다.
-function ui_draw_daylight(_minute_of_day)
-{
-    if (!variable_global_exists("ui_daylight_enabled")) global.ui_daylight_enabled = true;
-    if (!global.ui_daylight_enabled) return;
-    var sample = ui_daylight_sample(_minute_of_day);
-    var w = display_get_gui_width();
-    var h = display_get_gui_height();
-    var old_colour = draw_get_color();
-    var old_alpha = draw_get_alpha();
-    if (sample.colour != c_white)
-    {
-        // 곱셈 합성: 화면색 × 시간대색
-        gpu_set_blendmode_ext(bm_dest_colour, bm_zero);
-        draw_set_alpha(1);
-        draw_set_color(sample.colour);
-        draw_rectangle(0, 0, w, h, false);
-        gpu_set_blendmode(bm_normal);
-    }
-    ui_draw_vignette(sample.vignette, make_color_rgb(18, 12, 24));
-    draw_set_color(old_colour);
-    draw_set_alpha(old_alpha);
-}
 
 // ─────────────────────────────────────────────
 // 텍스트 깨짐 방지 도구
@@ -489,7 +466,7 @@ function player_stats_hud_geometry()
 /// 이 방/화면에서 상태 바를 보여 줄지.
 function player_stats_hud_visible(_menu)
 {
-    if (!room_is_field() && room != rm_restaurant_test) return false;
+    if (!room_is_field()) return false;
     if (_menu.menu_page == TitleMenuPage.Title || _menu.wild_loading_goto > 0) return false;
     if (variable_global_exists("minimap") && global.minimap.expanded) return false;
     if (room == rm_survival && wild_world_loading()) return false;
@@ -512,18 +489,6 @@ function player_stats_hud_layout(_menu)
         right: geo.w * px, bottom: geo.h * px };
 }
 
-/// 시계·골드 패널(obj_title_menu.draw_game_hud)의 화면 아래쪽 끝. 그 패널이 없는 방이면 0.
-function ui_clock_hud_bottom()
-{
-    if (room != rm_main && room != rm_restaurant_test && room != rm_kitchen) return 0;
-    if (!instance_exists(obj_title_menu)) return 0;
-    var gui_w = display_get_gui_width();
-    var gui_h = display_get_gui_height();
-    var scale = min(gui_w / 960, gui_h / 540) * obj_title_menu.ui_percent / 100;
-    scale = min(scale, gui_w / 240, gui_h / 108);
-    var margin = max(6, round(12 * scale));
-    return margin + ceil((room == rm_kitchen ? 52 : 84) * scale);
-}
 
 /// 도트 좌표(양 끝 포함)의 사각형을 화면에 칠합니다.
 function player_stats_dot(_left, _top, _px, _x1, _y1, _x2, _y2, _colour)
