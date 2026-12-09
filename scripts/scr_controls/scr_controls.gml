@@ -33,7 +33,7 @@ function controls_draw(_menu)
     var hero = instance_find(obj_main_chr_girl, 0);
     // Never place a lesson over a modal UI or fishing's own timing prompts.
     var allowed = hero != noone && !_menu.gameplay_input_blocked
-        && room != rm_title && room != rm_market && !global.minimap.expanded
+        && room != rm_title && !global.minimap.expanded
         && !global.developer.open && !_menu.item_book_open;
     var message = "";
     if (hint.last_room != room)
@@ -69,9 +69,7 @@ function controls_draw(_menu)
     var width = (string_width(hint.text) + 28) * scale;
     var height = 32 * scale;
     var left = round((display_get_gui_width() - width) * 0.5);
-    // Kitchen hints stay between the navigation header and cooking stations.
-    var top = room == rm_kitchen ? 62 * min(display_get_gui_width()/960, display_get_gui_height()/540)
-        : layout.y - height - 12 * scale;
+    var top = layout.y - height - 12 * scale;
     top += (1 - hint.alpha) * 4 * scale;
     var palette = hero.inventory_colors;
     draw_set_alpha(hint.alpha * 0.94);
@@ -108,7 +106,7 @@ function controls_reset()
 function controls_draw_shortcuts(_menu)
 {
     var hero = instance_find(obj_main_chr_girl, 0);
-    if (hero == noone || room == rm_title || room == rm_market || room == rm_kitchen) return;
+    if (hero == noone || room == rm_title) return;
     if (_menu.gameplay_input_blocked || _menu.item_book_open || global.minimap.expanded || global.developer.open) return;
     if (!sprite_exists(spr_map_UI) || !sprite_exists(spr_inventory_UI)) return;
 

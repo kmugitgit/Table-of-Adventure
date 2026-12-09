@@ -2,7 +2,7 @@
 /// The tileset sprites are never touched: everything is drawn from the live tilemap each frame,
 /// so it follows digging/tilling automatically and nothing needs saving.
 /// Only fully-interior grass, dirt and stone cells are decorated, so borders, water, walls and farmland stay clean.
-/// rm_main reads the ts_all "Tiles" layer; rm_survival reads the generated map (global.wild_world.family_map),
+/// rm_survival reads the generated map (global.wild_world.family_map),
 /// because its visible ground is drawn by the WildFloor material layers, not by "Tiles".
 decor_debug = true;   // TEMP: shows a magenta test square and logs cell counts; set to false when it works
 decor_debug_logged = false;

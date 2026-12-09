@@ -1,5 +1,3 @@
-if (room == rm_market) exit;
-
 var layout = inventory_layout();
 var frame_width = layout.width;
 var frame_height = layout.height;
@@ -95,10 +93,9 @@ if (inventory_open)
 draw_set_halign(fa_left);
 draw_set_valign(fa_top);
 var hovered_item = undefined;
-// Outside the kitchen, item icons are drawn after the panel straight onto the screen at a
-// whole-number scale, so every sprite pixel stays a square (the panel itself is scaled by a
-// fractional factor). The kitchen composites the surface itself, so it keeps icons inside it.
-var icons_on_screen = room != rm_kitchen;
+// Item icons are drawn after the panel straight onto the screen at a whole-number scale,
+// so every sprite pixel stays a square (the panel itself is scaled by a fractional factor).
+var icons_on_screen = true;
 var slot_icons = [];
 for (var row = 0; row < layout.rows; row++)
 {
@@ -202,19 +199,6 @@ for (var row = 0; row < layout.rows; row++)
 
 surface_reset_target();
 
-// The kitchen controller composites this shared surface with its scene and cursor layer.
-// Avoid drawing a second inventory panel here, which could cover the held-item preview.
-if (room == rm_kitchen)
-{
-    gpu_set_texfilter(previous_filter);
-    draw_set_valign(previous_valign);
-    draw_set_halign(previous_halign);
-    draw_set_font(previous_font);
-    draw_set_alpha(previous_alpha);
-    draw_set_color(previous_colour);
-    exit;
-}
-
 // 획득 알림은 인벤토리를 열었을 때 어두워지는 화면 뒤에 보이도록 어둡게 덮기 전에 그립니다.
 // Gain notices stack from the lower-left. Older fourth-and-beyond lines fade immediately.
 if (variable_global_exists("inventory_gain_notices"))
@@ -291,7 +275,7 @@ if (variable_global_exists("inventory_gain_notices"))
 
 // 열 때는 배경이 서서히 어두워지고 패널이 아래에서 튀어 오르며,
 // 닫을 때는 핫바가 살짝 눌렸다가 제자리로 돌아옵니다.
-if (inventory_open && room != rm_kitchen)
+if (inventory_open)
     ui_draw_dim(0.52 * ui_ease_out_cubic(ui_inv_anim));
 var panel_anim = inventory_open ? ui_inv_anim : ui_hotbar_anim;
 var panel_pop = lerp(inventory_open ? 0.9 : 0.95, 1, ui_ease_out_back(panel_anim, 1.5));
@@ -464,7 +448,7 @@ if (inventory_open && hover_enabled && ui_inv_anim >= 1)
 crafting_draw(id, hover_enabled);
 
 // Draw the picked-up item just above and to the right of the pointer.
-if ((inventory_open || room == rm_restaurant_test) && is_struct(inventory_held_stack))
+if (inventory_open && is_struct(inventory_held_stack))
 {
     var dragged_item = inventory_get_item(inventory_held_stack.id);
     if (!is_undefined(dragged_item))
@@ -501,60 +485,13 @@ draw_set_alpha(previous_alpha);
 draw_set_color(previous_colour);
 
 
-// Anchor the screen-sized prompt to the windmill doorway.
-var windmill = instance_nearest(x, y, obj_windmill);
-var feet_y = y + (sprite_get_bbox_bottom(sprite_index) - sprite_get_yoffset(sprite_index)) * image_yscale;
-var input_blocked = instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked;
-if (!inventory_open && !input_blocked && windmill != noone && windmill.player_at_door(x, feet_y))
-{
-    var camera = view_camera[0];
-    var application_rect = application_get_position();
-    var screen_width = application_rect[2] - application_rect[0];
-    var screen_height = application_rect[3] - application_rect[1];
-    var gui_per_pixel_x = display_get_gui_width() / screen_width;
-    var gui_per_pixel_y = display_get_gui_height() / screen_height;
-    var doorway_hint = windmill.windmill_point(28, 13);
-    var screen_x = round((doorway_hint.x - camera_get_view_x(camera)) * screen_width / camera_get_view_width(camera));
-    var screen_y = round((doorway_hint.y - camera_get_view_y(camera)) * screen_height / camera_get_view_height(camera));
-
-    gpu_set_texfilter(false);
-    draw_set_alpha(1);
-    draw_set_font(inventory_font);
-    draw_set_halign(fa_left);
-    draw_set_valign(fa_top);
-    var key_pixels = interaction_key_size;
-    var glyph_scale = interaction_key_scale;
-    var glyph_x = interaction_key_x;
-    var glyph_y = interaction_key_y;
-    var hint_left = screen_x * gui_per_pixel_x;
-    var hint_top = screen_y * gui_per_pixel_y;
-    var hint_right = (screen_x + key_pixels) * gui_per_pixel_x;
-    var hint_bottom = (screen_y + key_pixels) * gui_per_pixel_y;
-    draw_set_color(make_color_rgb(49, 35, 24));
-    draw_rectangle(hint_left, hint_top, hint_right, hint_bottom, false);
-    draw_set_color(make_color_rgb(250, 222, 163));
-    draw_rectangle(hint_left, hint_top, hint_right, hint_bottom, true);
-    ui_draw_text_smooth((screen_x + glyph_x) * gui_per_pixel_x,
-        (screen_y + glyph_y) * gui_per_pixel_y,
-        "F", gui_per_pixel_x * glyph_scale, gui_per_pixel_y * glyph_scale, 0);
-
-    gpu_set_texfilter(previous_filter);
-    draw_set_valign(previous_valign);
-    draw_set_halign(previous_halign);
-    draw_set_font(previous_font);
-    draw_set_alpha(previous_alpha);
-    draw_set_color(previous_colour);
-}
-
 // 야생 식당 문 앞 F 안내 (scr_restaurant)
 restaurant_draw_door_hint(id);
 // 식당 손님 말풍선, E 건네기 안내, +G 표시 (scr_restaurant_service)
 restaurant_service_draw_gui(id);
 
-fishing_draw_gui(id);
 wfish_draw_gui(id);
 
-cooking_draw_exterior_hint(id);
 
 // 허기 20% 이하: 캐릭터 위 "배고파.." 문구, 데미지 숫자 (scr_ui_anim)
 hunger_warning_draw(id);

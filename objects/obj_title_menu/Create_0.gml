@@ -3,7 +3,6 @@ enum TitleMenuButton { New, Load, Settings, Exit, Count }
 enum SettingsSlider { Master, Effects, Music, Ambient, InterfaceSize }
 
 panel_surface = -1;
-game_hud_surface = -1;
 panel_font = -1;
 if (instance_number(obj_title_menu) > 1)
 {
@@ -99,7 +98,6 @@ codex_set_page = function(_page)
     codex_select(clamp(_page, 0, codex_last_page()) * codex_page_size());
 };
 
-if (!variable_global_exists("windmill_return")) global.windmill_return = undefined;
 if (!variable_global_exists("player_gold")) global.player_gold = 100;
 // 체력·허기·마나·경험치 (scr_ui_anim 아래쪽)
 player_stats_initialize();
@@ -109,7 +107,7 @@ dragged_slider = -1;
 // 소리 설정: volumes = [전체 볼륨, 효과음, 음악, 배경음]. 슬라이더 100%일 때 원본 대비 이 비율로 재생합니다 (원본이 너무 커서).
 //  - 전체 볼륨: audio_master_gain (모든 소리)
 //  - 효과음: audiogroup_sfx 그룹 (60%)
-//  - 음악: audiogroup_music 그룹 = snd_bgm_main, snd_bgm_farm (30%)
+//  - 음악: audiogroup_music 그룹 = snd_bgm_main (30%)
 //  - 배경음: 야생 낮밤 소리 snd_bgm_day, snd_bgm_night (50%, 재생 중인 소리 하나하나의 음량으로 조절)
 volume_output_scale = [1, 0.6, 0.3, 0.5];
 volume_preview_time = -100000;
@@ -235,7 +233,7 @@ slider_left = 192;
 slider_right = 345;
 // 설정 화면: "소리"와 "화면" 두 탭으로 나눕니다. 슬라이더는 SettingsSlider 순서 (소리 탭 4줄, 화면 탭 1줄).
 slider_y = [96, 122, 148, 174, 96];
-slider_labels = ["전체 볼륨", "효과음", "음악 (메인·농장)", "배경음 (낮·밤)", "인터페이스 크기"];
+slider_labels = ["전체 볼륨", "효과음", "음악", "배경음 (낮·밤)", "인터페이스 크기"];
 settings_tab_labels = ["소리", "화면"];
 settings_tab_bounds = function(_index)
 {
@@ -575,12 +573,8 @@ draw_pause_summary = function()
     var place = "모험 중";
     switch (room_get_name(room))
     {
-        case "rm_main": place = "농장"; break;
         case "rm_survival": place = "야생"; break;
-        case "rm_restaurant_test": place = "식당"; break;
         case "rm_restaurant_inside": place = "식당"; break;
-        case "rm_kitchen": place = "주방"; break;
-        case "rm_market": place = "상점"; break;
     }
     var labels = ["시각", "골드", "장소", "플레이"];
     var values = [phase + " " + clock.time_text, string(global.player_gold) + " G", place, play_text];
@@ -814,26 +808,15 @@ write_progress = function(_name, _files, _previous)
     var previous = _previous;
     var slot = is_undefined(previous) ? 0 : 1 - previous.slot;
     var revision = is_undefined(previous) ? 1 : previous.data.revision + 1;
-    var entrance = undefined;
-    if (is_struct(global.windmill_return))
-    {
-        var point = global.windmill_return;
-        entrance = { room_name: room_get_name(point.room_id), x: point.x, y: point.y };
-    }
-    if (!variable_global_exists("terrain_changes")) global.terrain_changes = [];
-    if (!variable_global_exists("planted_crops")) global.planted_crops = [];
     var data = {
         version: 2, revision: revision, name: _name, saved_at: date_current_datetime(), room_name: room_get_name(room),
         x: player.x, y: player.y, facing: player.facing,
         game_minutes: game_minutes,
-        selected_slot: player.inventory_selected_slot, gold: global.player_gold, entrance: entrance,
+        selected_slot: player.inventory_selected_slot, gold: global.player_gold,
         player_stats: player_stats_snapshot(),
         codex_discovered: global.codex_discovered,
         inventory: inventory_snapshot(),
-        terrain_changes: global.terrain_changes,
-        planted_crops: global.planted_crops,
         ground_items: item_drops_snapshot(),
-        cooking_state: cooking_snapshot(),
         build_areas: building_snapshot(),
         wild: wild_world_snapshot()
     };
@@ -873,7 +856,6 @@ write_progress = function(_name, _files, _previous)
 return_to_title = function()
 {
     current_save_name = "";
-    global.windmill_return = undefined;
     room_goto(rm_title);
 };
 
@@ -886,9 +868,7 @@ game_clock_advance = function(_seconds)
     player_stats_tick(max(0, _seconds));
     _seconds *= global.developer.clock_rate;
     game_minutes += max(0, _seconds) * game_minutes_per_second;
-    farming_advance(max(0, _seconds) * game_minutes_per_second);
     wild_farm_advance(max(0, _seconds) * game_minutes_per_second);   // 야생 경작지 작물 (scr_wild_farm)
-    cooking_advance(max(0,_seconds));
 };
 
 game_clock_restore = function(_saved)
@@ -908,96 +888,6 @@ game_clock_read = function()
         time_text: (hours < 10 ? "0" : "") + string(hours) + ":"
             + (minutes < 10 ? "0" : "") + string(minutes)
     };
-};
-
-draw_game_hud = function()
-{
-    if (room != rm_main && room != rm_restaurant_test && room != rm_kitchen) return;
-    if (!surface_exists(game_hud_surface)) game_hud_surface = surface_create(216, 84);
-    if (!surface_exists(game_hud_surface)) return;
-    var old_filter = gpu_get_texfilter();
-    var old_colour = draw_get_color();
-    var old_alpha = draw_get_alpha();
-    var old_font = draw_get_font();
-    var old_halign = draw_get_halign();
-    var old_valign = draw_get_valign();
-    gpu_set_texfilter(false);
-    draw_set_alpha(1);
-    if (surface_set_target(game_hud_surface))
-    {
-        var kitchen_hud = room == rm_kitchen;
-        var hud_bottom = kitchen_hud ? 48 : 80;
-        draw_clear_alpha(c_black, 0);
-        draw_set_color(make_color_rgb(31, 22, 18));
-        draw_rectangle(2, 3, 215, hud_bottom + 3, false);
-        draw_set_color(make_color_rgb(163, 112, 61));
-        draw_rectangle(0, 0, 212, hud_bottom, false);
-        draw_set_color(make_color_rgb(76, 47, 29));
-        draw_rectangle(2, 2, 210, hud_bottom - 2, false);
-        draw_set_color(make_color_rgb(98, 65, 39));
-        draw_rectangle(5, 5, 207, hud_bottom - 5, false);
-        if (!kitchen_hud)
-        {
-            draw_set_color(make_color_rgb(119, 81, 46));
-            draw_line(7, 49, 205, 49);
-            draw_line(10, 72, 47, 72);
-            draw_line(154, 72, 202, 72);
-        }
-        draw_set_color(make_color_rgb(42, 56, 34));
-        draw_rectangle(7, 7, 205, 44, false);
-        draw_set_font(panel_font);
-        draw_set_valign(fa_middle);
-        draw_set_halign(fa_left);
-        draw_set_color(make_color_rgb(248, 224, 177));
-        var clock = game_clock_read();
-        draw_text(14, 26, string(clock.day) + "일차");
-        draw_set_halign(fa_right);
-        ui_draw_text_smooth(199, 30, clock.time_text, 2, 2, 0);
-        if (!kitchen_hud)
-        {
-            // 골드 변화 중에는 동전이 통통 튑니다.
-            var coin_y = 62 - round(abs(sin(current_time / 90)) * 2 * ui_hud_gold_flash);
-            draw_set_color(make_color_rgb(236, 188, 103));
-            draw_circle(17, coin_y, 5, false);
-            draw_set_color(make_color_rgb(255, 221, 131));
-            draw_line(16, coin_y - 3, 16, coin_y + 2);
-            draw_set_halign(fa_left);
-            draw_set_color(make_color_rgb(238, 214, 174));
-            draw_text(28, 63, "보유 골드");
-            draw_set_halign(fa_right);
-            // 골드가 바뀌면 숫자가 굴러가듯 따라가고, 잠깐 반짝입니다.
-            if (abs(global.player_gold - ui_hud_gold_shown) >= 0.5)
-            {
-                if (ui_hud_gold_flash <= 0.05) ui_hud_gold_rise = global.player_gold > ui_hud_gold_shown;
-                ui_hud_gold_flash = 1;
-                ui_hud_gold_shown = ui_approach(ui_hud_gold_shown, global.player_gold, 9);
-                if (abs(global.player_gold - ui_hud_gold_shown) < 0.5) ui_hud_gold_shown = global.player_gold;
-            }
-            else ui_hud_gold_flash = max(0, ui_hud_gold_flash - ui_dt() * 2.5);
-            var flash_colour = ui_hud_gold_rise ? make_color_rgb(255, 250, 214) : make_color_rgb(255, 140, 110);
-            draw_set_color(merge_colour(make_color_rgb(255, 220, 133), flash_colour, ui_hud_gold_flash));
-            var gold_label = string(round(ui_hud_gold_shown)) + " G";
-            var gold_scale = min(1, 111 / max(1, string_width(gold_label)));
-            var gold_pop = 1 + 0.12 * ui_hud_gold_flash;
-            ui_draw_text_smooth(199, 63, gold_label, gold_scale * gold_pop, gold_scale * gold_pop, 0);
-        }
-        surface_reset_target();
-        var gui_width = display_get_gui_width();
-        var gui_height = display_get_gui_height();
-        var scale = min(gui_width / 960, gui_height / 540) * ui_percent / 100;
-        scale = min(scale, gui_width / 240, gui_height / 108);
-        var margin = max(6, round(12 * scale));
-        var smooth_state = ui_smooth_begin(scale);
-        draw_surface_ext(game_hud_surface, round(gui_width - margin - 216 * scale), margin,
-            scale, scale, 0, c_white, 1);
-        ui_smooth_end(smooth_state);
-    }
-    gpu_set_texfilter(old_filter);
-    draw_set_color(old_colour);
-    draw_set_alpha(old_alpha);
-    draw_set_font(old_font);
-    draw_set_halign(old_halign);
-    draw_set_valign(old_valign);
 };
 
 // ── UI 애니메이션 상태 (scr_ui_anim) ──

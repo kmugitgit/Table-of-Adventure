@@ -1,6 +1,5 @@
-// The farm has its own music; other rooms keep the original track.
 // Remember each track's position so returning to a room does not restart its music.
-var wanted_bgm=room==rm_main?snd_bgm_farm:snd_bgm_main;
+var wanted_bgm=snd_bgm_main;
 if(audio_group_is_loaded(audiogroup_music)
     &&(bgm_active_sound!=wanted_bgm||bgm_voice==-1||!audio_is_playing(bgm_voice))){
     if(bgm_voice!=-1){
@@ -51,15 +50,12 @@ if (minimap_step(id)) exit;
 
 var click = mouse_check_button_pressed(mb_left);
 var escape_pressed = keyboard_check_pressed(vk_escape);
-// The menu controller persists while the player visits the market. Never let a
-// stale codex state or the R shortcut draw the codex over the shop.
-if (room == rm_market) item_book_open = false;
 // 열려 있는 창(지도, 가방·작업대·상자·도마·조리대·메뉴판, 건축 메뉴)이 있으면 ESC는 그 창만 닫고 일시정지 메뉴는 열지 않습니다.
 var escape_closed_window = escape_pressed && menu_page == TitleMenuPage.Playing && !item_book_open
     && ui_escape_close_window(minimap_was_open);
-var pause_pressed = escape_pressed && room != rm_market && !escape_closed_window;
+var pause_pressed = escape_pressed && !escape_closed_window;
 // 도마·조리대 창이 열려 있을 때의 R은 도감이 아니라 레시피북입니다 (scr_inventory "레시피북").
-var item_book_pressed = (room == rm_main || room == rm_kitchen || room == rm_survival) && keyboard_check_pressed(ord("R")) && !recipe_book_window_open();
+var item_book_pressed = room == rm_survival && keyboard_check_pressed(ord("R")) && !recipe_book_window_open();
 var in_title = room == rm_title;
 gameplay_input_blocked = !in_title && (menu_page != TitleMenuPage.Playing || pause_pressed || item_book_open || item_book_pressed);
 
@@ -323,8 +319,6 @@ switch (menu_page)
                     current_save_name = pending_load.version == 2 ? pending_load.name : "";
                     // Before entering the room: rm_survival builds its map from this seed at once.
                     wild_world_restore(variable_struct_get(pending_load, "wild"));
-                    terrain_restore_changes(variable_struct_get(pending_load, "terrain_changes"));
-                    global.planted_crops = [];
                     // 설치된 건축 구역: 방에 들어가면 주인공 Create에서 다시 만듭니다.
                     building_restore(variable_struct_get(pending_load, "build_areas"));
                     room_goto(asset_get_index(pending_load.room_name));
@@ -367,7 +361,6 @@ switch (menu_page)
                     building_reset();
                     building_grant_starter_blueprints();
                     wild_world_reset();
-                    global.windmill_return = undefined;
                     // Show the loading screen for a frame first; loading the big wild room takes a moment.
                     wild_loading_goto = 2;
                     break;

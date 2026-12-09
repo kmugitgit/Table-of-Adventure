@@ -9,7 +9,7 @@ function minimap_initialize(){
   materials:[-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,-1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,-1,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,-1,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,-1,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5]};
 }
 // The wild has no map until its loading screen is done.
-function minimap_room_supported(){return room==rm_main||(room==rm_survival&&!wild_world_loading());}
+function minimap_room_supported(){return room==rm_survival&&!wild_world_loading();}
 // The survival room colours each tile from its own map data and hides unexplored cells.
 function minimap_cell_colour(_map,_col,_row){
  if(room==rm_survival)return wild_minimap_colour(_col,_row);
@@ -55,8 +55,8 @@ function minimap_update(_map){
  m.pending=[];surface_reset_target();gpu_set_scissor(scissor);draw_set_color(colour);draw_set_alpha(alpha);return true;
 }
 function minimap_layout(){
- // 농장과 야생 모두 나무 틀 지도(scr_wild_minimap)를 씁니다.
- if(room==rm_survival||room==rm_main)return wild_map_layout();
+ // 야생은 나무 틀 지도(scr_wild_minimap)를 씁니다.
+ if(room==rm_survival)return wild_map_layout();
  var m=global.minimap;var scale=min(display_get_gui_width()/960,display_get_gui_height()/540);
  var size=64*max(1,floor(2*scale));var dot=size/64;
  var left=round(20*scale);var top=round(20*scale);
@@ -124,14 +124,6 @@ function minimap_disc(_cx,_cy,_radius){
 }
 function minimap_landmarks(){
  var result=[];var map=global.minimap.map;var tw=tilemap_get_tile_width(map);var th=tilemap_get_tile_height(map);
- for(var i=0;i<instance_number(obj_windmill);i++){
-  var building=instance_find(obj_windmill,i);var door=building.windmill_point(0);
-  array_push(result,{col:(door.x-tilemap_get_x(map))/tw,row:(door.y-tilemap_get_y(map))/th,kind:"shop",name:"상점",colour:make_color_rgb(242,194,77)});
- }
- for(var i=0;i<instance_number(obj_restaurant_test);i++){
-  var building=instance_find(obj_restaurant_test,i);var door=building.restaurant_point(53,203);
-  array_push(result,{col:(door.x-tilemap_get_x(map))/tw,row:(door.y-tilemap_get_y(map))/th,kind:"restaurant",name:"식당",colour:make_color_rgb(224,105,78)});
- }
  // 야생 식당: 설계도를 설치한 자리부터 표시합니다 (scr_restaurant).
  var restaurant_marks=restaurant_map_landmarks(map);for(var i=0;i<array_length(restaurant_marks);i++)array_push(result,restaurant_marks[i]);
  if(room==rm_survival){var wild_marks=wild_minimap_landmarks(map);for(var i=0;i<array_length(wild_marks);i++)array_push(result,wild_marks[i]);}
@@ -217,7 +209,7 @@ function minimap_draw(_controller){
  var old_colour=draw_get_color();var old_alpha=draw_get_alpha();var old_font=draw_get_font();var old_h=draw_get_halign();var old_v=draw_get_valign();var old_filter=gpu_get_texfilter();var old_shader=shader_current();
  shader_reset();
  // The survival room has its own framed map UI (scr_wild_minimap).
- if(room==rm_survival||room==rm_main)wild_map_draw(_controller,hero);
+ if(room==rm_survival)wild_map_draw(_controller,hero);
  else{var view=minimap_layout();
  if(minimap_render_view(_controller,hero,view)){
   if(global.minimap.expanded){draw_set_color(c_black);draw_set_alpha(0.7);draw_rectangle(0,0,display_get_gui_width(),display_get_gui_height(),false);}

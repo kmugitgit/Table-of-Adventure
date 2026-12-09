@@ -50,17 +50,6 @@ self.fishing = fishing_new_state();   // 사운드 에셋 fishing과 이름이 �
 image_speed = 0;
 image_index = idle_frames[facing];
 
-if (variable_global_exists("windmill_return") && is_struct(global.windmill_return))
-{
-    var entrance = global.windmill_return;
-    if (room == entrance.room_id)
-    {
-        x = entrance.x;
-        y = entrance.y;
-        global.windmill_return = undefined;
-    }
-}
-
 if(variable_global_exists("restaurant_return")&&is_struct(global.restaurant_return)&&room==global.restaurant_return.room_id)
 {
  x=global.restaurant_return.x;y=global.restaurant_return.y;global.restaurant_return=undefined;
@@ -69,7 +58,6 @@ if(variable_global_exists("restaurant_return")&&is_struct(global.restaurant_retu
 terrain_tilemap = -1;
 var terrain_layer = layer_get_id("Tiles");
 if (terrain_layer != -1) terrain_tilemap = layer_tilemap_get_id(terrain_layer);
-terrain_apply_changes(terrain_tilemap);
 terrain_keep_on_land(id);
 
 depth = -round(y + (sprite_get_bbox_bottom(sprite_index)
@@ -162,10 +150,9 @@ inventory_layout = function()
     var surface_height = inventory_row_top(inventory_rows - 1, inventory_grid_top)
         + inventory_slot_size + inventory_padding;
     scale = min(scale, gui_width / width, gui_height / height);
-    var kitchen_hotbar_offset = room == rm_kitchen && !inventory_open ? 12 * scale : 0;
     return {
         x: round((gui_width - width * scale) * 0.5),
-        y: round(gui_height - height * scale - kitchen_hotbar_offset),
+        y: round(gui_height - height * scale),
         scale: scale,
         width: width,
         height: height,
@@ -210,9 +197,6 @@ inventory_colors = {
 };
 
 if (!instance_exists(obj_title_menu)) instance_create_depth(0, 0, 0, obj_title_menu);
-// Decorative grass/dirt/pebble details over the tiles (terrain_decor_draw in scr_terrain).
-// rm_survival draws it from wild_draw_tile_cursor instead.
-if (room == rm_main && layer_get_id("Tiles") != -1) layer_script_end(layer_get_id("Tiles"), terrain_decor_draw);
 
 // ── UI 애니메이션 상태 (scr_ui_anim) ──
 ui_inv_anim = 1;          // 인벤토리 열기 진행도 (0 -> 1)
