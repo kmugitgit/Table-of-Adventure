@@ -207,7 +207,7 @@ function wild_farm_advance(_minutes)
     {
         var crop = st.crops[$ keys[i]];
         if (!crop.watered || crop.growth >= total) continue;
-        crop.growth = min(total, crop.growth + _minutes);
+        crop.growth = min(total, crop.growth + _minutes * skill_crop_grow_multiplier());   // 농사 스킬 "단비"
         if (crop.growth >= total)
         {
             // 다 자라면 물이 마르고 수확할 수 있습니다.
@@ -338,7 +338,9 @@ function wild_farm_harvest(_crop)
     var base = { x: _crop.col * 16 + 8, y: _crop.row * 16 + 10 };
     if (is_undefined(inventory_get_item(item_id))) return false;
     wild_resource_drop(item_id, 1, base);
-    if (random(1) < WILD_CROP_SEED_CHANCE) wild_resource_drop(_crop.seed_id, 1, base);
+    if (random(1) < skill_crop_extra_chance()) wild_resource_drop(item_id, 1, base);   // 농사 스킬 "풍작"
+    if (random(1) < skill_seed_chance(WILD_CROP_SEED_CHANCE)) wild_resource_drop(_crop.seed_id, 1, base);   // "씨앗 채집꾼"
+    if (skill_crop_harvest_xp() > 0) player_stats_add_xp(skill_crop_harvest_xp());   // "농부의 보람"
     variable_struct_remove(wild_farm_state().crops, wild_farm_key(_crop.col, _crop.row));
     with (obj_wild_crop) if (crop_col == _crop.col && crop_row == _crop.row) instance_destroy();
     sfx_play(snd_harvest_crop, 0.06);

@@ -51,18 +51,24 @@ if (minimap_step(id)) exit;
 var click = mouse_check_button_pressed(mb_left);
 var escape_pressed = keyboard_check_pressed(vk_escape);
 // 열려 있는 창(지도, 가방·작업대·상자·도마·조리대·메뉴판, 건축 메뉴)이 있으면 ESC는 그 창만 닫고 일시정지 메뉴는 열지 않습니다.
-var escape_closed_window = escape_pressed && menu_page == TitleMenuPage.Playing && !item_book_open
+var escape_closed_window = escape_pressed && menu_page == TitleMenuPage.Playing && !item_book_open && !skill_tree_open
     && ui_escape_close_window(minimap_was_open);
 var pause_pressed = escape_pressed && !escape_closed_window;
 // 도마·조리대 창이 열려 있을 때의 R은 도감이 아니라 레시피북입니다 (scr_inventory "레시피북").
-var item_book_pressed = room_is_field() && keyboard_check_pressed(ord("R")) && !recipe_book_window_open();
+var item_book_pressed = room_is_field() && keyboard_check_pressed(ord("R")) && !recipe_book_window_open() && !skill_tree_open;
+// T: 스킬 트리 (도감이 열려 있을 때는 무시)
+var skill_tree_pressed = room_is_field() && keyboard_check_pressed(ord("T")) && !item_book_open && !item_book_pressed && !recipe_book_window_open() && !player_is_dead();
 var in_title = room == rm_title;
-gameplay_input_blocked = !in_title && (menu_page != TitleMenuPage.Playing || pause_pressed || item_book_open || item_book_pressed);
+gameplay_input_blocked = !in_title && (menu_page != TitleMenuPage.Playing || pause_pressed || item_book_open || item_book_pressed || skill_tree_open || skill_tree_pressed);
 
 switch (menu_page)
 {
     case TitleMenuPage.Playing:
-        if (item_book_open || item_book_pressed)
+        if (skill_tree_open || skill_tree_pressed)
+        {
+            skill_tree_step(id);
+        }
+        else if (item_book_open || item_book_pressed)
         {
             scr_item_book_step(id);
         }

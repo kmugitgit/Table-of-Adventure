@@ -3220,6 +3220,8 @@ function cooking_table_result_id(_state, _recipe)
     for (var i = 0; i < COOKING_TABLE_SLOTS; i++)
         if (is_struct(_state.ingredients[i]) && cooking_table_base_id(_state.ingredients[i].id) != _state.ingredients[i].id) high = true;
     var high_id = _recipe.result + "_quality_high";
+    // 요리 스킬 "섬세한 손맛": 일반 재료만으로 만들어도 낮은 확률로 고품질
+    if (!high && random(1) < skill_cook_quality_chance()) high = true;
     if (high && !is_undefined(inventory_get_item(high_id))) return high_id;
     return _recipe.result;
 }
@@ -3461,7 +3463,8 @@ function cooking_table_cook(_hero)
     state.container = undefined;
     state.ingredients = array_create(COOKING_TABLE_SLOTS, undefined);
     // 완성품이 그릇 자리에 잠깐 나타난 뒤 가방으로 들어갑니다 (cooking_table_step).
-    state.result = inventory_make_slot(result_id, recipe.quantity);
+    // 요리 스킬 "넉넉한 인심": 결과물이 1개 더 나올 수 있습니다.
+    state.result = inventory_make_slot(result_id, recipe.quantity + (random(1) < skill_cook_extra_chance() ? 1 : 0));
     state.result_t = COOKING_TABLE_RESULT_SECONDS;
     codex_discover(item.object_id, variable_struct_exists(item, "quality_id") ? item.quality_id : "normal");
     sfx_play(snd_pickup_item, 0.08);

@@ -584,7 +584,7 @@ function restaurant_customer_serve(_inst, _item_id)
 function restaurant_customer_pay(_inst)
 {
     if (!is_struct(_inst.order)) return;
-    var price = _inst.order.price;
+    var price = round(_inst.order.price * skill_customer_pay_multiplier());   // 요리 스킬 "단골 손님"
     if (!variable_global_exists("player_gold")) global.player_gold = 0;
     global.player_gold += price;
     var spot = is_struct(_inst.spot) ? _inst.spot : { x: _inst.x, y: _inst.y };

@@ -630,9 +630,14 @@ function wild_harvest_hit(_hero, _res, _controller)
     {
         // 광석: 부서질 때는 돌처럼 2~3개를 (하나씩) 표에서 굴립니다.
         if (has_table)
-            repeat (irandom_range(2, 3)) wild_resource_drop(wild_resource_roll_table(def.chunk_table), 1, base);
-        else wild_resource_drop(def.drop_item, irandom_range(def.drop_min, def.drop_max), base);
-        if (def.bonus_item != "" && random(1) < def.bonus_chance) wild_resource_drop(def.bonus_item, 1, base);
+            repeat (irandom_range(2, 3) + skill_mine_bonus()) wild_resource_drop(wild_resource_roll_table(def.chunk_table), 1, base);   // 채집 스킬 "채광"
+        else
+        {
+            // 채집 스킬: 나무는 "벌목", 돌은 "채광"만큼 더 나옵니다.
+            var skill_extra = family == "tree" ? skill_wood_bonus() : (family == "stone" ? skill_mine_bonus() : 0);
+            wild_resource_drop(def.drop_item, irandom_range(def.drop_min, def.drop_max) + skill_extra, base);
+        }
+        if (def.bonus_item != "" && random(1) < skill_seed_chance(def.bonus_chance)) wild_resource_drop(def.bonus_item, 1, base);   // 농사 스킬 "씨앗 채집꾼"
         if (def.fruit_item != "" && random(1) < def.fruit_chance) wild_resource_drop(def.fruit_item, irandom_range(def.fruit_min, def.fruit_max), base);
         if (def.stump_frame >= 0) _res.stump = true;
         else _res.removed = true;
@@ -696,7 +701,8 @@ function wild_bush_pick(_hero, _res)
     var crop_pick = variable_struct_exists(def, "remove_on_pick") && def.remove_on_pick;
     sfx_play(crop_pick ? snd_harvest_crop : snd_harvest_berry, 0.06);
     wild_resource_drop(def.drop_item, 1, base);
-    if (def.bonus_item != "" && random(1) < def.bonus_chance) wild_resource_drop(def.bonus_item, 1, base);
+    if (random(1) < skill_forage_extra_chance()) wild_resource_drop(def.drop_item, 1, base);   // 채집 스킬 "풍성한 수확"
+    if (def.bonus_item != "" && random(1) < skill_seed_chance(def.bonus_chance)) wild_resource_drop(def.bonus_item, 1, base);
     // 하트비트처럼 한 번 따면 사라지는 작물: 칸을 비우고 다시 나오지 않게 기록합니다.
     if (variable_struct_exists(def, "remove_on_pick") && def.remove_on_pick)
     {
@@ -727,7 +733,7 @@ function wild_quality_roll_id(_item_id)
         && string_copy(_item_id, string_length(_item_id) - 6, 7) == "_normal")
         high_id = string_copy(_item_id, 1, string_length(_item_id) - 7) + "_high";
     else if (string_copy(_item_id, 1, 4) == "obj_") high_id = _item_id + "_quality_high";
-    if (high_id != "" && !is_undefined(inventory_get_item(high_id)) && random(100) < HIGH_QUALITY_PERCENT) return high_id;
+    if (high_id != "" && !is_undefined(inventory_get_item(high_id)) && random(100) < skill_quality_percent(_item_id)) return high_id;
     return base;
 }
 
