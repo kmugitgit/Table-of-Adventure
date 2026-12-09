@@ -1,0 +1,3630 @@
+[
+  {
+    "page": 1,
+    "session": 0,
+    "title": "최종결과 워크북",
+    "original": [
+      0,
+      1
+    ],
+    "code": null
+  },
+  {
+    "page": 2,
+    "session": 0,
+    "title": "제출 확인표 · 1~3차시",
+    "original": [
+      0,
+      2
+    ],
+    "code": null
+  },
+  {
+    "page": 3,
+    "session": 0,
+    "title": "제출 확인표 · 4~10차시",
+    "original": [
+      0,
+      3
+    ],
+    "code": null
+  },
+  {
+    "page": 4,
+    "session": 0,
+    "title": "전체 목차",
+    "original": [
+      0,
+      4
+    ],
+    "code": null
+  },
+  {
+    "page": 5,
+    "session": 1,
+    "title": "1부. 기획",
+    "original": [
+      0,
+      5
+    ],
+    "code": null
+  },
+  {
+    "page": 6,
+    "session": 1,
+    "title": "1. 게임 개요",
+    "original": [
+      0,
+      6
+    ],
+    "code": null
+  },
+  {
+    "page": 7,
+    "session": 1,
+    "title": "2. 레퍼런스 분석",
+    "original": [
+      0,
+      7
+    ],
+    "code": null
+  },
+  {
+    "page": 8,
+    "session": 1,
+    "title": "3. 세계관과 등장인물",
+    "original": [
+      0,
+      8
+    ],
+    "code": null
+  },
+  {
+    "page": 9,
+    "session": 1,
+    "title": "4. 한 판 흐름과 상태",
+    "original": [
+      0,
+      9
+    ],
+    "code": null
+  },
+  {
+    "page": 10,
+    "session": 1,
+    "title": "4. 게임 화면과 조작",
+    "original": [
+      0,
+      10
+    ],
+    "code": null
+  },
+  {
+    "page": 11,
+    "session": 1,
+    "title": "5. 주인공·적·장비와 기획 점검",
+    "original": [
+      0,
+      11
+    ],
+    "code": null
+  },
+  {
+    "page": 12,
+    "session": 1,
+    "title": "5. 변형 적과 성장 요소",
+    "original": [
+      0,
+      12
+    ],
+    "code": null
+  },
+  {
+    "page": 13,
+    "session": 1,
+    "title": "1~5장 검사와 정리",
+    "original": [
+      0,
+      13
+    ],
+    "code": null
+  },
+  {
+    "page": 14,
+    "session": 1,
+    "title": "1차시 부록",
+    "original": [
+      0,
+      14
+    ],
+    "code": null
+  },
+  {
+    "page": 15,
+    "session": 1,
+    "title": "부록 A·B. AI 사용과 변경 기록",
+    "original": [
+      0,
+      15
+    ],
+    "code": null
+  },
+  {
+    "page": 16,
+    "session": 2,
+    "title": "2부. 리소스",
+    "original": [
+      0,
+      16
+    ],
+    "code": null
+  },
+  {
+    "page": 17,
+    "session": 2,
+    "title": "6. 게임 구조: 룸과 진행 사이클",
+    "original": [
+      0,
+      17
+    ],
+    "code": null
+  },
+  {
+    "page": 18,
+    "session": 2,
+    "title": "6. 오브젝트와 데이터 관계",
+    "original": [
+      0,
+      18
+    ],
+    "code": null
+  },
+  {
+    "page": 19,
+    "session": 2,
+    "title": "7. 스프라이트 목록",
+    "original": [
+      0,
+      19
+    ],
+    "code": null
+  },
+  {
+    "page": 20,
+    "session": 2,
+    "title": "7. 아이템·배경·UI 리소스",
+    "original": [
+      0,
+      20
+    ],
+    "code": null
+  },
+  {
+    "page": 21,
+    "session": 2,
+    "title": "8. 그림과 사운드 계획",
+    "original": [
+      0,
+      21
+    ],
+    "code": null
+  },
+  {
+    "page": 22,
+    "session": 2,
+    "title": "9. 시작 숫자와 진행 기준",
+    "original": [
+      0,
+      22
+    ],
+    "code": null
+  },
+  {
+    "page": 23,
+    "session": 2,
+    "title": "2차시 부록",
+    "original": [
+      0,
+      23
+    ],
+    "code": null
+  },
+  {
+    "page": 24,
+    "session": 2,
+    "title": "부록 A·B. AI 사용과 변경 기록",
+    "original": [
+      0,
+      24
+    ],
+    "code": null
+  },
+  {
+    "page": 25,
+    "session": 3,
+    "title": "2부. 리소스: 만든 그림",
+    "original": [
+      0,
+      25
+    ],
+    "code": null
+  },
+  {
+    "page": 26,
+    "session": 3,
+    "title": "만든 그림 1. 주인공 시트",
+    "original": [
+      0,
+      26
+    ],
+    "code": null
+  },
+  {
+    "page": 27,
+    "session": 3,
+    "title": "2. 가공과 파일 대응",
+    "original": [
+      0,
+      27
+    ],
+    "code": null
+  },
+  {
+    "page": 28,
+    "session": 3,
+    "title": "3. GameMaker 설정 확인",
+    "original": [
+      0,
+      28
+    ],
+    "code": null
+  },
+  {
+    "page": 29,
+    "session": 3,
+    "title": "4. 나머지 그림 시트: 그린 슬라임",
+    "original": [
+      0,
+      29
+    ],
+    "code": null
+  },
+  {
+    "page": 30,
+    "session": 3,
+    "title": "4. 나머지 그림 시트: 하트비트 성장",
+    "original": [
+      0,
+      30
+    ],
+    "code": null
+  },
+  {
+    "page": 31,
+    "session": 3,
+    "title": "4. 나머지 그림 시트: 하트비트 아이콘",
+    "original": [
+      0,
+      31
+    ],
+    "code": null
+  },
+  {
+    "page": 32,
+    "session": 3,
+    "title": "4. 나머지 그림 시트: 나무 괭이",
+    "original": [
+      0,
+      32
+    ],
+    "code": null
+  },
+  {
+    "page": 33,
+    "session": 3,
+    "title": "4. 나머지 그림 시트: 나무 낚싯대",
+    "original": [
+      0,
+      33
+    ],
+    "code": null
+  },
+  {
+    "page": 34,
+    "session": 3,
+    "title": "4. 나머지 그림 시트: 원석·주괴",
+    "original": [
+      0,
+      34
+    ],
+    "code": null
+  },
+  {
+    "page": 35,
+    "session": 3,
+    "title": "4. 나머지 그림 시트: 나무 검",
+    "original": [
+      0,
+      35
+    ],
+    "code": null
+  },
+  {
+    "page": 36,
+    "session": 3,
+    "title": "4. 나머지 그림 시트: 식당 건물",
+    "original": [
+      0,
+      36
+    ],
+    "code": null
+  },
+  {
+    "page": 37,
+    "session": 3,
+    "title": "3차시 부록",
+    "original": [
+      0,
+      37
+    ],
+    "code": null
+  },
+  {
+    "page": 38,
+    "session": 3,
+    "title": "부록 A·B. AI 사용과 변경 기록",
+    "original": [
+      0,
+      38
+    ],
+    "code": null
+  },
+  {
+    "page": 39,
+    "session": 4,
+    "title": "3부. 구현: 첫 사이클",
+    "original": [
+      0,
+      39
+    ],
+    "code": null
+  },
+  {
+    "page": 40,
+    "session": 4,
+    "title": "12. 첫 코드 사이클: 주인공 이동",
+    "original": [
+      0,
+      40
+    ],
+    "code": null
+  },
+  {
+    "page": 41,
+    "session": 4,
+    "title": "12. 이동 코드와 고른 이유",
+    "original": [
+      0,
+      41
+    ],
+    "code": null
+  },
+  {
+    "page": 42,
+    "session": 4,
+    "title": "13. 이동과 플레이 룸 확인",
+    "original": [
+      0,
+      42
+    ],
+    "code": null
+  },
+  {
+    "page": 43,
+    "session": 4,
+    "title": "4차시 부록",
+    "original": [
+      0,
+      43
+    ],
+    "code": null
+  },
+  {
+    "page": 44,
+    "session": 4,
+    "title": "부록 A·B. AI 사용과 변경 기록",
+    "original": [
+      0,
+      44
+    ],
+    "code": null
+  },
+  {
+    "page": 45,
+    "session": 4,
+    "title": "부록 C. 문제 해결·확인 기록",
+    "original": [
+      0,
+      45
+    ],
+    "code": null
+  },
+  {
+    "page": 46,
+    "session": 4,
+    "title": "D-4. 주인공 Create 이벤트 (1/5)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Create_0.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 5
+    }
+  },
+  {
+    "page": 47,
+    "session": 4,
+    "title": "D-4. 주인공 Create 이벤트 (2/5)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Create_0.gml",
+      "scope": "파일 전체",
+      "line": 46,
+      "part": 2,
+      "parts": 5
+    }
+  },
+  {
+    "page": 48,
+    "session": 4,
+    "title": "D-4. 주인공 Create 이벤트 (3/5)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Create_0.gml",
+      "scope": "파일 전체",
+      "line": 91,
+      "part": 3,
+      "parts": 5
+    }
+  },
+  {
+    "page": 49,
+    "session": 4,
+    "title": "D-4. 주인공 Create 이벤트 (4/5)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Create_0.gml",
+      "scope": "파일 전체",
+      "line": 136,
+      "part": 4,
+      "parts": 5
+    }
+  },
+  {
+    "page": 50,
+    "session": 4,
+    "title": "D-4. 주인공 Create 이벤트 (5/5)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Create_0.gml",
+      "scope": "파일 전체",
+      "line": 181,
+      "part": 5,
+      "parts": 5
+    }
+  },
+  {
+    "page": 51,
+    "session": 4,
+    "title": "D-4. 주인공 Step 이벤트 (1/9)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Step_0.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 9
+    }
+  },
+  {
+    "page": 52,
+    "session": 4,
+    "title": "D-4. 주인공 Step 이벤트 (2/9)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Step_0.gml",
+      "scope": "파일 전체",
+      "line": 46,
+      "part": 2,
+      "parts": 9
+    }
+  },
+  {
+    "page": 53,
+    "session": 4,
+    "title": "D-4. 주인공 Step 이벤트 (3/9)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Step_0.gml",
+      "scope": "파일 전체",
+      "line": 91,
+      "part": 3,
+      "parts": 9
+    }
+  },
+  {
+    "page": 54,
+    "session": 4,
+    "title": "D-4. 주인공 Step 이벤트 (4/9)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Step_0.gml",
+      "scope": "파일 전체",
+      "line": 136,
+      "part": 4,
+      "parts": 9
+    }
+  },
+  {
+    "page": 55,
+    "session": 4,
+    "title": "D-4. 주인공 Step 이벤트 (5/9)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Step_0.gml",
+      "scope": "파일 전체",
+      "line": 181,
+      "part": 5,
+      "parts": 9
+    }
+  },
+  {
+    "page": 56,
+    "session": 4,
+    "title": "D-4. 주인공 Step 이벤트 (6/9)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Step_0.gml",
+      "scope": "파일 전체",
+      "line": 225,
+      "part": 6,
+      "parts": 9
+    }
+  },
+  {
+    "page": 57,
+    "session": 4,
+    "title": "D-4. 주인공 Step 이벤트 (7/9)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Step_0.gml",
+      "scope": "파일 전체",
+      "line": 270,
+      "part": 7,
+      "parts": 9
+    }
+  },
+  {
+    "page": 58,
+    "session": 4,
+    "title": "D-4. 주인공 Step 이벤트 (8/9)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Step_0.gml",
+      "scope": "파일 전체",
+      "line": 315,
+      "part": 8,
+      "parts": 9
+    }
+  },
+  {
+    "page": 59,
+    "session": 4,
+    "title": "D-4. 주인공 Step 이벤트 (9/9)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_main_chr_girl/Step_0.gml",
+      "scope": "파일 전체",
+      "line": 360,
+      "part": 9,
+      "parts": 9
+    }
+  },
+  {
+    "page": 60,
+    "session": 5,
+    "title": "3부. 구현: 게임 화면",
+    "original": [
+      0,
+      46
+    ],
+    "code": null
+  },
+  {
+    "page": 61,
+    "session": 5,
+    "title": "12. 게임 화면: 지금과 정할 것",
+    "original": [
+      0,
+      47
+    ],
+    "code": null
+  },
+  {
+    "page": 62,
+    "session": 5,
+    "title": "12. 구현: 타이틀·HUD·가방·도감",
+    "original": [
+      0,
+      48
+    ],
+    "code": null
+  },
+  {
+    "page": 63,
+    "session": 5,
+    "title": "12. 받은 코드·고르고 고치기",
+    "original": [
+      0,
+      49
+    ],
+    "code": null
+  },
+  {
+    "page": 64,
+    "session": 5,
+    "title": "13. 타이틀·게임·로드 확인",
+    "original": [
+      0,
+      50
+    ],
+    "code": null
+  },
+  {
+    "page": 65,
+    "session": 5,
+    "title": "11. 타이틀 화면 배치",
+    "original": [
+      0,
+      51
+    ],
+    "code": null
+  },
+  {
+    "page": 66,
+    "session": 5,
+    "title": "11. 게임 중 화면 배치",
+    "original": [
+      0,
+      52
+    ],
+    "code": null
+  },
+  {
+    "page": 67,
+    "session": 5,
+    "title": "11. 끝 화면: 쓰러짐과 복귀",
+    "original": [
+      0,
+      53
+    ],
+    "code": null
+  },
+  {
+    "page": 68,
+    "session": 5,
+    "title": "5차시 부록",
+    "original": [
+      0,
+      54
+    ],
+    "code": null
+  },
+  {
+    "page": 69,
+    "session": 5,
+    "title": "부록 A·B. AI 사용과 변경 기록",
+    "original": [
+      0,
+      55
+    ],
+    "code": null
+  },
+  {
+    "page": 70,
+    "session": 5,
+    "title": "부록 C. 문제 해결·확인 기록",
+    "original": [
+      0,
+      56
+    ],
+    "code": null
+  },
+  {
+    "page": 71,
+    "session": 5,
+    "title": "실행 사진 기록 · 저장 파일과 복원",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 72,
+    "session": 5,
+    "title": "D-5. 메뉴 Begin Step 이벤트 (1/11)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Step_1.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 11
+    }
+  },
+  {
+    "page": 73,
+    "session": 5,
+    "title": "D-5. 메뉴 Begin Step 이벤트 (2/11)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Step_1.gml",
+      "scope": "파일 전체",
+      "line": 45,
+      "part": 2,
+      "parts": 11
+    }
+  },
+  {
+    "page": 74,
+    "session": 5,
+    "title": "D-5. 메뉴 Begin Step 이벤트 (3/11)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Step_1.gml",
+      "scope": "파일 전체",
+      "line": 89,
+      "part": 3,
+      "parts": 11
+    }
+  },
+  {
+    "page": 75,
+    "session": 5,
+    "title": "D-5. 메뉴 Begin Step 이벤트 (4/11)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Step_1.gml",
+      "scope": "파일 전체",
+      "line": 134,
+      "part": 4,
+      "parts": 11
+    }
+  },
+  {
+    "page": 76,
+    "session": 5,
+    "title": "D-5. 메뉴 Begin Step 이벤트 (5/11)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Step_1.gml",
+      "scope": "파일 전체",
+      "line": 179,
+      "part": 5,
+      "parts": 11
+    }
+  },
+  {
+    "page": 77,
+    "session": 5,
+    "title": "D-5. 메뉴 Begin Step 이벤트 (6/11)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Step_1.gml",
+      "scope": "파일 전체",
+      "line": 224,
+      "part": 6,
+      "parts": 11
+    }
+  },
+  {
+    "page": 78,
+    "session": 5,
+    "title": "D-5. 메뉴 Begin Step 이벤트 (7/11)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Step_1.gml",
+      "scope": "파일 전체",
+      "line": 269,
+      "part": 7,
+      "parts": 11
+    }
+  },
+  {
+    "page": 79,
+    "session": 5,
+    "title": "D-5. 메뉴 Begin Step 이벤트 (8/11)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Step_1.gml",
+      "scope": "파일 전체",
+      "line": 314,
+      "part": 8,
+      "parts": 11
+    }
+  },
+  {
+    "page": 80,
+    "session": 5,
+    "title": "D-5. 메뉴 Begin Step 이벤트 (9/11)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Step_1.gml",
+      "scope": "파일 전체",
+      "line": 359,
+      "part": 9,
+      "parts": 11
+    }
+  },
+  {
+    "page": 81,
+    "session": 5,
+    "title": "D-5. 메뉴 Begin Step 이벤트 (10/11)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Step_1.gml",
+      "scope": "파일 전체",
+      "line": 404,
+      "part": 10,
+      "parts": 11
+    }
+  },
+  {
+    "page": 82,
+    "session": 5,
+    "title": "D-5. 메뉴 Begin Step 이벤트 (11/11)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Step_1.gml",
+      "scope": "파일 전체",
+      "line": 449,
+      "part": 11,
+      "parts": 11
+    }
+  },
+  {
+    "page": 83,
+    "session": 5,
+    "title": "D-5. 진행 저장 함수 전체 (1/2)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Create_0.gml",
+      "scope": "write_progress 함수 전체",
+      "line": 801,
+      "part": 1,
+      "parts": 2
+    }
+  },
+  {
+    "page": 84,
+    "session": 5,
+    "title": "D-5. 진행 저장 함수 전체 (2/2)",
+    "original": null,
+    "code": {
+      "path": "objects/obj_title_menu/Create_0.gml",
+      "scope": "write_progress 함수 전체",
+      "line": 846,
+      "part": 2,
+      "parts": 2
+    }
+  },
+  {
+    "page": 85,
+    "session": 5,
+    "title": "D-5. 가방 상태·이동·저장 함수 (1/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: inventory_initialize:L19, inventory_make_slot:L451, inventory_move:L482, inventory_stack_add:L515, inventory_snapshot:L928, inventory_restore:L947",
+      "line": 1,
+      "part": 1,
+      "parts": 5
+    }
+  },
+  {
+    "page": 86,
+    "session": 5,
+    "title": "D-5. 가방 상태·이동·저장 함수 (2/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: inventory_initialize:L19, inventory_make_slot:L451, inventory_move:L482, inventory_stack_add:L515, inventory_snapshot:L928, inventory_restore:L947",
+      "line": 46,
+      "part": 2,
+      "parts": 5
+    }
+  },
+  {
+    "page": 87,
+    "session": 5,
+    "title": "D-5. 가방 상태·이동·저장 함수 (3/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: inventory_initialize:L19, inventory_make_slot:L451, inventory_move:L482, inventory_stack_add:L515, inventory_snapshot:L928, inventory_restore:L947",
+      "line": 91,
+      "part": 3,
+      "parts": 5
+    }
+  },
+  {
+    "page": 88,
+    "session": 5,
+    "title": "D-5. 가방 상태·이동·저장 함수 (4/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: inventory_initialize:L19, inventory_make_slot:L451, inventory_move:L482, inventory_stack_add:L515, inventory_snapshot:L928, inventory_restore:L947",
+      "line": 136,
+      "part": 4,
+      "parts": 5
+    }
+  },
+  {
+    "page": 89,
+    "session": 5,
+    "title": "D-5. 가방 상태·이동·저장 함수 (5/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: inventory_initialize:L19, inventory_make_slot:L451, inventory_move:L482, inventory_stack_add:L515, inventory_snapshot:L928, inventory_restore:L947",
+      "line": 181,
+      "part": 5,
+      "parts": 5
+    }
+  },
+  {
+    "page": 90,
+    "session": 6,
+    "title": "2부. 리소스: 만든 소리",
+    "original": [
+      0,
+      57
+    ],
+    "code": null
+  },
+  {
+    "page": 91,
+    "session": 6,
+    "title": "소리: 지금 상태와 정하기",
+    "original": [
+      0,
+      58
+    ],
+    "code": null
+  },
+  {
+    "page": 92,
+    "session": 6,
+    "title": "만든 소리와 파일 목록",
+    "original": [
+      0,
+      59
+    ],
+    "code": null
+  },
+  {
+    "page": 93,
+    "session": 6,
+    "title": "3부. 구현: 소리와 효과",
+    "original": [
+      0,
+      60
+    ],
+    "code": null
+  },
+  {
+    "page": 94,
+    "session": 6,
+    "title": "12. 구현: ① 소리 넣기",
+    "original": [
+      0,
+      61
+    ],
+    "code": null
+  },
+  {
+    "page": 95,
+    "session": 6,
+    "title": "12. 소리 코드와 판단",
+    "original": [
+      0,
+      62
+    ],
+    "code": null
+  },
+  {
+    "page": 96,
+    "session": 6,
+    "title": "게임 효과: 무엇을 다듬었나",
+    "original": [
+      0,
+      63
+    ],
+    "code": null
+  },
+  {
+    "page": 97,
+    "session": 6,
+    "title": "12. 구현: ② 선택·피격·식사 효과",
+    "original": [
+      0,
+      64
+    ],
+    "code": null
+  },
+  {
+    "page": 98,
+    "session": 6,
+    "title": "12. 효과 코드와 고른 이유",
+    "original": [
+      0,
+      65
+    ],
+    "code": null
+  },
+  {
+    "page": 99,
+    "session": 6,
+    "title": "13. 소리 넣기 확인",
+    "original": [
+      0,
+      66
+    ],
+    "code": null
+  },
+  {
+    "page": 100,
+    "session": 6,
+    "title": "13. 효과 넣기 확인",
+    "original": [
+      0,
+      67
+    ],
+    "code": null
+  },
+  {
+    "page": 101,
+    "session": 6,
+    "title": "6차시 부록",
+    "original": [
+      0,
+      68
+    ],
+    "code": null
+  },
+  {
+    "page": 102,
+    "session": 6,
+    "title": "부록 A·B. AI 사용과 변경 기록",
+    "original": [
+      0,
+      69
+    ],
+    "code": null
+  },
+  {
+    "page": 103,
+    "session": 6,
+    "title": "부록 C. 문제 해결·확인 기록",
+    "original": [
+      0,
+      70
+    ],
+    "code": null
+  },
+  {
+    "page": 104,
+    "session": 6,
+    "title": "실행 사진 기록 · 숲의 자원과 채집 식물",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 105,
+    "session": 6,
+    "title": "실행 사진 기록 · 야간 조명과 실내 전경",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 106,
+    "session": 6,
+    "title": "D-6. 카메라 확대와 흔들림 (1/3)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_camera_zoom/scr_camera_zoom.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 3
+    }
+  },
+  {
+    "page": 107,
+    "session": 6,
+    "title": "D-6. 카메라 확대와 흔들림 (2/3)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_camera_zoom/scr_camera_zoom.gml",
+      "scope": "파일 전체",
+      "line": 46,
+      "part": 2,
+      "parts": 3
+    }
+  },
+  {
+    "page": 108,
+    "session": 6,
+    "title": "D-6. 카메라 확대와 흔들림 (3/3)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_camera_zoom/scr_camera_zoom.gml",
+      "scope": "파일 전체",
+      "line": 91,
+      "part": 3,
+      "parts": 3
+    }
+  },
+  {
+    "page": 109,
+    "session": 6,
+    "title": "D-6. 지면 그림자 (1/1)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_ground_shadow/scr_ground_shadow.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 1
+    }
+  },
+  {
+    "page": 110,
+    "session": 6,
+    "title": "D-6. 효과음 공통 재생 (1/1)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_ui_anim/scr_ui_anim.gml",
+      "scope": "완전한 함수 선택: sfx_play:L234",
+      "line": 1,
+      "part": 1,
+      "parts": 1
+    }
+  },
+  {
+    "page": 111,
+    "session": 6,
+    "title": "D-6. 시간대 계산 (1/1)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_time/scr_wild_time.gml",
+      "scope": "완전한 함수 선택: wild_time_of_day:L36, wild_time_phase:L43, wild_time_text:L63",
+      "line": 1,
+      "part": 1,
+      "parts": 1
+    }
+  },
+  {
+    "page": 112,
+    "session": 7,
+    "title": "3부. 구현: 이벤트 추가",
+    "original": [
+      0,
+      71
+    ],
+    "code": null
+  },
+  {
+    "page": 113,
+    "session": 7,
+    "title": "12. 사이클 ① 정하기와 이벤트 표",
+    "original": [
+      0,
+      72
+    ],
+    "code": null
+  },
+  {
+    "page": 114,
+    "session": 7,
+    "title": "12. 구현: ① 채집·농사·낚시",
+    "original": [
+      0,
+      73
+    ],
+    "code": null
+  },
+  {
+    "page": 115,
+    "session": 7,
+    "title": "12. 사이클 ① 코드와 선택",
+    "original": [
+      0,
+      74
+    ],
+    "code": null
+  },
+  {
+    "page": 116,
+    "session": 7,
+    "title": "12. 사이클 ② 식당 이벤트 정하기",
+    "original": [
+      0,
+      75
+    ],
+    "code": null
+  },
+  {
+    "page": 117,
+    "session": 7,
+    "title": "12. 구현: ② 손질·조리·식당 운영",
+    "original": [
+      0,
+      76
+    ],
+    "code": null
+  },
+  {
+    "page": 118,
+    "session": 7,
+    "title": "12. 사이클 ② 코드와 선택",
+    "original": [
+      0,
+      77
+    ],
+    "code": null
+  },
+  {
+    "page": 119,
+    "session": 7,
+    "title": "13. 사이클 ① 실행 화면",
+    "original": [
+      0,
+      78
+    ],
+    "code": null
+  },
+  {
+    "page": 120,
+    "session": 7,
+    "title": "13. 사이클 ② 실행 화면",
+    "original": [
+      0,
+      79
+    ],
+    "code": null
+  },
+  {
+    "page": 121,
+    "session": 7,
+    "title": "7차시 부록",
+    "original": [
+      0,
+      80
+    ],
+    "code": null
+  },
+  {
+    "page": 122,
+    "session": 7,
+    "title": "부록 A·B. AI 사용과 변경 기록",
+    "original": [
+      0,
+      81
+    ],
+    "code": null
+  },
+  {
+    "page": 123,
+    "session": 7,
+    "title": "부록 C. 문제 해결·확인 기록",
+    "original": [
+      0,
+      82
+    ],
+    "code": null
+  },
+  {
+    "page": 124,
+    "session": 7,
+    "title": "부록 D-①. 농사·낚시 원문 목록",
+    "original": [
+      0,
+      83
+    ],
+    "code": null
+  },
+  {
+    "page": 125,
+    "session": 7,
+    "title": "부록 D-②. 조리·영업 원문 목록",
+    "original": [
+      0,
+      84
+    ],
+    "code": null
+  },
+  {
+    "page": 126,
+    "session": 7,
+    "title": "실행 사진 기록 · 식당 안의 생활 공간",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 127,
+    "session": 7,
+    "title": "실행 사진 기록 · 메뉴 등록과 영업 시작",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 128,
+    "session": 7,
+    "title": "실행 사진 기록 · 주문에 맞는 음식 서빙",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 129,
+    "session": 7,
+    "title": "실행 사진 기록 · 서빙과 판매 결과",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 130,
+    "session": 7,
+    "title": "실행 사진 기록 · 도마와 재료 가공",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 131,
+    "session": 7,
+    "title": "실행 사진 기록 · 조리 레시피와 완성품",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 132,
+    "session": 7,
+    "title": "실행 사진 기록 · 저장된 밭과 아침 풍경",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 133,
+    "session": 7,
+    "title": "실행 사진 기록 · 연못과 낚시 동작",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 134,
+    "session": 7,
+    "title": "D-7. 야생 경작·성장·수확 (1/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_farm/scr_wild_farm.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 10
+    }
+  },
+  {
+    "page": 135,
+    "session": 7,
+    "title": "D-7. 야생 경작·성장·수확 (2/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_farm/scr_wild_farm.gml",
+      "scope": "파일 전체",
+      "line": 46,
+      "part": 2,
+      "parts": 10
+    }
+  },
+  {
+    "page": 136,
+    "session": 7,
+    "title": "D-7. 야생 경작·성장·수확 (3/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_farm/scr_wild_farm.gml",
+      "scope": "파일 전체",
+      "line": 91,
+      "part": 3,
+      "parts": 10
+    }
+  },
+  {
+    "page": 137,
+    "session": 7,
+    "title": "D-7. 야생 경작·성장·수확 (4/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_farm/scr_wild_farm.gml",
+      "scope": "파일 전체",
+      "line": 135,
+      "part": 4,
+      "parts": 10
+    }
+  },
+  {
+    "page": 138,
+    "session": 7,
+    "title": "D-7. 야생 경작·성장·수확 (5/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_farm/scr_wild_farm.gml",
+      "scope": "파일 전체",
+      "line": 180,
+      "part": 5,
+      "parts": 10
+    }
+  },
+  {
+    "page": 139,
+    "session": 7,
+    "title": "D-7. 야생 경작·성장·수확 (6/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_farm/scr_wild_farm.gml",
+      "scope": "파일 전체",
+      "line": 225,
+      "part": 6,
+      "parts": 10
+    }
+  },
+  {
+    "page": 140,
+    "session": 7,
+    "title": "D-7. 야생 경작·성장·수확 (7/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_farm/scr_wild_farm.gml",
+      "scope": "파일 전체",
+      "line": 270,
+      "part": 7,
+      "parts": 10
+    }
+  },
+  {
+    "page": 141,
+    "session": 7,
+    "title": "D-7. 야생 경작·성장·수확 (8/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_farm/scr_wild_farm.gml",
+      "scope": "파일 전체",
+      "line": 315,
+      "part": 8,
+      "parts": 10
+    }
+  },
+  {
+    "page": 142,
+    "session": 7,
+    "title": "D-7. 야생 경작·성장·수확 (9/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_farm/scr_wild_farm.gml",
+      "scope": "파일 전체",
+      "line": 360,
+      "part": 9,
+      "parts": 10
+    }
+  },
+  {
+    "page": 143,
+    "session": 7,
+    "title": "D-7. 야생 경작·성장·수확 (10/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_farm/scr_wild_farm.gml",
+      "scope": "파일 전체",
+      "line": 405,
+      "part": 10,
+      "parts": 10
+    }
+  },
+  {
+    "page": 144,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (1/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 22
+    }
+  },
+  {
+    "page": 145,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (2/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 45,
+      "part": 2,
+      "parts": 22
+    }
+  },
+  {
+    "page": 146,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (3/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 89,
+      "part": 3,
+      "parts": 22
+    }
+  },
+  {
+    "page": 147,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (4/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 132,
+      "part": 4,
+      "parts": 22
+    }
+  },
+  {
+    "page": 148,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (5/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 177,
+      "part": 5,
+      "parts": 22
+    }
+  },
+  {
+    "page": 149,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (6/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 222,
+      "part": 6,
+      "parts": 22
+    }
+  },
+  {
+    "page": 150,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (7/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 266,
+      "part": 7,
+      "parts": 22
+    }
+  },
+  {
+    "page": 151,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (8/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 311,
+      "part": 8,
+      "parts": 22
+    }
+  },
+  {
+    "page": 152,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (9/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 356,
+      "part": 9,
+      "parts": 22
+    }
+  },
+  {
+    "page": 153,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (10/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 401,
+      "part": 10,
+      "parts": 22
+    }
+  },
+  {
+    "page": 154,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (11/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 446,
+      "part": 11,
+      "parts": 22
+    }
+  },
+  {
+    "page": 155,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (12/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 491,
+      "part": 12,
+      "parts": 22
+    }
+  },
+  {
+    "page": 156,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (13/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 536,
+      "part": 13,
+      "parts": 22
+    }
+  },
+  {
+    "page": 157,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (14/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 581,
+      "part": 14,
+      "parts": 22
+    }
+  },
+  {
+    "page": 158,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (15/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 626,
+      "part": 15,
+      "parts": 22
+    }
+  },
+  {
+    "page": 159,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (16/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 671,
+      "part": 16,
+      "parts": 22
+    }
+  },
+  {
+    "page": 160,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (17/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 715,
+      "part": 17,
+      "parts": 22
+    }
+  },
+  {
+    "page": 161,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (18/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 760,
+      "part": 18,
+      "parts": 22
+    }
+  },
+  {
+    "page": 162,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (19/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 805,
+      "part": 19,
+      "parts": 22
+    }
+  },
+  {
+    "page": 163,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (20/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 848,
+      "part": 20,
+      "parts": 22
+    }
+  },
+  {
+    "page": 164,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (21/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 892,
+      "part": 21,
+      "parts": 22
+    }
+  },
+  {
+    "page": 165,
+    "session": 7,
+    "title": "D-7. 야생 낚시 상태와 화면 (22/22)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+      "scope": "파일 전체",
+      "line": 935,
+      "part": 22,
+      "parts": 22
+    }
+  },
+  {
+    "page": 166,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (1/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 26
+    }
+  },
+  {
+    "page": 167,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (2/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 44,
+      "part": 2,
+      "parts": 26
+    }
+  },
+  {
+    "page": 168,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (3/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 89,
+      "part": 3,
+      "parts": 26
+    }
+  },
+  {
+    "page": 169,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (4/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 134,
+      "part": 4,
+      "parts": 26
+    }
+  },
+  {
+    "page": 170,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (5/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 179,
+      "part": 5,
+      "parts": 26
+    }
+  },
+  {
+    "page": 171,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (6/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 224,
+      "part": 6,
+      "parts": 26
+    }
+  },
+  {
+    "page": 172,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (7/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 269,
+      "part": 7,
+      "parts": 26
+    }
+  },
+  {
+    "page": 173,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (8/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 314,
+      "part": 8,
+      "parts": 26
+    }
+  },
+  {
+    "page": 174,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (9/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 359,
+      "part": 9,
+      "parts": 26
+    }
+  },
+  {
+    "page": 175,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (10/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 404,
+      "part": 10,
+      "parts": 26
+    }
+  },
+  {
+    "page": 176,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (11/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 449,
+      "part": 11,
+      "parts": 26
+    }
+  },
+  {
+    "page": 177,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (12/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 494,
+      "part": 12,
+      "parts": 26
+    }
+  },
+  {
+    "page": 178,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (13/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 538,
+      "part": 13,
+      "parts": 26
+    }
+  },
+  {
+    "page": 179,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (14/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 583,
+      "part": 14,
+      "parts": 26
+    }
+  },
+  {
+    "page": 180,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (15/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 627,
+      "part": 15,
+      "parts": 26
+    }
+  },
+  {
+    "page": 181,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (16/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 672,
+      "part": 16,
+      "parts": 26
+    }
+  },
+  {
+    "page": 182,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (17/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 717,
+      "part": 17,
+      "parts": 26
+    }
+  },
+  {
+    "page": 183,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (18/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 762,
+      "part": 18,
+      "parts": 26
+    }
+  },
+  {
+    "page": 184,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (19/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 807,
+      "part": 19,
+      "parts": 26
+    }
+  },
+  {
+    "page": 185,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (20/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 852,
+      "part": 20,
+      "parts": 26
+    }
+  },
+  {
+    "page": 186,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (21/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 897,
+      "part": 21,
+      "parts": 26
+    }
+  },
+  {
+    "page": 187,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (22/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 942,
+      "part": 22,
+      "parts": 26
+    }
+  },
+  {
+    "page": 188,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (23/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 987,
+      "part": 23,
+      "parts": 26
+    }
+  },
+  {
+    "page": 189,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (24/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 1032,
+      "part": 24,
+      "parts": 26
+    }
+  },
+  {
+    "page": 190,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (25/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 1077,
+      "part": 25,
+      "parts": 26
+    }
+  },
+  {
+    "page": 191,
+    "session": 7,
+    "title": "D-7. 식당 영업·손님·서빙·결제 (26/26)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+      "scope": "파일 전체",
+      "line": 1119,
+      "part": 26,
+      "parts": 26
+    }
+  },
+  {
+    "page": 192,
+    "session": 7,
+    "title": "D-7. 도마 자르기·조리대 조합·레시피 적용 (1/12)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: cutting_board_state:L2382, cutting_board_result:L2407, cutting_board_accepts:L2426, cutting_board_set_slot:L2436, cutting_board_spans:L2469, cutting_board_finish:L2500, cutting_board_step:L2546, cutting_board_split_piece:L2686, cutting_board_cut:L2735, cutting_board_handle_input:L2785, cooking_table_containers:L3103, cooking_table_recipes:L3112, cooking_table_match:L3180, cooking_table_result_id:L3217, cooking_table_cook:L3451, cooking_table_accept:L3415, cooking_table_handle_input:L3485, recipe_book_apply:L4119",
+      "line": 1,
+      "part": 1,
+      "parts": 12
+    }
+  },
+  {
+    "page": 193,
+    "session": 7,
+    "title": "D-7. 도마 자르기·조리대 조합·레시피 적용 (2/12)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: cutting_board_state:L2382, cutting_board_result:L2407, cutting_board_accepts:L2426, cutting_board_set_slot:L2436, cutting_board_spans:L2469, cutting_board_finish:L2500, cutting_board_step:L2546, cutting_board_split_piece:L2686, cutting_board_cut:L2735, cutting_board_handle_input:L2785, cooking_table_containers:L3103, cooking_table_recipes:L3112, cooking_table_match:L3180, cooking_table_result_id:L3217, cooking_table_cook:L3451, cooking_table_accept:L3415, cooking_table_handle_input:L3485, recipe_book_apply:L4119",
+      "line": 46,
+      "part": 2,
+      "parts": 12
+    }
+  },
+  {
+    "page": 194,
+    "session": 7,
+    "title": "D-7. 도마 자르기·조리대 조합·레시피 적용 (3/12)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: cutting_board_state:L2382, cutting_board_result:L2407, cutting_board_accepts:L2426, cutting_board_set_slot:L2436, cutting_board_spans:L2469, cutting_board_finish:L2500, cutting_board_step:L2546, cutting_board_split_piece:L2686, cutting_board_cut:L2735, cutting_board_handle_input:L2785, cooking_table_containers:L3103, cooking_table_recipes:L3112, cooking_table_match:L3180, cooking_table_result_id:L3217, cooking_table_cook:L3451, cooking_table_accept:L3415, cooking_table_handle_input:L3485, recipe_book_apply:L4119",
+      "line": 91,
+      "part": 3,
+      "parts": 12
+    }
+  },
+  {
+    "page": 195,
+    "session": 7,
+    "title": "D-7. 도마 자르기·조리대 조합·레시피 적용 (4/12)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: cutting_board_state:L2382, cutting_board_result:L2407, cutting_board_accepts:L2426, cutting_board_set_slot:L2436, cutting_board_spans:L2469, cutting_board_finish:L2500, cutting_board_step:L2546, cutting_board_split_piece:L2686, cutting_board_cut:L2735, cutting_board_handle_input:L2785, cooking_table_containers:L3103, cooking_table_recipes:L3112, cooking_table_match:L3180, cooking_table_result_id:L3217, cooking_table_cook:L3451, cooking_table_accept:L3415, cooking_table_handle_input:L3485, recipe_book_apply:L4119",
+      "line": 136,
+      "part": 4,
+      "parts": 12
+    }
+  },
+  {
+    "page": 196,
+    "session": 7,
+    "title": "D-7. 도마 자르기·조리대 조합·레시피 적용 (5/12)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: cutting_board_state:L2382, cutting_board_result:L2407, cutting_board_accepts:L2426, cutting_board_set_slot:L2436, cutting_board_spans:L2469, cutting_board_finish:L2500, cutting_board_step:L2546, cutting_board_split_piece:L2686, cutting_board_cut:L2735, cutting_board_handle_input:L2785, cooking_table_containers:L3103, cooking_table_recipes:L3112, cooking_table_match:L3180, cooking_table_result_id:L3217, cooking_table_cook:L3451, cooking_table_accept:L3415, cooking_table_handle_input:L3485, recipe_book_apply:L4119",
+      "line": 181,
+      "part": 5,
+      "parts": 12
+    }
+  },
+  {
+    "page": 197,
+    "session": 7,
+    "title": "D-7. 도마 자르기·조리대 조합·레시피 적용 (6/12)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: cutting_board_state:L2382, cutting_board_result:L2407, cutting_board_accepts:L2426, cutting_board_set_slot:L2436, cutting_board_spans:L2469, cutting_board_finish:L2500, cutting_board_step:L2546, cutting_board_split_piece:L2686, cutting_board_cut:L2735, cutting_board_handle_input:L2785, cooking_table_containers:L3103, cooking_table_recipes:L3112, cooking_table_match:L3180, cooking_table_result_id:L3217, cooking_table_cook:L3451, cooking_table_accept:L3415, cooking_table_handle_input:L3485, recipe_book_apply:L4119",
+      "line": 226,
+      "part": 6,
+      "parts": 12
+    }
+  },
+  {
+    "page": 198,
+    "session": 7,
+    "title": "D-7. 도마 자르기·조리대 조합·레시피 적용 (7/12)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: cutting_board_state:L2382, cutting_board_result:L2407, cutting_board_accepts:L2426, cutting_board_set_slot:L2436, cutting_board_spans:L2469, cutting_board_finish:L2500, cutting_board_step:L2546, cutting_board_split_piece:L2686, cutting_board_cut:L2735, cutting_board_handle_input:L2785, cooking_table_containers:L3103, cooking_table_recipes:L3112, cooking_table_match:L3180, cooking_table_result_id:L3217, cooking_table_cook:L3451, cooking_table_accept:L3415, cooking_table_handle_input:L3485, recipe_book_apply:L4119",
+      "line": 271,
+      "part": 7,
+      "parts": 12
+    }
+  },
+  {
+    "page": 199,
+    "session": 7,
+    "title": "D-7. 도마 자르기·조리대 조합·레시피 적용 (8/12)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: cutting_board_state:L2382, cutting_board_result:L2407, cutting_board_accepts:L2426, cutting_board_set_slot:L2436, cutting_board_spans:L2469, cutting_board_finish:L2500, cutting_board_step:L2546, cutting_board_split_piece:L2686, cutting_board_cut:L2735, cutting_board_handle_input:L2785, cooking_table_containers:L3103, cooking_table_recipes:L3112, cooking_table_match:L3180, cooking_table_result_id:L3217, cooking_table_cook:L3451, cooking_table_accept:L3415, cooking_table_handle_input:L3485, recipe_book_apply:L4119",
+      "line": 316,
+      "part": 8,
+      "parts": 12
+    }
+  },
+  {
+    "page": 200,
+    "session": 7,
+    "title": "D-7. 도마 자르기·조리대 조합·레시피 적용 (9/12)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: cutting_board_state:L2382, cutting_board_result:L2407, cutting_board_accepts:L2426, cutting_board_set_slot:L2436, cutting_board_spans:L2469, cutting_board_finish:L2500, cutting_board_step:L2546, cutting_board_split_piece:L2686, cutting_board_cut:L2735, cutting_board_handle_input:L2785, cooking_table_containers:L3103, cooking_table_recipes:L3112, cooking_table_match:L3180, cooking_table_result_id:L3217, cooking_table_cook:L3451, cooking_table_accept:L3415, cooking_table_handle_input:L3485, recipe_book_apply:L4119",
+      "line": 361,
+      "part": 9,
+      "parts": 12
+    }
+  },
+  {
+    "page": 201,
+    "session": 7,
+    "title": "D-7. 도마 자르기·조리대 조합·레시피 적용 (10/12)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: cutting_board_state:L2382, cutting_board_result:L2407, cutting_board_accepts:L2426, cutting_board_set_slot:L2436, cutting_board_spans:L2469, cutting_board_finish:L2500, cutting_board_step:L2546, cutting_board_split_piece:L2686, cutting_board_cut:L2735, cutting_board_handle_input:L2785, cooking_table_containers:L3103, cooking_table_recipes:L3112, cooking_table_match:L3180, cooking_table_result_id:L3217, cooking_table_cook:L3451, cooking_table_accept:L3415, cooking_table_handle_input:L3485, recipe_book_apply:L4119",
+      "line": 406,
+      "part": 10,
+      "parts": 12
+    }
+  },
+  {
+    "page": 202,
+    "session": 7,
+    "title": "D-7. 도마 자르기·조리대 조합·레시피 적용 (11/12)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: cutting_board_state:L2382, cutting_board_result:L2407, cutting_board_accepts:L2426, cutting_board_set_slot:L2436, cutting_board_spans:L2469, cutting_board_finish:L2500, cutting_board_step:L2546, cutting_board_split_piece:L2686, cutting_board_cut:L2735, cutting_board_handle_input:L2785, cooking_table_containers:L3103, cooking_table_recipes:L3112, cooking_table_match:L3180, cooking_table_result_id:L3217, cooking_table_cook:L3451, cooking_table_accept:L3415, cooking_table_handle_input:L3485, recipe_book_apply:L4119",
+      "line": 450,
+      "part": 11,
+      "parts": 12
+    }
+  },
+  {
+    "page": 203,
+    "session": 7,
+    "title": "D-7. 도마 자르기·조리대 조합·레시피 적용 (12/12)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_inventory/scr_inventory.gml",
+      "scope": "완전한 함수 선택: cutting_board_state:L2382, cutting_board_result:L2407, cutting_board_accepts:L2426, cutting_board_set_slot:L2436, cutting_board_spans:L2469, cutting_board_finish:L2500, cutting_board_step:L2546, cutting_board_split_piece:L2686, cutting_board_cut:L2735, cutting_board_handle_input:L2785, cooking_table_containers:L3103, cooking_table_recipes:L3112, cooking_table_match:L3180, cooking_table_result_id:L3217, cooking_table_cook:L3451, cooking_table_accept:L3415, cooking_table_handle_input:L3485, recipe_book_apply:L4119",
+      "line": 495,
+      "part": 12,
+      "parts": 12
+    }
+  },
+  {
+    "page": 204,
+    "session": 8,
+    "title": "8차시 · 맵·아이템과 마감",
+    "original": [
+      1,
+      1
+    ],
+    "code": null
+  },
+  {
+    "page": 205,
+    "session": 8,
+    "title": "이 문서의 뼈대: 8차시",
+    "original": [
+      1,
+      2
+    ],
+    "code": null
+  },
+  {
+    "page": 206,
+    "session": 8,
+    "title": "3부. 구현: 맵·아이템",
+    "original": [
+      1,
+      3
+    ],
+    "code": null
+  },
+  {
+    "page": 207,
+    "session": 8,
+    "title": "12. 사이클 ① 지금과 만들 것",
+    "original": [
+      1,
+      4
+    ],
+    "code": null
+  },
+  {
+    "page": 208,
+    "session": 8,
+    "title": "12. 구현: ① 맵·광석·화로·건물",
+    "original": [
+      1,
+      5
+    ],
+    "code": null
+  },
+  {
+    "page": 209,
+    "session": 8,
+    "title": "12. 사이클 ① 받은 코드·선택",
+    "original": [
+      1,
+      6
+    ],
+    "code": null
+  },
+  {
+    "page": 210,
+    "session": 8,
+    "title": "13. 맵·아이템 실행 확인",
+    "original": [
+      1,
+      7
+    ],
+    "code": null
+  },
+  {
+    "page": 211,
+    "session": 8,
+    "title": "4부. 게임성: 마감",
+    "original": [
+      1,
+      8
+    ],
+    "code": null
+  },
+  {
+    "page": 212,
+    "session": 8,
+    "title": "14. 플레이 점검과 마감 기록",
+    "original": [
+      1,
+      9
+    ],
+    "code": null
+  },
+  {
+    "page": 213,
+    "session": 8,
+    "title": "12. 구현: ② 마감과 기능 연결 점검",
+    "original": [
+      1,
+      10
+    ],
+    "code": null
+  },
+  {
+    "page": 214,
+    "session": 8,
+    "title": "14. 마감 코드와 고른 이유",
+    "original": [
+      1,
+      11
+    ],
+    "code": null
+  },
+  {
+    "page": 215,
+    "session": 8,
+    "title": "14. 마감 후 확인",
+    "original": [
+      1,
+      12
+    ],
+    "code": null
+  },
+  {
+    "page": 216,
+    "session": 8,
+    "title": "8차시 부록",
+    "original": [
+      1,
+      13
+    ],
+    "code": null
+  },
+  {
+    "page": 217,
+    "session": 8,
+    "title": "부록 A·B. AI 사용과 변경 기록",
+    "original": [
+      1,
+      14
+    ],
+    "code": null
+  },
+  {
+    "page": 218,
+    "session": 8,
+    "title": "부록 C. 문제 해결·확인 기록",
+    "original": [
+      1,
+      15
+    ],
+    "code": null
+  },
+  {
+    "page": 219,
+    "session": 8,
+    "title": "D-①. 맵·제련 코드 목록",
+    "original": [
+      1,
+      16
+    ],
+    "code": null
+  },
+  {
+    "page": 220,
+    "session": 8,
+    "title": "D-②. 건축·마감 코드 목록",
+    "original": [
+      1,
+      17
+    ],
+    "code": null
+  },
+  {
+    "page": 221,
+    "session": 8,
+    "title": "실행 사진 기록 · 시설별 전용 창",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 222,
+    "session": 8,
+    "title": "실행 사진 기록 · 상자와 제작대",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 223,
+    "session": 8,
+    "title": "실행 사진 기록 · 구리와 철 광석",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 224,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (1/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 20
+    }
+  },
+  {
+    "page": 225,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (2/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 46,
+      "part": 2,
+      "parts": 20
+    }
+  },
+  {
+    "page": 226,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (3/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 91,
+      "part": 3,
+      "parts": 20
+    }
+  },
+  {
+    "page": 227,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (4/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 136,
+      "part": 4,
+      "parts": 20
+    }
+  },
+  {
+    "page": 228,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (5/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 181,
+      "part": 5,
+      "parts": 20
+    }
+  },
+  {
+    "page": 229,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (6/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 226,
+      "part": 6,
+      "parts": 20
+    }
+  },
+  {
+    "page": 230,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (7/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 271,
+      "part": 7,
+      "parts": 20
+    }
+  },
+  {
+    "page": 231,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (8/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 316,
+      "part": 8,
+      "parts": 20
+    }
+  },
+  {
+    "page": 232,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (9/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 361,
+      "part": 9,
+      "parts": 20
+    }
+  },
+  {
+    "page": 233,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (10/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 406,
+      "part": 10,
+      "parts": 20
+    }
+  },
+  {
+    "page": 234,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (11/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 451,
+      "part": 11,
+      "parts": 20
+    }
+  },
+  {
+    "page": 235,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (12/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 496,
+      "part": 12,
+      "parts": 20
+    }
+  },
+  {
+    "page": 236,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (13/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 541,
+      "part": 13,
+      "parts": 20
+    }
+  },
+  {
+    "page": 237,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (14/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 586,
+      "part": 14,
+      "parts": 20
+    }
+  },
+  {
+    "page": 238,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (15/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 631,
+      "part": 15,
+      "parts": 20
+    }
+  },
+  {
+    "page": 239,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (16/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 676,
+      "part": 16,
+      "parts": 20
+    }
+  },
+  {
+    "page": 240,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (17/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 721,
+      "part": 17,
+      "parts": 20
+    }
+  },
+  {
+    "page": 241,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (18/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 766,
+      "part": 18,
+      "parts": 20
+    }
+  },
+  {
+    "page": 242,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (19/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 811,
+      "part": 19,
+      "parts": 20
+    }
+  },
+  {
+    "page": 243,
+    "session": 8,
+    "title": "D-8. 세계 생성·캐시·복원 (20/20)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_world/scr_wild_world.gml",
+      "scope": "파일 전체",
+      "line": 855,
+      "part": 20,
+      "parts": 20
+    }
+  },
+  {
+    "page": 244,
+    "session": 8,
+    "title": "D-8. 바이옴과 실제 자원 밀도 (1/4)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_biomes/scr_wild_biomes.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 4
+    }
+  },
+  {
+    "page": 245,
+    "session": 8,
+    "title": "D-8. 바이옴과 실제 자원 밀도 (2/4)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_biomes/scr_wild_biomes.gml",
+      "scope": "파일 전체",
+      "line": 46,
+      "part": 2,
+      "parts": 4
+    }
+  },
+  {
+    "page": 246,
+    "session": 8,
+    "title": "D-8. 바이옴과 실제 자원 밀도 (3/4)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_biomes/scr_wild_biomes.gml",
+      "scope": "파일 전체",
+      "line": 91,
+      "part": 3,
+      "parts": 4
+    }
+  },
+  {
+    "page": 247,
+    "session": 8,
+    "title": "D-8. 바이옴과 실제 자원 밀도 (4/4)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_wild_biomes/scr_wild_biomes.gml",
+      "scope": "파일 전체",
+      "line": 136,
+      "part": 4,
+      "parts": 4
+    }
+  },
+  {
+    "page": 248,
+    "session": 8,
+    "title": "D-8. 화로 제련과 전용 창 (1/11)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_furnace/scr_furnace.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 11
+    }
+  },
+  {
+    "page": 249,
+    "session": 8,
+    "title": "D-8. 화로 제련과 전용 창 (2/11)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_furnace/scr_furnace.gml",
+      "scope": "파일 전체",
+      "line": 46,
+      "part": 2,
+      "parts": 11
+    }
+  },
+  {
+    "page": 250,
+    "session": 8,
+    "title": "D-8. 화로 제련과 전용 창 (3/11)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_furnace/scr_furnace.gml",
+      "scope": "파일 전체",
+      "line": 91,
+      "part": 3,
+      "parts": 11
+    }
+  },
+  {
+    "page": 251,
+    "session": 8,
+    "title": "D-8. 화로 제련과 전용 창 (4/11)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_furnace/scr_furnace.gml",
+      "scope": "파일 전체",
+      "line": 136,
+      "part": 4,
+      "parts": 11
+    }
+  },
+  {
+    "page": 252,
+    "session": 8,
+    "title": "D-8. 화로 제련과 전용 창 (5/11)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_furnace/scr_furnace.gml",
+      "scope": "파일 전체",
+      "line": 181,
+      "part": 5,
+      "parts": 11
+    }
+  },
+  {
+    "page": 253,
+    "session": 8,
+    "title": "D-8. 화로 제련과 전용 창 (6/11)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_furnace/scr_furnace.gml",
+      "scope": "파일 전체",
+      "line": 226,
+      "part": 6,
+      "parts": 11
+    }
+  },
+  {
+    "page": 254,
+    "session": 8,
+    "title": "D-8. 화로 제련과 전용 창 (7/11)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_furnace/scr_furnace.gml",
+      "scope": "파일 전체",
+      "line": 271,
+      "part": 7,
+      "parts": 11
+    }
+  },
+  {
+    "page": 255,
+    "session": 8,
+    "title": "D-8. 화로 제련과 전용 창 (8/11)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_furnace/scr_furnace.gml",
+      "scope": "파일 전체",
+      "line": 316,
+      "part": 8,
+      "parts": 11
+    }
+  },
+  {
+    "page": 256,
+    "session": 8,
+    "title": "D-8. 화로 제련과 전용 창 (9/11)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_furnace/scr_furnace.gml",
+      "scope": "파일 전체",
+      "line": 361,
+      "part": 9,
+      "parts": 11
+    }
+  },
+  {
+    "page": 257,
+    "session": 8,
+    "title": "D-8. 화로 제련과 전용 창 (10/11)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_furnace/scr_furnace.gml",
+      "scope": "파일 전체",
+      "line": 406,
+      "part": 10,
+      "parts": 11
+    }
+  },
+  {
+    "page": 258,
+    "session": 8,
+    "title": "D-8. 화로 제련과 전용 창 (11/11)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_furnace/scr_furnace.gml",
+      "scope": "파일 전체",
+      "line": 451,
+      "part": 11,
+      "parts": 11
+    }
+  },
+  {
+    "page": 259,
+    "session": 8,
+    "title": "D-8. 건설·설치·저장 함수 (1/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_building/scr_building.gml",
+      "scope": "완전한 함수 선택: building_blueprints:L35, building_snapshot:L154, building_restore:L164, building_construct:L709, placeable_save_record:L983, placeable_at_cell:L1087, placeable_place:L1236, placeable_hit:L1260",
+      "line": 1,
+      "part": 1,
+      "parts": 5
+    }
+  },
+  {
+    "page": 260,
+    "session": 8,
+    "title": "D-8. 건설·설치·저장 함수 (2/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_building/scr_building.gml",
+      "scope": "완전한 함수 선택: building_blueprints:L35, building_snapshot:L154, building_restore:L164, building_construct:L709, placeable_save_record:L983, placeable_at_cell:L1087, placeable_place:L1236, placeable_hit:L1260",
+      "line": 46,
+      "part": 2,
+      "parts": 5
+    }
+  },
+  {
+    "page": 261,
+    "session": 8,
+    "title": "D-8. 건설·설치·저장 함수 (3/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_building/scr_building.gml",
+      "scope": "완전한 함수 선택: building_blueprints:L35, building_snapshot:L154, building_restore:L164, building_construct:L709, placeable_save_record:L983, placeable_at_cell:L1087, placeable_place:L1236, placeable_hit:L1260",
+      "line": 90,
+      "part": 3,
+      "parts": 5
+    }
+  },
+  {
+    "page": 262,
+    "session": 8,
+    "title": "D-8. 건설·설치·저장 함수 (4/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_building/scr_building.gml",
+      "scope": "완전한 함수 선택: building_blueprints:L35, building_snapshot:L154, building_restore:L164, building_construct:L709, placeable_save_record:L983, placeable_at_cell:L1087, placeable_place:L1236, placeable_hit:L1260",
+      "line": 135,
+      "part": 4,
+      "parts": 5
+    }
+  },
+  {
+    "page": 263,
+    "session": 8,
+    "title": "D-8. 건설·설치·저장 함수 (5/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_building/scr_building.gml",
+      "scope": "완전한 함수 선택: building_blueprints:L35, building_snapshot:L154, building_restore:L164, building_construct:L709, placeable_save_record:L983, placeable_at_cell:L1087, placeable_place:L1236, placeable_hit:L1260",
+      "line": 180,
+      "part": 5,
+      "parts": 5
+    }
+  },
+  {
+    "page": 264,
+    "session": 8,
+    "title": "D-8. 식당 출입·저장 위치 (1/2)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant/scr_restaurant.gml",
+      "scope": "완전한 함수 선택: restaurant_try_door:L216, restaurant_enter:L275, restaurant_exit:L291, restaurant_save_position:L362, restaurant_inside_camera:L424",
+      "line": 1,
+      "part": 1,
+      "parts": 2
+    }
+  },
+  {
+    "page": 265,
+    "session": 8,
+    "title": "D-8. 식당 출입·저장 위치 (2/2)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_restaurant/scr_restaurant.gml",
+      "scope": "완전한 함수 선택: restaurant_try_door:L216, restaurant_enter:L275, restaurant_exit:L291, restaurant_save_position:L362, restaurant_inside_camera:L424",
+      "line": 46,
+      "part": 2,
+      "parts": 2
+    }
+  },
+  {
+    "page": 266,
+    "session": 9,
+    "title": "9차시 · 게임성 ②",
+    "original": [
+      2,
+      1
+    ],
+    "code": null
+  },
+  {
+    "page": 267,
+    "session": 9,
+    "title": "이 문서의 뼈대: 9차시",
+    "original": [
+      2,
+      2
+    ],
+    "code": null
+  },
+  {
+    "page": 268,
+    "session": 9,
+    "title": "4부. 게임성: 수치와 검증",
+    "original": [
+      2,
+      3
+    ],
+    "code": null
+  },
+  {
+    "page": 269,
+    "session": 9,
+    "title": "15. 기획과 현재 규칙 비교",
+    "original": [
+      2,
+      4
+    ],
+    "code": null
+  },
+  {
+    "page": 270,
+    "session": 9,
+    "title": "12. 구현: 규칙 확인·밸런스 위치 정리",
+    "original": [
+      2,
+      5
+    ],
+    "code": null
+  },
+  {
+    "page": 271,
+    "session": 9,
+    "title": "15. 받은 코드와 판단",
+    "original": [
+      2,
+      6
+    ],
+    "code": null
+  },
+  {
+    "page": 272,
+    "session": 9,
+    "title": "15. 규칙 확인 결과",
+    "original": [
+      2,
+      7
+    ],
+    "code": null
+  },
+  {
+    "page": 273,
+    "session": 9,
+    "title": "15. 목표와 실제 실행 기록",
+    "original": [
+      2,
+      8
+    ],
+    "code": null
+  },
+  {
+    "page": 274,
+    "session": 9,
+    "title": "15. 실제로 바뀐 숫자와 이유",
+    "original": [
+      2,
+      9
+    ],
+    "code": null
+  },
+  {
+    "page": 275,
+    "session": 9,
+    "title": "9차시 부록",
+    "original": [
+      2,
+      10
+    ],
+    "code": null
+  },
+  {
+    "page": 276,
+    "session": 9,
+    "title": "부록 A·B. AI 사용과 변경 기록",
+    "original": [
+      2,
+      11
+    ],
+    "code": null
+  },
+  {
+    "page": 277,
+    "session": 9,
+    "title": "부록 C. 문제 해결·확인 기록",
+    "original": [
+      2,
+      12
+    ],
+    "code": null
+  },
+  {
+    "page": 278,
+    "session": 9,
+    "title": "D-①. 규칙·수치 원문",
+    "original": [
+      2,
+      13
+    ],
+    "code": null
+  },
+  {
+    "page": 279,
+    "session": 9,
+    "title": "D-②. 마지막에 유지한 밸런스",
+    "original": [
+      2,
+      14
+    ],
+    "code": null
+  },
+  {
+    "page": 280,
+    "session": 9,
+    "title": "D-9. 슬라임·스폰·피해·부활 (1/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_monsters/scr_monsters.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 10
+    }
+  },
+  {
+    "page": 281,
+    "session": 9,
+    "title": "D-9. 슬라임·스폰·피해·부활 (2/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_monsters/scr_monsters.gml",
+      "scope": "파일 전체",
+      "line": 46,
+      "part": 2,
+      "parts": 10
+    }
+  },
+  {
+    "page": 282,
+    "session": 9,
+    "title": "D-9. 슬라임·스폰·피해·부활 (3/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_monsters/scr_monsters.gml",
+      "scope": "파일 전체",
+      "line": 91,
+      "part": 3,
+      "parts": 10
+    }
+  },
+  {
+    "page": 283,
+    "session": 9,
+    "title": "D-9. 슬라임·스폰·피해·부활 (4/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_monsters/scr_monsters.gml",
+      "scope": "파일 전체",
+      "line": 136,
+      "part": 4,
+      "parts": 10
+    }
+  },
+  {
+    "page": 284,
+    "session": 9,
+    "title": "D-9. 슬라임·스폰·피해·부활 (5/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_monsters/scr_monsters.gml",
+      "scope": "파일 전체",
+      "line": 181,
+      "part": 5,
+      "parts": 10
+    }
+  },
+  {
+    "page": 285,
+    "session": 9,
+    "title": "D-9. 슬라임·스폰·피해·부활 (6/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_monsters/scr_monsters.gml",
+      "scope": "파일 전체",
+      "line": 226,
+      "part": 6,
+      "parts": 10
+    }
+  },
+  {
+    "page": 286,
+    "session": 9,
+    "title": "D-9. 슬라임·스폰·피해·부활 (7/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_monsters/scr_monsters.gml",
+      "scope": "파일 전체",
+      "line": 271,
+      "part": 7,
+      "parts": 10
+    }
+  },
+  {
+    "page": 287,
+    "session": 9,
+    "title": "D-9. 슬라임·스폰·피해·부활 (8/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_monsters/scr_monsters.gml",
+      "scope": "파일 전체",
+      "line": 316,
+      "part": 8,
+      "parts": 10
+    }
+  },
+  {
+    "page": 288,
+    "session": 9,
+    "title": "D-9. 슬라임·스폰·피해·부활 (9/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_monsters/scr_monsters.gml",
+      "scope": "파일 전체",
+      "line": 361,
+      "part": 9,
+      "parts": 10
+    }
+  },
+  {
+    "page": 289,
+    "session": 9,
+    "title": "D-9. 슬라임·스폰·피해·부활 (10/10)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_monsters/scr_monsters.gml",
+      "scope": "파일 전체",
+      "line": 406,
+      "part": 10,
+      "parts": 10
+    }
+  },
+  {
+    "page": 290,
+    "session": 9,
+    "title": "D-9. 플레이어 생존·음식·성장 수치 (1/2)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_ui_anim/scr_ui_anim.gml",
+      "scope": "완전한 함수 선택: player_stats_defaults:L249, player_stats_hunger_rules:L261, player_stats_tick:L275, player_stats_food:L293, player_stats_xp_needed:L354, player_stats_add_xp:L426",
+      "line": 1,
+      "part": 1,
+      "parts": 2
+    }
+  },
+  {
+    "page": 291,
+    "session": 9,
+    "title": "D-9. 플레이어 생존·음식·성장 수치 (2/2)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_ui_anim/scr_ui_anim.gml",
+      "scope": "완전한 함수 선택: player_stats_defaults:L249, player_stats_hunger_rules:L261, player_stats_tick:L275, player_stats_food:L293, player_stats_xp_needed:L354, player_stats_add_xp:L426",
+      "line": 46,
+      "part": 2,
+      "parts": 2
+    }
+  },
+  {
+    "page": 292,
+    "session": 10,
+    "title": "10차시 · 게임성 ③",
+    "original": [
+      3,
+      1
+    ],
+    "code": null
+  },
+  {
+    "page": 293,
+    "session": 10,
+    "title": "이 문서의 뼈대: 10차시",
+    "original": [
+      3,
+      2
+    ],
+    "code": null
+  },
+  {
+    "page": 294,
+    "session": 10,
+    "title": "4부. 게임성: 의견과 마무리",
+    "original": [
+      3,
+      3
+    ],
+    "code": null
+  },
+  {
+    "page": 295,
+    "session": 10,
+    "title": "14. 실제 플레이 피드백",
+    "original": [
+      3,
+      4
+    ],
+    "code": null
+  },
+  {
+    "page": 296,
+    "session": 10,
+    "title": "15. 피드백 이후 숫자 판단",
+    "original": [
+      3,
+      5
+    ],
+    "code": null
+  },
+  {
+    "page": 297,
+    "session": 10,
+    "title": "16. 연출: 목표를 읽히게 하는 개선안",
+    "original": [
+      3,
+      6
+    ],
+    "code": null
+  },
+  {
+    "page": 298,
+    "session": 10,
+    "title": "12. 구현: 목표를 읽히게 하는 연출 개선 사양",
+    "original": [
+      3,
+      7
+    ],
+    "code": null
+  },
+  {
+    "page": 299,
+    "session": 10,
+    "title": "16. 받은 것과 고르고 고치기",
+    "original": [
+      3,
+      8
+    ],
+    "code": null
+  },
+  {
+    "page": 300,
+    "session": 10,
+    "title": "16. 현재 연출과 개선 후 확인 계획",
+    "original": [
+      3,
+      9
+    ],
+    "code": null
+  },
+  {
+    "page": 301,
+    "session": 10,
+    "title": "13. 최종 실행 화면과 목표 대조",
+    "original": [
+      3,
+      10
+    ],
+    "code": null
+  },
+  {
+    "page": 302,
+    "session": 10,
+    "title": "10차시 부록",
+    "original": [
+      3,
+      11
+    ],
+    "code": null
+  },
+  {
+    "page": 303,
+    "session": 10,
+    "title": "부록 A·B. AI 사용과 변경 기록",
+    "original": [
+      3,
+      12
+    ],
+    "code": null
+  },
+  {
+    "page": 304,
+    "session": 10,
+    "title": "부록 C. 문제 해결·확인 기록",
+    "original": [
+      3,
+      13
+    ],
+    "code": null
+  },
+  {
+    "page": 305,
+    "session": 10,
+    "title": "D-①. 직접 바꾼 숫자 기록",
+    "original": [
+      3,
+      14
+    ],
+    "code": null
+  },
+  {
+    "page": 306,
+    "session": 10,
+    "title": "D-②. 연출과 최종 상태 원문",
+    "original": [
+      3,
+      15
+    ],
+    "code": null
+  },
+  {
+    "page": 307,
+    "session": 10,
+    "title": "실행 사진 기록 · 설정 창의 정보 구조",
+    "original": null,
+    "code": null
+  },
+  {
+    "page": 308,
+    "session": 10,
+    "title": "D-10. 조작 안내와 단축키 (1/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_controls/scr_controls.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 5
+    }
+  },
+  {
+    "page": 309,
+    "session": 10,
+    "title": "D-10. 조작 안내와 단축키 (2/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_controls/scr_controls.gml",
+      "scope": "파일 전체",
+      "line": 46,
+      "part": 2,
+      "parts": 5
+    }
+  },
+  {
+    "page": 310,
+    "session": 10,
+    "title": "D-10. 조작 안내와 단축키 (3/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_controls/scr_controls.gml",
+      "scope": "파일 전체",
+      "line": 91,
+      "part": 3,
+      "parts": 5
+    }
+  },
+  {
+    "page": 311,
+    "session": 10,
+    "title": "D-10. 조작 안내와 단축키 (4/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_controls/scr_controls.gml",
+      "scope": "파일 전체",
+      "line": 135,
+      "part": 4,
+      "parts": 5
+    }
+  },
+  {
+    "page": 312,
+    "session": 10,
+    "title": "D-10. 조작 안내와 단축키 (5/5)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_controls/scr_controls.gml",
+      "scope": "파일 전체",
+      "line": 178,
+      "part": 5,
+      "parts": 5
+    }
+  },
+  {
+    "page": 313,
+    "session": 10,
+    "title": "D-10. 가림 투시 효과 (1/4)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_see_through/scr_see_through.gml",
+      "scope": "파일 전체",
+      "line": 1,
+      "part": 1,
+      "parts": 4
+    }
+  },
+  {
+    "page": 314,
+    "session": 10,
+    "title": "D-10. 가림 투시 효과 (2/4)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_see_through/scr_see_through.gml",
+      "scope": "파일 전체",
+      "line": 46,
+      "part": 2,
+      "parts": 4
+    }
+  },
+  {
+    "page": 315,
+    "session": 10,
+    "title": "D-10. 가림 투시 효과 (3/4)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_see_through/scr_see_through.gml",
+      "scope": "파일 전체",
+      "line": 91,
+      "part": 3,
+      "parts": 4
+    }
+  },
+  {
+    "page": 316,
+    "session": 10,
+    "title": "D-10. 가림 투시 효과 (4/4)",
+    "original": null,
+    "code": {
+      "path": "scripts/scr_see_through/scr_see_through.gml",
+      "scope": "파일 전체",
+      "line": 136,
+      "part": 4,
+      "parts": 4
+    }
+  }
+]

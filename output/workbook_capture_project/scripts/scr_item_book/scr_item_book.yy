@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_item_book",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_item_book",
+  "parent":{
+    "name":"item_book",
+    "path":"folders/Scripts/item_book.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

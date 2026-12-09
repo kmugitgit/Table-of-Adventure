@@ -1,0 +1,163 @@
+{
+  "counts": {
+    "objects": 105,
+    "rooms": 3,
+    "scripts": 36,
+    "shaders": 7,
+    "sounds": 23,
+    "sprites": 98,
+    "tilesets": 9
+  },
+  "sprites": {
+    "spr_main_chracter": {
+      "width": 64,
+      "height": 64,
+      "frames": 52,
+      "fps": 10.0,
+      "origin": [
+        32,
+        32
+      ]
+    },
+    "spr_GreenSlime": {
+      "width": 20,
+      "height": 21,
+      "frames": 12,
+      "fps": 10.0,
+      "origin": [
+        10,
+        10
+      ]
+    },
+    "spr_HeartBeet_crop": {
+      "width": 16,
+      "height": 16,
+      "frames": 4,
+      "fps": 10.0,
+      "origin": [
+        8,
+        8
+      ]
+    },
+    "spr_HeartBeet": {
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "fps": 5.0,
+      "origin": [
+        16,
+        16
+      ]
+    },
+    "spr_wooden_hoe": {
+      "width": 32,
+      "height": 32,
+      "frames": 2,
+      "fps": 5.0,
+      "origin": [
+        16,
+        16
+      ]
+    },
+    "spr_wooden_fishing_rod": {
+      "width": 32,
+      "height": 32,
+      "frames": 4,
+      "fps": 10.0,
+      "origin": [
+        16,
+        16
+      ]
+    },
+    "spr_raw_copper": {
+      "width": 32,
+      "height": 32,
+      "frames": 2,
+      "fps": 10.0,
+      "origin": [
+        16,
+        16
+      ]
+    },
+    "spr_raw_iron": {
+      "width": 32,
+      "height": 32,
+      "frames": 2,
+      "fps": 10.0,
+      "origin": [
+        16,
+        16
+      ]
+    },
+    "spr_copper_bar": {
+      "width": 32,
+      "height": 32,
+      "frames": 2,
+      "fps": 10.0,
+      "origin": [
+        16,
+        16
+      ]
+    },
+    "spr_iron_bar": {
+      "width": 32,
+      "height": 32,
+      "frames": 2,
+      "fps": 10.0,
+      "origin": [
+        16,
+        16
+      ]
+    },
+    "spr_title": {
+      "width": 1919,
+      "height": 1080,
+      "frames": 1,
+      "fps": 30.0,
+      "origin": [
+        0,
+        0
+      ]
+    },
+    "spr_restaurant": {
+      "width": 96,
+      "height": 96,
+      "frames": 1,
+      "fps": 0.0,
+      "origin": [
+        48,
+        48
+      ]
+    },
+    "spr_wooden_sword": {
+      "width": 32,
+      "height": 32,
+      "frames": 2,
+      "fps": 10.0,
+      "origin": [
+        16,
+        16
+      ]
+    }
+  },
+  "rooms": {
+    "rm_title": {
+      "Height": 1080,
+      "inheritRoomSettings": false,
+      "persistent": false,
+      "Width": 1920
+    },
+    "rm_survival": {
+      "Height": 7424,
+      "inheritRoomSettings": false,
+      "persistent": false,
+      "Width": 7424
+    },
+    "rm_restaurant_inside": {
+      "Height": 1920,
+      "inheritRoomSettings": false,
+      "persistent": false,
+      "Width": 3200
+    }
+  }
+}

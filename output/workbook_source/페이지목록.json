@@ -1,0 +1,307 @@
+[
+  {
+    "page": 1,
+    "session": 0,
+    "title": "최종결과 워크북"
+  },
+  {
+    "page": 2,
+    "session": 0,
+    "title": "목차와 작성 기준"
+  },
+  {
+    "page": 3,
+    "session": 1,
+    "title": "1. 게임 개요"
+  },
+  {
+    "page": 4,
+    "session": 1,
+    "title": "2. 레퍼런스 분석"
+  },
+  {
+    "page": 5,
+    "session": 1,
+    "title": "3. 세계관과 등장인물"
+  },
+  {
+    "page": 6,
+    "session": 1,
+    "title": "4. 한 판 흐름과 상태"
+  },
+  {
+    "page": 7,
+    "session": 1,
+    "title": "4. 게임 화면과 조작"
+  },
+  {
+    "page": 8,
+    "session": 1,
+    "title": "5. 주인공·적·장비와 기획 점검"
+  },
+  {
+    "page": 9,
+    "session": 2,
+    "title": "6. 게임 구조: 룸과 진행 사이클"
+  },
+  {
+    "page": 10,
+    "session": 2,
+    "title": "6. 오브젝트와 데이터 관계"
+  },
+  {
+    "page": 11,
+    "session": 2,
+    "title": "7. 스프라이트 목록"
+  },
+  {
+    "page": 12,
+    "session": 2,
+    "title": "8·9. 리소스 계획과 시작 숫자"
+  },
+  {
+    "page": 13,
+    "session": 3,
+    "title": "만든 그림 1. 주인공 시트"
+  },
+  {
+    "page": 14,
+    "session": 3,
+    "title": "만든 그림 2. 가공과 GameMaker 설정"
+  },
+  {
+    "page": 15,
+    "session": 3,
+    "title": "만든 그림 3. 적·작물·도구"
+  },
+  {
+    "page": 16,
+    "session": 3,
+    "title": "만든 그림 4. 건물과 UI / 부록 A·B"
+  },
+  {
+    "page": 17,
+    "session": 4,
+    "title": "12. 첫 코드 사이클: 주인공 이동"
+  },
+  {
+    "page": 18,
+    "session": 4,
+    "title": "12. 이동 코드와 고른 이유"
+  },
+  {
+    "page": 19,
+    "session": 4,
+    "title": "13. 이동·화면 검증 / 부록 A·C"
+  },
+  {
+    "page": 20,
+    "session": 4,
+    "title": "D-4. 방향·프레임 초기화"
+  },
+  {
+    "page": 21,
+    "session": 5,
+    "title": "11·12. 게임 화면: 타이틀과 메뉴"
+  },
+  {
+    "page": 22,
+    "session": 5,
+    "title": "11. 게임 HUD와 가방"
+  },
+  {
+    "page": 23,
+    "session": 5,
+    "title": "11. 도감과 발견 기록"
+  },
+  {
+    "page": 24,
+    "session": 5,
+    "title": "12·13. 저장과 일시정지"
+  },
+  {
+    "page": 25,
+    "session": 5,
+    "title": "D-5. 저장 데이터와 쓰기 검증 (1/2)"
+  },
+  {
+    "page": 26,
+    "session": 5,
+    "title": "D-5. 저장 데이터와 쓰기 검증 (2/2)"
+  },
+  {
+    "page": 27,
+    "session": 6,
+    "title": "만든 소리: 목록과 사용 순간"
+  },
+  {
+    "page": 28,
+    "session": 6,
+    "title": "12. 사이클 ① 소리 넣기"
+  },
+  {
+    "page": 29,
+    "session": 6,
+    "title": "12. 사이클 ② 게임 효과"
+  },
+  {
+    "page": 30,
+    "session": 6,
+    "title": "13. 소리·효과 검증 / 부록 A·C"
+  },
+  {
+    "page": 31,
+    "session": 7,
+    "title": "12. 이벤트 ① 채집·농사"
+  },
+  {
+    "page": 32,
+    "session": 7,
+    "title": "12. 이벤트 ② 낚시 상태 전환"
+  },
+  {
+    "page": 33,
+    "session": 7,
+    "title": "12. 이벤트 ③ 요리와 중간 재료"
+  },
+  {
+    "page": 34,
+    "session": 7,
+    "title": "12. 이벤트 ④ 식당 운영"
+  },
+  {
+    "page": 35,
+    "session": 7,
+    "title": "13. 이벤트 검증과 현재 범위"
+  },
+  {
+    "page": 36,
+    "session": 7,
+    "title": "D-7①. 야생 작물 성장"
+  },
+  {
+    "page": 37,
+    "session": 7,
+    "title": "D-7②. 나무 낚싯대 설정"
+  },
+  {
+    "page": 38,
+    "session": 7,
+    "title": "D-7③. 식당 판매 메뉴"
+  },
+  {
+    "page": 39,
+    "session": 8,
+    "title": "12. 맵·아이템 추가: 무엇을 마감했나"
+  },
+  {
+    "page": 40,
+    "session": 8,
+    "title": "12. 월드 생성·광맥·탐험 지도"
+  },
+  {
+    "page": 41,
+    "session": 8,
+    "title": "12. 원석을 주괴로: 화로"
+  },
+  {
+    "page": 42,
+    "session": 8,
+    "title": "12. 식당 건설과 내부 마감"
+  },
+  {
+    "page": 43,
+    "session": 8,
+    "title": "14. 플레이 점검과 마감 기록"
+  },
+  {
+    "page": 44,
+    "session": 8,
+    "title": "D-8①. 화로 레시피"
+  },
+  {
+    "page": 45,
+    "session": 8,
+    "title": "D-8②. 제련 시간과 출력 검사"
+  },
+  {
+    "page": 46,
+    "session": 8,
+    "title": "D-8③. 식당 설계도와 건설 재료"
+  },
+  {
+    "page": 47,
+    "session": 9,
+    "title": "15. 기획과 현재 규칙 비교"
+  },
+  {
+    "page": 48,
+    "session": 9,
+    "title": "15. 실제로 바뀐 숫자와 이유"
+  },
+  {
+    "page": 49,
+    "session": 9,
+    "title": "15. 숫자 한곳에 모으기와 검증"
+  },
+  {
+    "page": 50,
+    "session": 9,
+    "title": "15. 계산 검증 기록 · 플레이 기록과 구분"
+  },
+  {
+    "page": 51,
+    "session": 9,
+    "title": "15. 목표와 다음 밸런스 테스트"
+  },
+  {
+    "page": 52,
+    "session": 9,
+    "title": "D-9①. 슬라임 스폰 규칙"
+  },
+  {
+    "page": 53,
+    "session": 9,
+    "title": "D-9②. 허기·회복 규칙"
+  },
+  {
+    "page": 54,
+    "session": 10,
+    "title": "14. 실제 플레이 피드백"
+  },
+  {
+    "page": 55,
+    "session": 10,
+    "title": "15. 피드백 이후 숫자 판단"
+  },
+  {
+    "page": 56,
+    "session": 10,
+    "title": "16. 연출: 목표를 읽히게 하는 개선안"
+  },
+  {
+    "page": 57,
+    "session": 10,
+    "title": "16. 보이는 것: 구체적인 요청과 검증안"
+  },
+  {
+    "page": 58,
+    "session": 10,
+    "title": "13. 마지막 실행 화면과 목표 대조"
+  },
+  {
+    "page": 59,
+    "session": 10,
+    "title": "부록 A·B·C. 기록과 제출 상태"
+  },
+  {
+    "page": 60,
+    "session": 10,
+    "title": "D-10. 부활과 현재 종료 처리"
+  },
+  {
+    "page": 61,
+    "session": 0,
+    "title": "자료·검증 범위"
+  }
+]
