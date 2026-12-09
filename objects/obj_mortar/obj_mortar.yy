@@ -6,8 +6,8 @@
   "name":"obj_mortar",
   "overriddenProperties":[],
   "parent":{
-    "name":"kitchen",
-    "path":"folders/Objects/kitchen.yy",
+    "name":"object",
+    "path":"folders/Objects/object.yy",
   },
   "parentObjectId":null,
   "persistent":false,
@@ -27,10 +27,7 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":{
-    "name":"spr_mortar",
-    "path":"sprites/spr_mortar/spr_mortar.yy",
-  },
+  "spriteId":null,
   "spriteMaskId":null,
   "visible":true,
 }

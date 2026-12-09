@@ -55,7 +55,7 @@ var escape_closed_window = escape_pressed && menu_page == TitleMenuPage.Playing 
     && ui_escape_close_window(minimap_was_open);
 var pause_pressed = escape_pressed && !escape_closed_window;
 // 도마·조리대 창이 열려 있을 때의 R은 도감이 아니라 레시피북입니다 (scr_inventory "레시피북").
-var item_book_pressed = room == rm_survival && keyboard_check_pressed(ord("R")) && !recipe_book_window_open();
+var item_book_pressed = room_is_field() && keyboard_check_pressed(ord("R")) && !recipe_book_window_open();
 var in_title = room == rm_title;
 gameplay_input_blocked = !in_title && (menu_page != TitleMenuPage.Playing || pause_pressed || item_book_open || item_book_pressed);
 

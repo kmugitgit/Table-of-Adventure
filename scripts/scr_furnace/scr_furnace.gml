@@ -432,6 +432,14 @@ function furnace_draw(_hero, _hover_enabled)
     draw_set_color(palette.gold);
     draw_rectangle(x1 + 5 * s, y1 + 5 * s, x2 - 5 * s, y2 - 5 * s, true);
 
+    // 제목 (패널 위에 붙임)
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_bottom);
+    draw_set_color(palette.shadow);
+    ui_draw_text_smooth((x1 + x2) * 0.5 + s, y1 - 3 * s + s, "화로", s, s, 0);
+    draw_set_color(palette.parchment);
+    ui_draw_text_smooth((x1 + x2) * 0.5, y1 - 3 * s, "화로", s, s, 0);
+
     var hover = (_hover_enabled && open_anim >= 1) ? furnace_hover(layout) : "";
     var held = _hero.inventory_held_stack;
     var holding = is_struct(held);
