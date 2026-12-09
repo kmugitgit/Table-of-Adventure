@@ -41,15 +41,15 @@ function wild_biomes_initialize()
         // density: chance per tile, cluster: thicker groves where noise is high,
         // gap: free tiles kept around each one, min_dist: tiles kept clear around the camp.
         spawns: [
-            // 광석·돌 (잔디·흙 바닥 / 돌 바닥): 철 0.3% / 1.5%, 구리 0.5% / 2%, 돌 1% / 4%.
-            // 앞 규칙이 먼저 굴러서 드문 것부터 적었습니다. boost: 광맥 안에서는 5배 (scr_wild_veins).
-            { kind: "iron_ore", density: 0.003, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9, boost: 5 },
-            { kind: "iron_ore", density: 0.015, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9, boost: 5 },
-            { kind: "copper_ore", density: 0.005, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9, boost: 5 },
-            { kind: "copper_ore", density: 0.020, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9, boost: 5 },
-            { kind: "stone", density: 0.010, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9, boost: 5 },
+            // 광석·돌 (잔디·흙 바닥 / 돌 바닥), 광맥 밖: 철 0.15% / 0.75%, 구리 0.25% / 1%, 돌 0.5% / 2% (처음 값의 절반).
+            // 앞 규칙이 먼저 굴러서 드문 것부터 적었습니다. boost: 광맥 안에서는 10배 = 처음 값의 5배 (scr_wild_veins).
+            { kind: "iron_ore", density: 0.0015, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9, boost: 10 },
+            { kind: "iron_ore", density: 0.0075, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9, boost: 10 },
+            { kind: "copper_ore", density: 0.0025, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9, boost: 10 },
+            { kind: "copper_ore", density: 0.010, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9, boost: 10 },
+            { kind: "stone", density: 0.005, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9, boost: 10 },
             // Loose stones gather on the stone floor around the stone walls.
-            { kind: "stone", density: 0.040, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9, boost: 5 },
+            { kind: "stone", density: 0.020, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9, boost: 10 },
             // 나무는 보통 나무와 사과나무 둘로만 나뉩니다 (사과나무 5%).
             // 예전에 베리 덤불이 나무 자리의 10%였던 만큼 나무 밀도를 0.085 -> 0.0765로 낮춰 숲 모양은 그대로 둡니다.
             { kind: "tree", density: 0.0765, cluster: true, on: [WILD_GRASS], gap: 1, min_dist: 9,
