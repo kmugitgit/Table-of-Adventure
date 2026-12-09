@@ -33,9 +33,11 @@
 function restaurant_menu_catalog()
 {
     static catalog = [
-        { id: "obj_HoneyApple", name: "꿀사과", price: 30, items: ["obj_HoneyApple"] },
-        { id: "obj_ShadowBerry", name: "그림자베리", price: 20, items: ["obj_ShadowBerry"] },
-        { id: "crop_HeartBeet", name: "하트비트", price: 50, items: ["crop_HeartBeet_normal", "crop_HeartBeet_high"] }
+        { id: "obj_HoneyApple", name: "꿀사과", price: 30, items: ["obj_HoneyApple", "obj_HoneyApple_quality_high"] },
+        { id: "obj_ShadowBerry", name: "그림자베리", price: 20, items: ["obj_ShadowBerry", "obj_ShadowBerry_quality_high"] },
+        { id: "crop_HeartBeet", name: "하트비트", price: 50, items: ["crop_HeartBeet_normal", "crop_HeartBeet_high"] },
+        { id: "obj_HeartBeet_salad", name: "하트비트 샐러드", price: 90, items: ["obj_HeartBeet_salad", "obj_HeartBeet_salad_quality_high"] },
+        { id: "obj_fruit_salad", name: "과일 샐러드", price: 100, items: ["obj_fruit_salad", "obj_fruit_salad_quality_high"] }
     ];
     return catalog;
 }
@@ -176,7 +178,7 @@ function restaurant_menu_register(_item_id, _index)
     if (is_undefined(entry)) { restaurant_notice("등록할 수 없는 아이템입니다."); return false; }
     var slots = restaurant_menu_slots();
     if (_index >= 0 && slots[_index] == entry.id) return false;
-    if (restaurant_menu_has(entry.id)) { restaurant_notice(entry.name + "이미 등록된 메뉴입니다."); return false; }
+    if (restaurant_menu_has(entry.id)) { restaurant_notice("이미 등록된 메뉴입니다."); return false; }
     if (_index < 0)
     {
         var capacity = restaurant_menu_capacity();
@@ -468,6 +470,7 @@ function restaurant_customer_step(_inst)
 
         case "eat":     // 식사: 8초 뒤 결제하고 퇴장
             restaurant_customer_hold_seat(_inst, dt);
+            if (instance_exists(_inst.dish)) restaurant_eat_particles(_inst.dish, dt);
             _inst.timer -= dt;
             if (_inst.timer <= 0)
             {
@@ -501,6 +504,66 @@ function restaurant_customer_step(_inst)
                 _inst.path_i = 0;
             }
             break;
+    }
+}
+
+/// 음식 그림(한 프레임)에서 불투명한 픽셀 색을 모아 둡니다. 먹는 파티클 색으로 씁니다.
+function restaurant_dish_colours(_sprite, _frame)
+{
+    static cache = {};
+    var key = string(_sprite) + "_" + string(_frame);
+    if (variable_struct_exists(cache, key)) return cache[$ key];
+    var w = sprite_get_width(_sprite);
+    var h = sprite_get_height(_sprite);
+    var colours = [];
+    var surf = surface_create(w, h);
+    surface_set_target(surf);
+    draw_clear_alpha(c_black, 0);
+    draw_sprite(_sprite, _frame, sprite_get_xoffset(_sprite), sprite_get_yoffset(_sprite));
+    surface_reset_target();
+    var buf = buffer_create(w * h * 4, buffer_fixed, 1);
+    buffer_get_surface(buf, surf, 0);
+    surface_free(surf);
+    for (var i = 0; i < w * h; i++)
+    {
+        var r = buffer_peek(buf, i * 4, buffer_u8);
+        var g = buffer_peek(buf, i * 4 + 1, buffer_u8);
+        var b = buffer_peek(buf, i * 4 + 2, buffer_u8);
+        var a = buffer_peek(buf, i * 4 + 3, buffer_u8);
+        if (a >= 200 && r + g + b > 90) array_push(colours, make_colour_rgb(r, g, b));
+    }
+    buffer_delete(buf);
+    if (array_length(colours) == 0) array_push(colours, c_white);
+    cache[$ key] = colours;
+    return colours;
+}
+
+/// 식사 중 음식에서 튀는 작은 조각들 (색은 음식 그림에서 가져옴). 음식 인스턴스(dish)에 담습니다.
+function restaurant_eat_particles(_dish, _dt)
+{
+    if (!variable_instance_exists(_dish, "parts")) { _dish.parts = []; _dish.part_t = 0; }
+    for (var i = array_length(_dish.parts) - 1; i >= 0; i--)
+    {
+        var p = _dish.parts[i];
+        p.life -= _dt;
+        if (p.life <= 0) { array_delete(_dish.parts, i, 1); continue; }
+        p.vy += 140 * _dt;
+        p.x += p.vx * _dt;
+        p.y += p.vy * _dt;
+    }
+    if (!variable_instance_exists(_dish, "colours") || !is_array(_dish.colours)) return;
+    _dish.part_t -= _dt;
+    if (_dish.part_t > 0) return;
+    _dish.part_t = random_range(0.12, 0.25);
+    var count = irandom_range(1, 2);
+    for (var n = 0; n < count; n++)
+    {
+        array_push(_dish.parts, {
+            x: random_range(-4, 4), y: -2,
+            vx: random_range(-16, 16), vy: -random_range(28, 50),
+            life: random_range(0.35, 0.6), size: choose(1, 1, 2),
+            col: _dish.colours[irandom(array_length(_dish.colours) - 1)]
+        });
     }
 }
 
@@ -545,6 +608,21 @@ function restaurant_customer_draw(_inst)
             var cy = round(_inst.y) - 8 + (variable_instance_exists(_inst, "dish_dy") ? _inst.dish_dy : 0);   // 테이블 위 8px, 의자 자리에 따라 아래로
             draw_sprite_ext(item.sprite, frame, cx + sprite_get_xoffset(item.sprite) - sprite_get_width(item.sprite) / 2,
                 cy + sprite_get_yoffset(item.sprite) - sprite_get_height(item.sprite) / 2, 1, 1, 0, item.colour, 1);
+            if (!variable_instance_exists(_inst, "colours")) _inst.colours = restaurant_dish_colours(item.sprite, frame);
+            if (variable_instance_exists(_inst, "parts"))
+            {
+                for (var pidx = 0; pidx < array_length(_inst.parts); pidx++)
+                {
+                    var part = _inst.parts[pidx];
+                    draw_set_alpha(clamp(part.life / 0.2, 0, 1));
+                    draw_set_colour(part.col);
+                    var px = round(cx + part.x);
+                    var py = round(cy + part.y);
+                    draw_rectangle(px, py, px + part.size - 1, py + part.size - 1, false);
+                }
+                draw_set_alpha(1);
+                draw_set_colour(c_white);
+            }
         }
         gpu_set_texfilter(previous_filter);
         return;

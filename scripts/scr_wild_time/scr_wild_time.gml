@@ -2,7 +2,7 @@
 ///
 /// - 시간은 obj_title_menu.game_minutes(인게임 시간)를 그대로 씁니다. 실제 1초에 1분이 흐릅니다.
 /// - 시간대: 오전 06:00 ~ 11:50, 오후 12:00 ~ 20:50, 밤 21:00 ~ 05:50.
-/// - 화면 위 가운데에 야생 전용 시계(시각만 표시)를 그립니다 (wild_time_draw_hud).
+/// - 화면 위 가운데에 야생·식당 안 시계(시각만 표시)를 그립니다 (wild_time_draw_hud).
 /// - 농장과 같은 시간대 색감(ui_daylight_sample)으로 화면을 어둡게 하고, 횃불 주변은 밝게 비춥니다
 ///   (wild_light_draw). 손에 든 횃불도 주변을 조금 밝힙니다.
 /// - 횃불은 바닥뿐 아니라 벽 옆면에도 설치할 수 있습니다 (코어키퍼·테라리아의 벽 횃불).
@@ -138,7 +138,9 @@ function wild_time_sky_colours(_minute_of_day)
 /// obj_title_menu Draw GUI End에서 부릅니다. 야생에서만 화면 위 가운데에 시계를 그립니다.
 function wild_time_draw_hud(_menu)
 {
-    if (room != rm_survival || wild_world_loading()) return;
+    // 야생과 식당 안(rm_restaurant_inside)에서 보입니다. 시간은 어느 방에 있든 같은 게임 시계입니다.
+    if (room != rm_survival && room != rm_restaurant_inside) return;
+    if (room == rm_survival && wild_world_loading()) return;
     if (_menu.menu_page == TitleMenuPage.Title) return;
     if (variable_global_exists("minimap") && global.minimap.expanded) return;
     if (!instance_exists(obj_main_chr_girl)) return;

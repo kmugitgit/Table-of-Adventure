@@ -23,7 +23,7 @@ menu_page = room == rm_title ? TitleMenuPage.Title : TitleMenuPage.Playing;
 gameplay_input_blocked = false;
 item_book_open = false;
 item_book_entries = scr_item_book_entries();
-item_book_tags = ["plant", "condiment", "meat", "fish", "food"];
+item_book_tags = ["plant", "fish", "meat", "condiment", "food"];
 item_book_tag_index = 0;
 item_book_found_only = false;
 item_book_scroll_row = 0;

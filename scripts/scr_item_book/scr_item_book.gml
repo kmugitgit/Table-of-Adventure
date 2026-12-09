@@ -196,6 +196,17 @@ function scr_item_book_wrap_text(_text, _max_width)
     return lines;
 }
 
+/// @func scr_item_book_text(_x, _y, _text, _xscale, _yscale, _angle)
+/// @desc 도감 글자를 정수 배율과 정수 좌표로 그려 뿌옇게 번지지 않게 합니다 (필터 끔).
+function scr_item_book_text(_x, _y, _text, _xscale, _yscale, _angle = 0)
+{
+    var crisp_scale = max(1, round(min(_xscale, _yscale)));
+    var previous = gpu_get_texfilter();
+    gpu_set_texfilter(false);
+    draw_text_transformed(round(_x), round(_y), _text, crisp_scale, crisp_scale, _angle);
+    gpu_set_texfilter(previous);
+}
+
 /// @func scr_item_book_draw(_controller)
 /// @desc Draws the book, category tabs, 6×5 scrolling inventory and selected item details.
 function scr_item_book_draw(_controller)
@@ -213,7 +224,7 @@ function scr_item_book_draw(_controller)
     var previous_valign = draw_get_valign();
     var previous_scissor = gpu_get_scissor();
     var dark = make_color_rgb(65, 43, 29);
-    var frame_list = [0, 2, 4, 6, 8];
+    var frame_list = [0, 6, 4, 2, 8];   // 작물, 낚시, 고기, 레시피, 음식 순서의 북마크 그림
 
     // UI 애니메이션 상태: 탭/필터가 바뀌면 칸 아이콘이 순서대로 튀어나오고,
     // 선택이 바뀌면 오른쪽 상세 그림이 통통 튀며 등장합니다.
@@ -260,20 +271,20 @@ function scr_item_book_draw(_controller)
         _controller.item_book_scroll_row);
 
     draw_set_font(_controller.panel_font);
-    var tag_labels = ["작물", "조미료", "고기", "물고기", "음식"];
+    var tag_labels = ["작물", "낚시", "고기", "레시피", "음식"];
     draw_set_color(c_black);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    ui_draw_text_smooth(left + 151 * scale, top + 75 * scale,
+    scr_item_book_text(left + 151 * scale, top + 75 * scale,
         tag_labels[_controller.item_book_tag_index],
         0.9 * scale, 0.9 * scale, 0);
 
     draw_set_color(dark);
-    ui_draw_text_smooth(left + 234 * scale, top + 75 * scale, "정렬",
+    scr_item_book_text(left + 234 * scale, top + 75 * scale, "정렬",
         0.7 * scale, 0.7 * scale, 0);
 
     draw_set_halign(fa_left);
-    ui_draw_text_smooth(left + 107 * scale, top + 105 * scale,
+    scr_item_book_text(left + 107 * scale, top + 105 * scale,
         "획득한 항목만 보기", 0.56 * scale, 0.56 * scale, 0);
     if (_controller.item_book_found_only)
     {
@@ -296,7 +307,7 @@ function scr_item_book_draw(_controller)
         + " (" + string(percent) + "%)";
     draw_set_color(dark);
     draw_set_halign(fa_center);
-    ui_draw_text_smooth(left + 250 * scale, top + 105 * scale, count_label,
+    scr_item_book_text(left + 250 * scale, top + 105 * scale, count_label,
         0.56 * scale, 0.56 * scale, 0);
     draw_set_halign(fa_left);
 
@@ -364,7 +375,7 @@ function scr_item_book_draw(_controller)
         draw_set_color(dark);
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
-        ui_draw_text_smooth(left + 439 * scale, top + 76 * scale, item_name,
+        scr_item_book_text(left + 439 * scale, top + 76 * scale, item_name,
             1.15 * scale, 1.15 * scale, 0);
 
         if (selected_entry.sprite != noone && sprite_exists(selected_entry.sprite))
@@ -372,7 +383,7 @@ function scr_item_book_draw(_controller)
             var detail_frame = selected_found ? 0 : 2;
             detail_frame = clamp(detail_frame, 0, sprite_get_number(selected_entry.sprite) - 1);
             var detail_pop = lerp(0.6, 1, ui_ease_out_back(_controller.ui_book_select_time / 0.28, 2));
-            var detail_float = selected_found ? ui_wave(2.4) * 2 * scale : 0;
+            var detail_float = 0;   // 미리보기는 흔들리지 않습니다.
             var detail_extra = 3 * scale * (detail_pop - 1);
             var detail_dx = (sprite_get_xoffset(selected_entry.sprite) - sprite_get_width(selected_entry.sprite) * 0.5) * detail_extra;
             var detail_dy = (sprite_get_yoffset(selected_entry.sprite) - sprite_get_height(selected_entry.sprite) * 0.5) * detail_extra;
@@ -430,7 +441,7 @@ function scr_item_book_draw(_controller)
                 draw_set_font(_controller.panel_font);
                 draw_set_color(dark);
                 draw_set_halign(fa_center);
-                ui_draw_text_smooth(left + 513 * scale, top + effect_y * scale,
+                scr_item_book_text(left + 513 * scale, top + effect_y * scale,
                     effect_label, 0.7 * scale, 0.7 * scale, 0);
             }
             draw_sprite_ext(spr_item_book_effect_frame, 0,
@@ -444,13 +455,13 @@ function scr_item_book_draw(_controller)
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);
         var text_scale = 0.72 * scale;
-        ui_draw_text_smooth(left + 426 * scale, top + 207 * scale, "설명",
+        scr_item_book_text(left + 426 * scale, top + 207 * scale, "설명",
             text_scale, text_scale, 0);
         var description = selected_found ? selected_entry.description : "???";
         var description_lines = scr_item_book_wrap_text(description, 220);
         draw_set_halign(fa_center);
         for (var line = 0; line < min(2, array_length(description_lines)); line++)
-            ui_draw_text_smooth(left + 437 * scale, top + (235 + line * 10) * scale,
+            scr_item_book_text(left + 437 * scale, top + (235 + line * 10) * scale,
                 description_lines[line], text_scale, text_scale, 0);
 
     }

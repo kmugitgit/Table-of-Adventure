@@ -318,6 +318,12 @@ function player_stats_food(_item_id)
     static foods = {
         obj_ShadowBerry: { hunger: 10, mana: 15 },   // 그림자베리
         obj_HoneyApple: { hunger: 20, hp: 10 },      // 꿀사과
+        obj_ShadowBerry_quality_high: { hunger: 10, mana: 15 },   // 고품질은 일반과 같은 수치
+        obj_HoneyApple_quality_high: { hunger: 20, hp: 10 },
+        obj_HeartBeet_salad: { hunger: 25, hp: 30 },              // 하트비트 샐러드
+        obj_HeartBeet_salad_quality_high: { hunger: 25, hp: 30 },
+        obj_fruit_salad: { hunger: 30, hp: 15, mana: 20 },        // 과일 샐러드
+        obj_fruit_salad_quality_high: { hunger: 30, hp: 15, mana: 20 },
         crop_HeartBeet_normal: { hunger: 15, hp: 20 },   // 하트비트 (일반·고품질 같음)
         crop_HeartBeet_high: { hunger: 15, hp: 20 }
     };
@@ -808,6 +814,9 @@ function ui_escape_close_window(_minimap_was_open = false)
 function hunger_warning_draw(_hero)
 {
     if (!room_is_field() || view_camera[0] == -1 || player_is_dead()) return;
+    // 인벤토리·작업대·조리대 같은 창이나 메뉴가 열려 있으면 UI를 가리지 않게 그리지 않습니다.
+    if (_hero.inventory_open) return;
+    if (instance_exists(obj_title_menu) && obj_title_menu.gameplay_input_blocked) return;
     player_stats_initialize();
     var s = global.player_stats;
     if (s.hunger > s.hunger_max * HUNGER_WARNING_RATIO) return;

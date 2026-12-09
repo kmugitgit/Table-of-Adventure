@@ -19,7 +19,7 @@ function scr_item_book_entries()
             id: obj_HeartBeet,
             name: "하트비트",
             tag: "plant",
-            description: "붉은 뿌리를 가진 작물입니다."
+            description: "체력회복에 좋은 비트."
         },
         {
             id: obj_Hellapeno,
@@ -50,6 +50,12 @@ function scr_item_book_entries()
             name: "하트비트 샐러드",
             tag: "food",
             description: "하트비트로 만든 샐러드입니다."
+        },
+        {
+            id: obj_fruit_salad,
+            name: "과일 샐러드",
+            tag: "food",
+            description: "꿀사과와 그림자베리로 만든 샐러드입니다."
         },
 		{
             id: obj_HeartBeet_pancake,

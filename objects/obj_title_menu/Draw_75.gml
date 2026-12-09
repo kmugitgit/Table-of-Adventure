@@ -30,7 +30,7 @@ if (room != rm_market && item_book_open)
     // 도감: 아래에서 살짝 튀어 올라오며 펼쳐집니다.
     if (ui_book_anim <= 0) ui_book_grid_key = "";
     ui_book_anim = ui_tween_toward(ui_book_anim, 1, 0.26);
-    ui_draw_dim(0.4 * ui_ease_out_cubic(ui_book_anim));
+    ui_draw_dim(0.52 * ui_ease_out_cubic(ui_book_anim));
     if (ui_book_anim < 1)
     {
         var book_pop = ui_ease_out_back(ui_book_anim, 1.4);
