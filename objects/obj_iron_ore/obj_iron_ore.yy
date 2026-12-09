@@ -9,7 +9,10 @@
     "name":"object",
     "path":"folders/Objects/object.yy",
   },
-  "parentObjectId":null,
+  "parentObjectId":{
+    "name":"obj_wild_resource",
+    "path":"objects/obj_wild_resource/obj_wild_resource.yy",
+  },
   "persistent":false,
   "physicsAngularDamping":0.1,
   "physicsDensity":0.5,

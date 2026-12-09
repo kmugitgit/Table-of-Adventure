@@ -4,6 +4,8 @@ if (!variable_instance_exists(id, "resource_kind"))
 {
     resource_kind = "tree";
     if (object_index == obj_rock) resource_kind = "stone";
+    else if (object_index == obj_copper_ore) resource_kind = "copper_ore";
+    else if (object_index == obj_iron_ore) resource_kind = "iron_ore";
     else if (object_index == obj_apple_tree) resource_kind = "apple_tree";
     else if (object_index == obj_berry_bush) resource_kind = "berry_bush";
     else if (object_index == obj_Heartbeet_crop) resource_kind = "heartbeet";

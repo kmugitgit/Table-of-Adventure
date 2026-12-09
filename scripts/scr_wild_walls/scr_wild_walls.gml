@@ -274,6 +274,7 @@ function wild_wall_assign_materials(_world, _settings)
         var top = 0;
         var n = 0;
         var has_wall = false;
+        var in_vein = false;   // 광맥에 닿은 덩어리는 항상 돌 재질입니다 (scr_wild_veins)
         stack[top++] = start;
         seen[start] = true;
         while (top > 0)
@@ -281,6 +282,7 @@ function wild_wall_assign_materials(_world, _settings)
             var i = stack[--top];
             cells[n++] = i;
             if (fam[i] == WILD_WALL_STONE) has_wall = true;
+            if (variable_struct_exists(_world, "vein_map") && _world.vein_map[i]) in_vein = true;
             var col = i mod columns;
             var row = i div columns;
             for (var dy = -1; dy <= 1; dy++)
@@ -300,7 +302,7 @@ function wild_wall_assign_materials(_world, _settings)
                 }
             }
         }
-        if (!has_wall) continue;
+        if (!has_wall || in_vein) continue;
         // Pick the clump's material.
         var roll = random(total);
         var mat = WILD_MAT_COUNT - 1;

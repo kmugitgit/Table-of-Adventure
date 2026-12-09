@@ -205,6 +205,7 @@
     {"id":{"name":"scr_wild_minimap","path":"scripts/scr_wild_minimap/scr_wild_minimap.yy",},},
     {"id":{"name":"scr_wild_resources","path":"scripts/scr_wild_resources/scr_wild_resources.yy",},},
     {"id":{"name":"scr_wild_time","path":"scripts/scr_wild_time/scr_wild_time.yy",},},
+    {"id":{"name":"scr_wild_veins","path":"scripts/scr_wild_veins/scr_wild_veins.yy",},},
     {"id":{"name":"scr_wild_walls","path":"scripts/scr_wild_walls/scr_wild_walls.yy",},},
     {"id":{"name":"scr_wild_world","path":"scripts/scr_wild_world/scr_wild_world.yy",},},
     {"id":{"name":"sh_build_outline","path":"shaders/sh_build_outline/sh_build_outline.yy",},},

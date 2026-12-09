@@ -340,7 +340,11 @@ function wild_world_build_step(_job, _budget_us)
                 if (is_undefined(_job.spawn)) _job.spawn = wild_resources_spawn_begin(world);
                 wild_resources_spawn_rows(world, _job.spawn, _job.row, _job.row + 6);
                 _job.row += 6;
-                if (_job.row >= rows - 2) _job.stage = 8;
+                if (_job.row >= rows - 2)
+                {
+                    wild_resources_spawn_guarantee(world, _job.spawn);   // 9청크마다 광석 하나 이상 (scr_wild_veins)
+                    _job.stage = 8;
+                }
                 break;
             case 8: // done
                 global.wild_world = world;

@@ -78,6 +78,33 @@ function wild_resource_kind(_kind)
             stump_frame: -1, chip_colours: [make_color_rgb(136, 136, 146), make_color_rgb(104, 104, 116), make_color_rgb(170, 170, 178)],
             leaf_colours: [],
             map_colour: make_color_rgb(128, 128, 136)
+        },
+        // 구리 광석: 체력 200, 20%(40 피해)마다 아이템 하나. 돌 30% / 구리 원석 70% (마지막 타격까지 5번).
+        // chunk_table: 한 번 떨어질 때마다 이 표에서 하나를 굴립니다 ("chunk_every"는 체력의 20%).
+        copper_ore: {
+            family: "stone", object: obj_copper_ore, hp: 200, footprint_w: 2, footprint_h: 2,
+            drop_item: "", drop_min: 0, drop_max: 0,
+            bonus_item: "", bonus_chance: 0,
+            fruit_item: "", fruit_min: 0, fruit_max: 0, fruit_chance: 0,
+            regen_delay: 0, regen_per_second: 0,
+            chunk_every: 40, chunk_item: "",
+            chunk_table: [{ item: "obj_stone", chance: 0.30 }, { item: "obj_raw_copper", chance: 0.70 }],
+            stump_frame: -1, chip_colours: [make_color_rgb(190, 112, 62), make_color_rgb(150, 80, 44), make_color_rgb(136, 136, 146)],
+            leaf_colours: [],
+            map_colour: make_color_rgb(190, 112, 62)
+        },
+        // 철 광석: 체력 400, 20%(80 피해)마다 아이템 하나. 돌 40% / 철 원석 60%.
+        iron_ore: {
+            family: "stone", object: obj_iron_ore, hp: 400, footprint_w: 2, footprint_h: 2,
+            drop_item: "", drop_min: 0, drop_max: 0,
+            bonus_item: "", bonus_chance: 0,
+            fruit_item: "", fruit_min: 0, fruit_max: 0, fruit_chance: 0,
+            regen_delay: 0, regen_per_second: 0,
+            chunk_every: 80, chunk_item: "",
+            chunk_table: [{ item: "obj_stone", chance: 0.40 }, { item: "obj_raw_iron", chance: 0.60 }],
+            stump_frame: -1, chip_colours: [make_color_rgb(176, 166, 160), make_color_rgb(120, 112, 112), make_color_rgb(136, 136, 146)],
+            leaf_colours: [],
+            map_colour: make_color_rgb(168, 150, 144)
         }
     };
     return variable_struct_get(kinds, _kind);
@@ -112,7 +139,19 @@ function wild_register_items()
         { id: "obj_fruit_salad", object: obj_fruit_salad, name: "과일 샐러드", price: 100, description: "꿀사과와 그림자베리를 곁들인 과일 샐러드입니다.", kind_label: "음식", quality: true },
         // 그린 슬라임을 잡으면 1~3개 떨어집니다 (scr_monsters). 먹을 수 없는 재료.
         { id: "obj_GreenSlime_jelly", object: obj_GreenSlime_jelly, sprite: spr_GreenSlime_jelly, name: "그린 슬라임 젤리", price: 3,
-          description: "그린 슬라임이 남긴 말랑한 젤리.", kind_label: "재료" }
+          description: "그린 슬라임이 남긴 말랑한 젤리.", kind_label: "재료" },
+        // 그린 슬라임을 잡으면 20% 확률로 떨어집니다 (scr_monsters).
+        { id: "obj_GreenSLime_core", object: obj_GreenSLime_core, sprite: spr_GreenSlime_core, name: "그린 슬라임 핵", price: 20,
+          description: "그린 슬라임의 몸속에서 나온 단단한 핵.", kind_label: "재료" },
+        // 광석을 캐면 나오는 원석과, 화로에서 녹여 만드는 주괴 (scr_furnace). 1번 프레임 인벤토리, 2번 프레임 손·바닥.
+        { id: "obj_raw_copper", object: obj_raw_copper, sprite: spr_raw_copper, name: "구리 원석", price: 4,
+          description: "구리 광석에서 나온 원석. 화로에서 녹이세요.", kind_label: "재료" },
+        { id: "obj_raw_iron", object: obj_raw_iron, sprite: spr_raw_iron, name: "철 원석", price: 6,
+          description: "철 광석에서 나온 원석. 화로에서 녹이세요.", kind_label: "재료" },
+        { id: "obj_copper_bar", object: obj_copper_bar, sprite: spr_copper_bar, name: "구리 주괴", price: 12,
+          description: "구리 원석을 화로에서 녹여 만든 주괴입니다.", kind_label: "재료" },
+        { id: "obj_iron_bar", object: obj_iron_bar, sprite: spr_iron_bar, name: "철 주괴", price: 18,
+          description: "철 원석을 화로에서 녹여 만든 주괴입니다.", kind_label: "재료" }
     ];
     for (var i = 0; i < array_length(materials); i++)
     {
@@ -344,6 +383,7 @@ function wild_world_spawn_resources(_world)
 {
     var spawn = wild_resources_spawn_begin(_world);
     wild_resources_spawn_rows(_world, spawn, 1, _world.rows - 2);
+    wild_resources_spawn_guarantee(_world, spawn);   // 9청크마다 광석 하나 이상 (scr_wild_veins)
 }
 
 /// Shared state for placing resources a few rows at a time (behind the loading screen).
@@ -355,7 +395,8 @@ function wild_resources_spawn_begin(_world)
         occupied: array_create(_world.columns * _world.rows, false),
         cells: wild_resource_state(_world.seed),
         cluster: wild_noise_create(_world, 9, 501),
-        group_centres: []   // 하트비트 무리의 중심 칸들 (서로 20타일 이상 떨어뜨리려고 기억합니다)
+        group_centres: [],  // 하트비트 무리의 중심 칸들 (서로 20타일 이상 떨어뜨리려고 기억합니다)
+        group_counts: {}    // 9청크 구역별 돌·구리·철 광석 수 (wild_spawn_note_node)
     };
 }
 
@@ -381,6 +422,8 @@ function wild_resources_spawn_rows(_world, _spawn, _row_from, _row_to)
             {
                 var rule = biome.spawns[r];
                 var chance = rule.density;
+                // 광맥 안에서는 돌·구리·철 스폰 확률이 5배 (rule.boost, scr_wild_veins)
+                if (variable_struct_exists(rule, "boost") && wild_vein_at(_world, col, row)) chance *= rule.boost;
                 if (rule.cluster) chance *= 0.2 + 1.6 * wild_noise_sample(cluster, col, row);
                 if (random(1) >= chance) continue;
                 if (dist < rule.min_dist) continue;
@@ -427,6 +470,7 @@ function wild_resources_spawn_rows(_world, _spawn, _row_from, _row_to)
 
                 var key = string(col) + "_" + string(row);
                 var saved = variable_struct_exists(cells, key) ? cells[$ key] : undefined;
+                wild_spawn_note_node(_spawn, kind, col, row);   // 9청크 광석 보장용 (이미 캔 자리도 셉니다)
                 if (is_struct(saved) && saved.removed) break;
                 for (var fy = -rule.gap; fy < def.footprint_h + rule.gap; fy++)
                     for (var fx = -rule.gap; fx < def.footprint_w + rule.gap; fx++)
@@ -573,15 +617,20 @@ function wild_harvest_hit(_hero, _res, _controller)
     }
 
     // Stones give a chunk every time hp passes a multiple of chunk_every.
+    // 광석(chunk_table)은 매번 표에서 굴려 돌 또는 원석이 나옵니다.
+    var has_table = variable_struct_exists(def, "chunk_table");
     if (def.chunk_every > 0)
     {
         for (var mark = _res.max_hp - def.chunk_every; mark > 0; mark -= def.chunk_every)
-            if (old_hp > mark && _res.hp <= mark) wild_resource_drop(def.chunk_item, 1, base);
+            if (old_hp > mark && _res.hp <= mark)
+                wild_resource_drop(has_table ? wild_resource_roll_table(def.chunk_table) : def.chunk_item, 1, base);
     }
 
     if (_res.hp <= 0)
     {
-        wild_resource_drop(def.drop_item, irandom_range(def.drop_min, def.drop_max), base);
+        // 광석: 마지막 20%를 깎은 것도 아이템 하나입니다 (총 5개).
+        if (has_table) wild_resource_drop(wild_resource_roll_table(def.chunk_table), 1, base);
+        else wild_resource_drop(def.drop_item, irandom_range(def.drop_min, def.drop_max), base);
         if (def.bonus_item != "" && random(1) < def.bonus_chance) wild_resource_drop(def.bonus_item, 1, base);
         if (def.fruit_item != "" && random(1) < def.fruit_chance) wild_resource_drop(def.fruit_item, irandom_range(def.fruit_min, def.fruit_max), base);
         if (def.stump_frame >= 0) _res.stump = true;
@@ -602,6 +651,18 @@ function wild_harvest_hit(_hero, _res, _controller)
     wild_resource_refresh_frame(_res);
     wild_resource_save(_res);
     return false;
+}
+
+/// 확률표 [{ item, chance }, ...]에서 하나를 굴립니다 (chance 합이 1).
+function wild_resource_roll_table(_table)
+{
+    var roll = random(1);
+    for (var i = 0; i < array_length(_table); i++)
+    {
+        if (roll < _table[i].chance) return _table[i].item;
+        roll -= _table[i].chance;
+    }
+    return _table[array_length(_table) - 1].item;
 }
 
 /// 한 번 칠 때의 피해: 맨손은 hand_damage, 손에 든 아이템에 벌목(chop_power)·채광(mine_power)이 있으면

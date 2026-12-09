@@ -1103,6 +1103,9 @@ function workbench_recipes()
         { result: "obj_wood_board", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 10 }] },
         // 나무 괭이(나무 10)·나무 물뿌리개(나무 8): 야생 경작 도구 (scr_wild_farm)
+        // 나무 검(나무 12): 공격력 14
+        { result: "obj_wooden_sword", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 12 }] },
         { result: "obj_wooden_hoe", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 10 }] },
         { result: "obj_wooden_watering_can", quantity: 1,
@@ -1299,6 +1302,11 @@ function crafting_item_entries()
           name: "나무 물뿌리개", price: 12, world_frame: 1, water_capacity: 10,
           description: "물 칸을 우클릭해 채우고, 경작지를 우클릭해 물을 줍니다.",
           stats: [{ label: "물 용량", value: 10 }] },
+        // 나무 검: 들고 슬라임을 때리면 공격력 14 (monster_player_damage). 1번 프레임 인벤토리, 2번 프레임 손·바닥.
+        { id: "obj_wooden_sword", object: obj_wooden_sword, kind: "gear", stackable: false,
+          name: "나무 검", price: 20, world_frame: 1,
+          description: "나무로 만든 검. 작업대에서 만듭니다.",
+          stats: [{ label: "공격력", value: 14 }] },
         { id: "obj_wooden_shovel", object: obj_wooden_shovel, kind: "gear", stackable: false,
           name: "나무 삽", price: 15, world_frame: 1,
           description: "나무로 만든 삽.",

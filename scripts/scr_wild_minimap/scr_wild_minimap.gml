@@ -591,6 +591,8 @@ function wild_map_draw(_controller, _hero)
     var view = wild_map_layout();
     var info = wild_map_render(_hero, view);
     if (is_undefined(info)) return;
+    // F4 청크 격자는 월드 위(지도 아래)에 깝니다 (scr_wild_veins).
+    if (!farm) { draw_set_font(_controller.panel_font); wild_debug_draw_grid(_controller); }
 
     // Only places (camp, later bosses and portals) get a name on hover.
     m.hovered_label = undefined;
@@ -668,8 +670,14 @@ function wild_map_draw(_controller, _hero)
         draw_rectangle(view.left, view.top, x2, y2, true);
 
 
+        var below_y = y2 + view.frame + round(2 * view.scale);
         if (biome_name != "")
+        {
             wild_map_draw_ribbon(view.cx, y2 + view.frame + round(10 * view.scale), biome_name, text_scale);
+            below_y = y2 + view.frame + round(10 * view.scale) + round(string_height("가") * text_scale / 2 + 3 * text_scale) + round(8 * view.scale);
+        }
+        // F3: 미니맵 밑에 좌표 (scr_wild_veins)
+        if (!farm) wild_debug_draw_coords(view, _hero, below_y, text_scale);
     }
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);

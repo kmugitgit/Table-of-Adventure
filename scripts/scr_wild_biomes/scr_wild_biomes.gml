@@ -41,10 +41,15 @@ function wild_biomes_initialize()
         // density: chance per tile, cluster: thicker groves where noise is high,
         // gap: free tiles kept around each one, min_dist: tiles kept clear around the camp.
         spawns: [
-            // 돌: 처음(잔디·흙 1%, 돌바닥 4%)이 너무 자주 나와서 절반으로 줄였습니다.
-            { kind: "stone", density: 0.005, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9 },
+            // 광석·돌 (잔디·흙 바닥 / 돌 바닥): 철 0.3% / 1.5%, 구리 0.5% / 2%, 돌 1% / 4%.
+            // 앞 규칙이 먼저 굴러서 드문 것부터 적었습니다. boost: 광맥 안에서는 5배 (scr_wild_veins).
+            { kind: "iron_ore", density: 0.003, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9, boost: 5 },
+            { kind: "iron_ore", density: 0.015, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9, boost: 5 },
+            { kind: "copper_ore", density: 0.005, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9, boost: 5 },
+            { kind: "copper_ore", density: 0.020, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9, boost: 5 },
+            { kind: "stone", density: 0.010, cluster: false, on: [WILD_GRASS, WILD_DIRT], gap: 1, min_dist: 9, boost: 5 },
             // Loose stones gather on the stone floor around the stone walls.
-            { kind: "stone", density: 0.020, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9 },
+            { kind: "stone", density: 0.040, cluster: false, on: [WILD_STONE], gap: 1, min_dist: 9, boost: 5 },
             // 나무는 보통 나무와 사과나무 둘로만 나뉩니다 (사과나무 5%).
             // 예전에 베리 덤불이 나무 자리의 10%였던 만큼 나무 밀도를 0.085 -> 0.0765로 낮춰 숲 모양은 그대로 둡니다.
             { kind: "tree", density: 0.0765, cluster: true, on: [WILD_GRASS], gap: 1, min_dist: 9,
@@ -108,7 +113,9 @@ function wild_prepare_start_forest(_world)
         rock_clearance: 6,     // tiles kept free of rock around the camp clearing
         trail_clearance: 3.5,  // tiles kept free of walls on each side of a trail
         trail_angles: [],
-        trail_phases: []
+        trail_phases: [],
+        // 광맥: 돌바닥·돌 벽 지역 (지도에 이름 없음, scr_wild_veins). world.vein_map도 여기서 만듭니다.
+        veins: wild_veins_plan(_world)
     };
     // Three winding dirt trails lead from the camp towards the outer rings.
     random_set_seed(_world.seed + 104);
@@ -135,6 +142,10 @@ function wild_paint_start_forest(_world, _data, _col, _row, _dist, _edge)
         if (arc < 1.1) return WILD_DIRT;
         nearest_trail = min(nearest_trail, arc);
     }
+
+    // 광맥 (길 다음, 바위·연못보다 먼저): 돌바닥과 돌 벽으로 채웁니다.
+    var vein_family = wild_vein_paint(_world, _data, _col, _row);
+    if (vein_family != -1) return vein_family;
 
     // Rock outcrops stay off the camp clearing and the forest border. Trails cut through them
     // with stone floor on both sides, so the way out of the camp is never walled off.

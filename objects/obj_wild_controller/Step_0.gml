@@ -7,6 +7,8 @@ if (!is_undefined(wild_job))
     if (wild_world_build_step(wild_job, wild_job.restore ? 120000 : 30000)) wild_job = undefined;
     exit;
 }
+// F3 좌표 표시, F4 청크 격자 (scr_wild_veins)
+wild_debug_step();
 if (loading_fade > 0) loading_fade = max(0, loading_fade - delta_time / 1000000 / 0.35);
 // [최적화] 화면 밖 나무·돌·덤불은 꺼 둡니다 (Step/Draw 생략). 카메라가 움직이면 다시 켭니다.
 wild_resources_update_active(id);

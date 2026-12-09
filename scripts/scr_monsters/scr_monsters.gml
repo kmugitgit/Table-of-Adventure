@@ -27,6 +27,7 @@ function monster_rules(_kind = "green_slime")
             knockback: 70,          // 맞았을 때 밀려나는 첫 속도 (초당 px)
             xp: 10,
             drop_item: "obj_GreenSlime_jelly", drop_min: 1, drop_max: 3,
+            core_item: "obj_GreenSLime_core", core_chance: 0.2,   // 20% 확률로 슬라임 핵 하나
             particle_colours: [make_color_rgb(98, 196, 82), make_color_rgb(64, 150, 58), make_color_rgb(160, 230, 120)]
         }
     };
@@ -183,6 +184,8 @@ function monster_die(_monster, _controller)
         wild_particles_burst(_controller, _monster.x, feet, 0, rules.particle_colours, 4, 20, "dust");
     }
     wild_resource_drop(rules.drop_item, irandom_range(rules.drop_min, rules.drop_max), { x: _monster.x, y: feet - 8 });
+    if (variable_struct_exists(rules, "core_item") && random(1) < rules.core_chance)
+        wild_resource_drop(rules.core_item, 1, { x: _monster.x, y: feet - 8 });
     player_stats_add_xp(rules.xp);
     instance_destroy(_monster);
 }
