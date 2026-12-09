@@ -52,7 +52,9 @@ if (menu_page == TitleMenuPage.Playing)
 {
     controls_draw(id);
     controls_draw_shortcuts(id);
+    tutorial_draw(id);   // 지도 아래 튜토리얼 패널 (scr_tutorial)
 }
+if (menu_page == TitleMenuPage.Title) tutorial_choice_draw(id);   // 새 게임: 튜토리얼 진행 / 건너뛰기
 if (menu_page == TitleMenuPage.Title || menu_page == TitleMenuPage.Playing) exit;
 
 var previous_filter = gpu_get_texfilter();

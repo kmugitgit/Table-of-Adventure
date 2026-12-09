@@ -201,6 +201,7 @@
     {"id":{"name":"scr_restaurant","path":"scripts/scr_restaurant/scr_restaurant.yy",},},
     {"id":{"name":"scr_see_through","path":"scripts/scr_see_through/scr_see_through.yy",},},
     {"id":{"name":"scr_terrain","path":"scripts/scr_terrain/scr_terrain.yy",},},
+    {"id":{"name":"scr_tutorial","path":"scripts/scr_tutorial/scr_tutorial.yy",},},
     {"id":{"name":"scr_ui_anim","path":"scripts/scr_ui_anim/scr_ui_anim.yy",},},
     {"id":{"name":"scr_wild_biomes","path":"scripts/scr_wild_biomes/scr_wild_biomes.yy",},},
     {"id":{"name":"scr_wild_farm","path":"scripts/scr_wild_farm/scr_wild_farm.yy",},},

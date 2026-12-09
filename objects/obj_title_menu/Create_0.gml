@@ -25,6 +25,13 @@ item_book_open = false;
 skill_tree_open = false;
 skill_tree_message = "";
 skill_tree_flash = {};
+skill_tree_zoom = SKILL_ZOOM_DEFAULT;   // 휠 확대·축소
+skill_tree_pan_x = 0;                   // 빈 곳을 끌어 옮긴 거리
+skill_tree_pan_y = 0;
+skill_tree_dragging = false;
+skill_tree_drag_x = 0;
+skill_tree_drag_y = 0;
+skill_tree_surface = -1;
 item_book_entries = scr_item_book_entries();
 item_book_tags = ["plant", "fish", "meat", "condiment", "food"];
 item_book_tag_index = 0;
@@ -817,6 +824,7 @@ write_progress = function(_name, _files, _previous)
         selected_slot: player.inventory_selected_slot, gold: global.player_gold,
         player_stats: player_stats_snapshot(),
         skill_tree: skill_tree_snapshot(),
+        tutorial: tutorial_snapshot(),   // 튜토리얼 진행 단계 (scr_tutorial)
         codex_discovered: global.codex_discovered,
         inventory: inventory_snapshot(),
         ground_items: item_drops_snapshot(),

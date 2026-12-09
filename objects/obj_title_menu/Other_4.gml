@@ -27,6 +27,7 @@ ui_hud_gold_shown = global.player_gold;
 // 예전 저장에는 상태값이 없으므로 그때는 처음 값(가득 찬 상태)으로 시작합니다.
 player_stats_restore(variable_struct_get(data, "player_stats"));
 skill_tree_restore(variable_struct_get(data, "skill_tree"));   // 예전 저장은 레벨 - 1 만큼 포인트를 받습니다
+tutorial_restore(variable_struct_get(data, "tutorial"));       // 예전 저장은 튜토리얼 없이 이어 합니다 (scr_tutorial)
 var player = instance_find(obj_main_chr_girl, 0);
 if (player == noone) exit;
 

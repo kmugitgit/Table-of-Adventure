@@ -267,22 +267,51 @@ function skill_node_pos(_node)
 
 #macro SKILL_NODE_RADIUS 19
 
-/// 마우스가 가리키는 스킬 id, 없으면 "".
-function skill_tree_hover()
+// 트리가 보이는 창(960x540 기준)과 확대 범위. 휠로 확대·축소하고 빈 곳을 끌어 옮깁니다.
+#macro SKILL_VIEW_LEFT 26
+#macro SKILL_VIEW_TOP 58
+#macro SKILL_VIEW_RIGHT 934
+#macro SKILL_VIEW_BOTTOM 502
+#macro SKILL_ZOOM_DEFAULT 0.9
+#macro SKILL_ZOOM_MIN 0.5
+#macro SKILL_ZOOM_MAX 1.8
+#macro SKILL_PAN_LIMIT 420
+
+/// 마우스 위치 (960x540 기준).
+function skill_tree_mouse()
 {
     var lay = skill_tree_layout();
-    var mx = (device_mouse_x_to_gui(0) - lay.left) / lay.scale;
-    var my = (device_mouse_y_to_gui(0) - lay.top) / lay.scale;
+    return { x: (device_mouse_x_to_gui(0) - lay.left) / lay.scale, y: (device_mouse_y_to_gui(0) - lay.top) / lay.scale };
+}
+
+function skill_tree_mouse_in_view(_mouse)
+{
+    return point_in_rectangle(_mouse.x, _mouse.y, SKILL_VIEW_LEFT, SKILL_VIEW_TOP, SKILL_VIEW_RIGHT, SKILL_VIEW_BOTTOM);
+}
+
+/// 트리 좌표(skill_node_pos)를 확대·이동이 반영된 화면 좌표(960x540 기준)로 바꿉니다.
+function skill_tree_to_view(_menu, _x, _y)
+{
+    return { x: 480 + _menu.skill_tree_pan_x + (_x - 480) * _menu.skill_tree_zoom,
+             y: 282 + _menu.skill_tree_pan_y + (_y - 292) * _menu.skill_tree_zoom };
+}
+
+/// 마우스가 가리키는 스킬 id, 없으면 "".
+function skill_tree_hover(_menu)
+{
+    var mouse = skill_tree_mouse();
+    if (!skill_tree_mouse_in_view(mouse)) return "";
     var nodes = skill_tree_nodes();
     for (var i = 0; i < array_length(nodes); i++)
     {
         var p = skill_node_pos(nodes[i]);
-        if (point_distance(mx, my, p.x, p.y) <= SKILL_NODE_RADIUS + 3) return nodes[i].id;
+        var v = skill_tree_to_view(_menu, p.x, p.y);
+        if (point_distance(mouse.x, mouse.y, v.x, v.y) <= (SKILL_NODE_RADIUS + 3) * _menu.skill_tree_zoom) return nodes[i].id;
     }
     return "";
 }
 
-/// 매 프레임(열려 있을 때) 부릅니다: T·ESC로 닫기, 클릭으로 배우기.
+/// 매 프레임(열려 있을 때) 부릅니다: T·ESC로 닫기, 휠 확대·축소, 클릭으로 배우기, 빈 곳 끌기.
 function skill_tree_step(_menu)
 {
     var toggle = keyboard_check_pressed(ord("T"));
@@ -293,6 +322,10 @@ function skill_tree_step(_menu)
         _menu.skill_tree_open = true;
         _menu.skill_tree_message = "";
         _menu.skill_tree_flash = {};
+        _menu.skill_tree_zoom = SKILL_ZOOM_DEFAULT;
+        _menu.skill_tree_pan_x = 0;
+        _menu.skill_tree_pan_y = 0;
+        _menu.skill_tree_dragging = false;
     }
     else if (_menu.skill_tree_open && (toggle || close))
     {
@@ -302,10 +335,31 @@ function skill_tree_step(_menu)
     if (!_menu.skill_tree_open) return;
 
     skill_tree_initialize();
-    if (mouse_check_button_pressed(mb_left))
+    var mouse = skill_tree_mouse();
+    var inside = skill_tree_mouse_in_view(mouse);
+
+    // 휠: 마우스가 가리키는 지점을 고정한 채 확대·축소
+    var wheel = mouse_wheel_up() - mouse_wheel_down();
+    if (wheel != 0 && inside)
     {
-        var id_hover = skill_tree_hover();
-        if (id_hover != "")
+        var old_zoom = _menu.skill_tree_zoom;
+        var new_zoom = clamp(old_zoom * power(1.12, wheel), SKILL_ZOOM_MIN, SKILL_ZOOM_MAX);
+        var ratio = new_zoom / old_zoom;
+        _menu.skill_tree_pan_x = mouse.x - 480 - (mouse.x - 480 - _menu.skill_tree_pan_x) * ratio;
+        _menu.skill_tree_pan_y = mouse.y - 282 - (mouse.y - 282 - _menu.skill_tree_pan_y) * ratio;
+        _menu.skill_tree_zoom = new_zoom;
+    }
+
+    if (mouse_check_button_pressed(mb_left) && inside)
+    {
+        var id_hover = skill_tree_hover(_menu);
+        if (id_hover == "")
+        {
+            _menu.skill_tree_dragging = true;
+            _menu.skill_tree_drag_x = mouse.x;
+            _menu.skill_tree_drag_y = mouse.y;
+        }
+        else
         {
             var node = skill_node(id_hover);
             if (skill_learn(id_hover))
@@ -319,6 +373,18 @@ function skill_tree_step(_menu)
             else _menu.skill_tree_message = "스킬 포인트가 부족합니다.";
         }
     }
+
+    if (!mouse_check_button(mb_left)) _menu.skill_tree_dragging = false;
+    if (_menu.skill_tree_dragging)
+    {
+        _menu.skill_tree_pan_x += mouse.x - _menu.skill_tree_drag_x;
+        _menu.skill_tree_pan_y += mouse.y - _menu.skill_tree_drag_y;
+        _menu.skill_tree_drag_x = mouse.x;
+        _menu.skill_tree_drag_y = mouse.y;
+    }
+    var limit = SKILL_PAN_LIMIT * _menu.skill_tree_zoom;
+    _menu.skill_tree_pan_x = clamp(_menu.skill_tree_pan_x, -limit, limit);
+    _menu.skill_tree_pan_y = clamp(_menu.skill_tree_pan_y, -limit, limit);
 }
 
 // ---- 그리기 ------------------------------------------------------------------------
@@ -330,7 +396,7 @@ function skill_tree_draw(_menu)
     var sc = lay.scale;
     var nodes = skill_tree_nodes();
     var branches = skill_branches();
-    var hover = skill_tree_hover();
+    var hover = _menu.skill_tree_dragging ? "" : skill_tree_hover(_menu);
     var old_font = draw_get_font();
     var old_colour = draw_get_color();
     var old_alpha = draw_get_alpha();
@@ -343,8 +409,6 @@ function skill_tree_draw(_menu)
     draw_set_valign(fa_middle);
     draw_set_alpha(1);
 
-    var cx = lay.left + 480 * sc;
-    var cy = lay.top + 292 * sc;
     var gold = make_color_rgb(238, 200, 110);
     var cream = make_color_rgb(244, 232, 200);
 
@@ -361,6 +425,22 @@ function skill_tree_draw(_menu)
     ui_draw_text_smooth(lay.left + 780 * sc, lay.top + 38 * sc, "스킬 포인트 " + string(global.skill_tree.points), sc * 1.2, sc * 1.2);
     draw_set_color(make_color_rgb(170, 150, 120));
     ui_draw_text_smooth(lay.left + 150 * sc, lay.top + 38 * sc, "T / ESC: 닫기", sc, sc);
+
+    // 트리는 보이는 창 크기의 서피스에 그려, 확대하거나 옮겨도 창 밖으로 넘치지 않습니다.
+    var view_w = max(1, ceil((SKILL_VIEW_RIGHT - SKILL_VIEW_LEFT) * sc));
+    var view_h = max(1, ceil((SKILL_VIEW_BOTTOM - SKILL_VIEW_TOP) * sc));
+    if (surface_exists(_menu.skill_tree_surface)
+        && (surface_get_width(_menu.skill_tree_surface) != view_w || surface_get_height(_menu.skill_tree_surface) != view_h))
+        surface_free(_menu.skill_tree_surface);
+    if (!surface_exists(_menu.skill_tree_surface)) _menu.skill_tree_surface = surface_create(view_w, view_h);
+    surface_set_target(_menu.skill_tree_surface);
+    draw_clear_alpha(make_color_rgb(34, 26, 24), 1);
+
+    // zs: 트리 한 칸의 화면 크기. (cx, cy): 서피스 안에서 트리 중심.
+    var zs = sc * _menu.skill_tree_zoom;
+    var centre = skill_tree_to_view(_menu, 480, 292);
+    var cx = (centre.x - SKILL_VIEW_LEFT) * sc;
+    var cy = (centre.y - SKILL_VIEW_TOP) * sc;
 
     // 중심에서 뿌리 스킬까지, 선행 스킬 사이의 선
     for (var i = 0; i < array_length(nodes); i++)
@@ -380,20 +460,20 @@ function skill_tree_draw(_menu)
         {
             draw_set_color(from[f].ok ? colour : make_color_rgb(72, 62, 58));
             draw_set_alpha(from[f].ok ? 0.9 : 0.8);
-            draw_line_width(cx + (from[f].x - 480) * sc, cy + (from[f].y - 292) * sc,
-                cx + (p.x - 480) * sc, cy + (p.y - 292) * sc, max(2, 3 * sc));
+            draw_line_width(cx + (from[f].x - 480) * zs, cy + (from[f].y - 292) * zs,
+                cx + (p.x - 480) * zs, cy + (p.y - 292) * zs, max(2, 3 * zs));
         }
     }
     draw_set_alpha(1);
 
     // 중심: 현재 레벨
     draw_set_color(make_color_rgb(56, 42, 34));
-    draw_circle(cx, cy, 26 * sc, false);
+    draw_circle(cx, cy, 26 * zs, false);
     draw_set_color(gold);
-    draw_circle(cx, cy, 26 * sc, true);
+    draw_circle(cx, cy, 26 * zs, true);
     draw_set_color(cream);
-    ui_draw_text_smooth(cx, cy - 6 * sc, "레벨", sc, sc);
-    ui_draw_text_smooth(cx, cy + 8 * sc, string(global.player_stats.level), sc * 1.3, sc * 1.3);
+    ui_draw_text_smooth(cx, cy - 6 * zs, "레벨", zs, zs);
+    ui_draw_text_smooth(cx, cy + 8 * zs, string(global.player_stats.level), zs * 1.3, zs * 1.3);
 
     // 계열 이름표
     for (var b = 0; b < array_length(branches); b++)
@@ -402,7 +482,7 @@ function skill_tree_draw(_menu)
         var bx = 480 + lengthdir_x(3 * 66 + 22, branches[b].angle);
         var by = 292 + lengthdir_y(3 * 66 + 22, branches[b].angle);
         draw_set_color(branches[b].colour);
-        ui_draw_text_smooth(lay.left + bx * sc, lay.top + by * sc, branches[b].name, sc * 1.3, sc * 1.3);
+        ui_draw_text_smooth(cx + (bx - 480) * zs, cy + (by - 292) * zs, branches[b].name, zs * 1.3, zs * 1.3);
     }
 
     // 스킬 칸
@@ -411,9 +491,9 @@ function skill_tree_draw(_menu)
         var node2 = nodes[n];
         var colour2 = skill_branch(node2.branch).colour;
         var pos = skill_node_pos(node2);
-        var nx = cx + (pos.x - 480) * sc;
-        var ny = cy + (pos.y - 292) * sc;
-        var radius = SKILL_NODE_RADIUS * sc;
+        var nx = cx + (pos.x - 480) * zs;
+        var ny = cy + (pos.y - 292) * zs;
+        var radius = SKILL_NODE_RADIUS * zs;
         var lv = skill_level(node2.id);
         var open = skill_prereqs_met(node2);
         var learnable = skill_can_learn(node2);
@@ -422,51 +502,34 @@ function skill_tree_draw(_menu)
         if (flash > 0) _menu.skill_tree_flash[$ node2.id] = max(0, flash - ui_dt() * 2.5);
 
         draw_set_color(open ? merge_colour(make_color_rgb(40, 32, 30), colour2, lv > 0 ? 0.55 : 0.18) : make_color_rgb(46, 42, 42));
-        draw_circle(nx, ny, radius + flash * 4 * sc, false);
+        draw_circle(nx, ny, radius + flash * 4 * zs, false);
         draw_set_color(lv >= node2.max ? gold : (open ? merge_colour(colour2, c_white, pulse * 0.6) : make_color_rgb(90, 84, 84)));
-        draw_circle(nx, ny, radius + flash * 4 * sc, true);
+        draw_circle(nx, ny, radius + flash * 4 * zs, true);
         draw_circle(nx, ny, radius - 1, true);
-        if (hover == node2.id) { draw_set_color(c_white); draw_circle(nx, ny, radius + 3 * sc, true); }
+        if (hover == node2.id) { draw_set_color(c_white); draw_circle(nx, ny, radius + 3 * zs, true); }
 
         draw_set_color(open ? cream : make_color_rgb(120, 112, 108));
-        ui_draw_text_smooth(nx, ny, string(lv) + "/" + string(node2.max), sc, sc);
+        ui_draw_text_smooth(nx, ny, string(lv) + "/" + string(node2.max), zs, zs);
         draw_set_color(open ? cream : make_color_rgb(120, 112, 108));
-        ui_draw_text_smooth(nx, ny + radius + 9 * sc, node2.name, sc, sc);
+        ui_draw_text_smooth(nx, ny + radius + 9 * zs, node2.name, zs, zs);
     }
 
-    // 아래 설명 줄
+    surface_reset_target();
+    draw_surface(_menu.skill_tree_surface, lay.left + SKILL_VIEW_LEFT * sc, lay.top + SKILL_VIEW_TOP * sc);
+
+    // 아래 조작 안내와 알림
     draw_set_halign(fa_left);
-    var info_x = lay.left + 50 * sc;
-    if (hover != "")
-    {
-        var hn = skill_node(hover);
-        var hlv = skill_level(hover);
-        draw_set_color(skill_branch(hn.branch).colour);
-        ui_draw_text_smooth(info_x, lay.top + 482 * sc, hn.name + "  Lv " + string(hlv) + "/" + string(hn.max), sc * 1.2, sc * 1.2);
-        draw_set_color(cream);
-        var line = "현재: " + skill_effect_text(hover, hlv);
-        if (hlv < hn.max) line += "   →   다음: " + skill_effect_text(hover, hlv + 1);
-        ui_draw_text_smooth(info_x, lay.top + 502 * sc, line, sc, sc);
-        if (!skill_prereqs_met(hn))
-        {
-            var need = "선행: ";
-            for (var q = 0; q < array_length(hn.pre); q++)
-                need += (q > 0 ? ", " : "") + skill_node(hn.pre[q][0]).name + " Lv " + string(hn.pre[q][1]);
-            draw_set_color(make_color_rgb(226, 120, 100));
-            ui_draw_text_smooth(info_x + 560 * sc, lay.top + 502 * sc, need, sc, sc);
-        }
-    }
-    else
-    {
-        draw_set_color(make_color_rgb(170, 150, 120));
-        ui_draw_text_smooth(info_x, lay.top + 492 * sc, "스킬을 클릭하면 스킬 포인트 1을 사용해 한 단계 올립니다.", sc, sc);
-    }
+    draw_set_color(make_color_rgb(170, 150, 120));
+    ui_draw_text_smooth(lay.left + 40 * sc, lay.top + 512 * sc,
+        "클릭: 스킬 올리기   휠: 확대·축소   빈 곳 드래그: 이동", sc, sc);
     if (_menu.skill_tree_message != "")
     {
         draw_set_halign(fa_right);
         draw_set_color(gold);
-        ui_draw_text_smooth(lay.left + 910 * sc, lay.top + 482 * sc, _menu.skill_tree_message, sc, sc);
+        ui_draw_text_smooth(lay.left + 920 * sc, lay.top + 512 * sc, _menu.skill_tree_message, sc, sc);
     }
+
+    if (hover != "") skill_tree_draw_tooltip(hover, sc);
 
     draw_set_font(old_font);
     draw_set_color(old_colour);
@@ -474,4 +537,81 @@ function skill_tree_draw(_menu)
     draw_set_halign(old_halign);
     draw_set_valign(old_valign);
     gpu_set_texfilter(old_filter);
+}
+
+/// 인벤토리 아이템 설명창과 같은 모양의 설명창을 마우스 옆에 띄웁니다.
+function skill_tree_draw_tooltip(_id, _scale)
+{
+    var node = skill_node(_id);
+    var lv = skill_level(_id);
+    var branch = skill_branch(node.branch);
+    var ink = make_color_rgb(20, 15, 12);
+    var wood = make_color_rgb(65, 44, 33);
+    var gold = make_color_rgb(236, 188, 103);
+    var gold_dark = make_color_rgb(132, 93, 47);
+    var parchment = make_color_rgb(255, 232, 179);
+    var muted = make_color_rgb(190, 157, 119);
+
+    var rows = [];
+    array_push(rows, { text: "현재 효과", colour: muted });
+    array_push(rows, { text: skill_effect_text(_id, lv), colour: parchment });
+    if (lv < node.max)
+    {
+        array_push(rows, { text: "다음 레벨", colour: muted });
+        array_push(rows, { text: skill_effect_text(_id, lv + 1), colour: gold });
+    }
+    else array_push(rows, { text: "최대 레벨입니다.", colour: gold });
+    if (!skill_prereqs_met(node))
+    {
+        var red = make_color_rgb(236, 128, 106);
+        array_push(rows, { text: "선행 스킬", colour: red });
+        for (var q = 0; q < array_length(node.pre); q++)
+            array_push(rows, { text: skill_node(node.pre[q][0]).name + " Lv." + string(node.pre[q][1]), colour: red });
+    }
+
+    var title = node.name;
+    var kind = branch.name + " 스킬  Lv." + string(lv) + "/" + string(node.max);
+    var body_w = max(112, string_width(title), string_width(kind));
+    for (var i = 0; i < array_length(rows); i++) body_w = max(body_w, string_width(rows[i].text));
+    var pad = 9;
+    var line_h = 16;
+    var s = _scale * 1.1;
+    var width = (body_w + pad * 2) * s;
+    var height = (pad * 2 + 34 + 8 + array_length(rows) * line_h) * s;
+    var mx = device_mouse_x_to_gui(0);
+    var my = device_mouse_y_to_gui(0);
+    var left = mx + 16 * s;
+    if (left + width > display_get_gui_width() - 4) left = mx - width - 12 * s;
+    left = round(clamp(left, 4, max(4, display_get_gui_width() - width - 4)));
+    var top = round(clamp(my + 8 * s, 4, max(4, display_get_gui_height() - height - 4)));
+
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_alpha(0.45);
+    draw_set_color(c_black);
+    draw_rectangle(left + 3 * s, top + 3 * s, left + width + 3 * s, top + height + 3 * s, false);
+    draw_set_alpha(1);
+    draw_set_color(ink);
+    draw_rectangle(left, top, left + width, top + height, false);
+    draw_set_color(wood);
+    draw_rectangle(left + s, top + s, left + width - s, top + height - s, false);
+    draw_set_color(gold);
+    draw_rectangle(left + 3 * s, top + 3 * s, left + width - 3 * s, top + height - 3 * s, true);
+
+    var tx = left + pad * s;
+    var ty = top + pad * s;
+    draw_set_color(parchment);
+    ui_draw_text_smooth(tx, ty, title, s, s);
+    draw_set_color(branch.colour);
+    ui_draw_text_smooth(tx, ty + 17 * s, kind, s, s);
+    ty += 36 * s;
+    draw_set_color(gold_dark);
+    draw_rectangle(tx, ty, left + width - pad * s, ty + max(1, floor(s)) - 1, false);
+    ty += 6 * s;
+    for (var r = 0; r < array_length(rows); r++)
+    {
+        draw_set_color(rows[r].colour);
+        ui_draw_text_smooth(tx, ty, rows[r].text, s, s);
+        ty += line_h * s;
+    }
 }

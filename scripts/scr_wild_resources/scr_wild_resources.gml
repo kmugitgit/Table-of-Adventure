@@ -591,6 +591,7 @@ function wild_resource_paint_map(_world, _res)
 /// One swing at a resource. Returns true when the resource broke.
 function wild_harvest_hit(_hero, _res, _controller)
 {
+    if (_res.stump) return wild_stump_hit(_hero, _res, _controller);
     var rules = wild_harvest_rules();
     var def = wild_resource_kind(_res.resource_kind);
     var base = wild_resource_base(_res);
@@ -657,6 +658,50 @@ function wild_harvest_hit(_hero, _res, _controller)
     wild_resource_refresh_frame(_res);
     wild_resource_save(_res);
     return false;
+}
+
+#macro WILD_STUMP_HITS 3   // 나무 밑동은 도끼로 이만큼 때리면 캐집니다
+
+/// 도끼(chop_power가 있는 아이템)를 들고 있으면 true.
+function wild_holding_axe(_hero)
+{
+    if (_hero == noone || !instance_exists(_hero) || !variable_global_exists("inventory_slots")) return false;
+    if (_hero.inventory_selected_slot >= array_length(global.inventory_slots)) return false;
+    var slot = global.inventory_slots[_hero.inventory_selected_slot];
+    if (!is_struct(slot)) return false;
+    var item = inventory_get_item(slot.id);
+    return !is_undefined(item) && variable_struct_exists(item, "chop_power");
+}
+
+/// 나무 밑동 타격: 도끼로 WILD_STUMP_HITS번 때리면 없어지고 나무 하나가 나옵니다. 캐졌으면 true.
+function wild_stump_hit(_hero, _res, _controller)
+{
+    if (!wild_holding_axe(_hero)) return false;
+    var def = wild_resource_kind(_res.resource_kind);
+    var base = wild_resource_base(_res);
+    _res.stump_hits += 1;
+    _res.shake_time = 0.2;
+    _res.flash = 1;
+    player_stats_on_attack_hit();
+    sfx_play(snd_attack_tree, 0.08);
+    if (_res.stump_hits < WILD_STUMP_HITS)
+    {
+        wild_particles_burst(_res, base.x, base.y, 4, def.chip_colours, 5, 38, "chip");
+        return false;
+    }
+    sfx_play(snd_break_tree, 0.05);
+    wild_resource_drop("obj_wood", 1, base);
+    _res.removed = true;
+    wild_particles_burst(_controller, base.x, base.y, 6, def.chip_colours, 12, 55, "chip");
+    wild_resource_save(_res);
+    wild_resource_paint_map(global.wild_world, _res);
+    wild_resource_grid_remove(_res);
+    // 묘목에서 자란 나무는 목록에서도 빼야 야생에 다시 들어왔을 때 되살아나지 않습니다 (scr_wild_time).
+    var grown = wild_grown_trees();
+    for (var i = array_length(grown) - 1; i >= 0; i--)
+        if (grown[i].col == _res.cell_col && grown[i].row == _res.cell_row) array_delete(grown, i, 1);
+    instance_destroy(_res);
+    return true;
 }
 
 /// 확률표 [{ item, chance }, ...]에서 하나를 굴립니다 (chance 합이 1).
@@ -842,7 +887,8 @@ function wild_harvest_target(_hero, _point)
     else
     {
         var at_cell = wild_resource_at_cell(col, row);
-        if (at_cell != noone && !at_cell.stump
+        // 밑동은 도끼를 들었을 때만 대상이 됩니다.
+        if (at_cell != noone && (!at_cell.stump || wild_holding_axe(_hero))
             && (wild_resource_family(at_cell) != "bush" || at_cell.hp > 0)) inst = at_cell;
     }
     return { col: col, row: row, x: col * 16, y: row * 16, inst: inst };

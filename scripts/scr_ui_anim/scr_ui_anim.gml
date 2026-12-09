@@ -762,6 +762,13 @@ function player_stats_text(_x, _y, _text, _px, _colour, _outline)
 function ui_escape_close_window(_minimap_was_open = false)
 {
     if (_minimap_was_open) return true;
+    // 식당 영업 결과창 (scr_restaurant_service)
+    var service = restaurant_service();
+    if (restaurant_inside_room() && is_struct(service.result))
+    {
+        service.result = undefined;
+        return true;
+    }
     var hero = instance_find(obj_main_chr_girl, 0);
     if (hero != noone && hero.inventory_open)
     {

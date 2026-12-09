@@ -1,4 +1,5 @@
 if (surface_exists(panel_surface)) surface_free(panel_surface);
+if (variable_instance_exists(id, "skill_tree_surface") && surface_exists(skill_tree_surface)) surface_free(skill_tree_surface);
 if (panel_font != -1) font_delete(panel_font);
 if (variable_instance_exists(id, "hud_stat_font") && hud_stat_font != -1) font_delete(hud_stat_font);
 
