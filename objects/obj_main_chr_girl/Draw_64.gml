@@ -440,6 +440,8 @@ restaurant_menu_draw(id, hover_enabled);
 cutting_board_draw(id, hover_enabled);
 // 조리대 창 (열려 있을 때만, scr_inventory "조리대")
 cooking_table_draw(id, hover_enabled);
+// 화로 창 (열려 있을 때만, scr_furnace)
+furnace_draw(id, hover_enabled);
 recipe_book_draw(id, hover_enabled);
 // 아이템 설명창(툴팁)과 기본 조합 패널은 핫바 위 아이템 이름보다 나중에 그려서 이름이 설명창을 가리지 않게 합니다.
 if (inventory_open && hover_enabled && ui_inv_anim >= 1)

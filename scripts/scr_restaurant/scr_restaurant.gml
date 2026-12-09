@@ -186,6 +186,7 @@ function restaurant_spill_inside(_area)
         var record = records[i];
         if (record.room_name != key) continue;
         item_drop_create(record.item_id, 1, door_x + random_range(-8, 8), door_y + random_range(0, 6), here);
+        furnace_spill(record, door_x, door_y, here);   // 화로 안의 원석·주괴 (scr_furnace)
         if (variable_struct_exists(record, "items") && is_array(record.items))
         {
             var chest_slots = chest_items(record);
@@ -232,9 +233,11 @@ function restaurant_try_door(_hero)
     return true;
 }
 
-/// 식당 안 기본 선반: 위에서 4번째 줄의 가장 왼쪽 칸만 빼고 모두. 식당마다 처음 들어갈 때 한 번만 놓습니다
-/// (area.shelves_done가 저장에 남아서, 부수고 나면 다시 생기지 않습니다).
-/// 예전 버전(shelves_ver 1)은 한 줄 위(3번째 줄)에 놓았으므로, 처음 들어갈 때 그 줄의 선반(과 그 위 도마)을 한 칸 내립니다.
+/// 식당 안 기본 배치 (식당마다 처음 들어갈 때 한 번만, area.shelves_done가 저장에 남아서 부수고 나면 다시 생기지 않습니다).
+/// 내부 맨 윗줄(1번째 줄)에, 왼쪽에서 3~4번째 칸에 나무 선반 2개, 5~6번째 칸(가운데)에 조리대(2칸),
+/// 가장 왼쪽 선반(3번째 칸) 위에 나무 도마. 조리대와 도마는 식당을 지을 때 낸 재료입니다 (scr_building 설계도 재료).
+/// 이전 버전(shelves_ver 2, 4번째 줄에 선반을 깐 식당)은 그대로 둡니다. 예전 버전(shelves_ver 1)은 한 줄 위(3번째 줄)에
+/// 놓았으므로, 처음 들어갈 때 그 줄의 선반(과 그 위 도마)을 4번째 줄로 내립니다.
 #macro RESTAURANT_SHELF_ROW 3
 function restaurant_seed_shelves(_area)
 {
@@ -244,7 +247,7 @@ function restaurant_seed_shelves(_area)
     var version = variable_struct_exists(_area, "shelves_ver") && is_numeric(_area.shelves_ver) ? _area.shelves_ver : 1;
     if (done && version >= 2) return;
     _area.shelves_done = true;
-    _area.shelves_ver = 2;
+    _area.shelves_ver = done ? 2 : 3;
     var records = placeable_records();
     if (done)
     {
@@ -257,8 +260,13 @@ function restaurant_seed_shelves(_area)
         }
         return;
     }
-    for (var c = RESTAURANT_IN_COL0 + 1; c < RESTAURANT_IN_COL0 + RESTAURANT_IN_COLS; c++)
-        array_push(records, { kind: "placeable", room_name: room_name, item_id: "obj_wooden_shelf", col: c, row: row });
+    // 맨 윗줄: 선반 (3, 4)칸, 도마는 (3)칸 선반 위, 조리대는 (5~6)칸. 칸 번호는 1부터 셉니다.
+    var top_row = RESTAURANT_IN_ROW0;
+    var first_col = RESTAURANT_IN_COL0;
+    array_push(records, { kind: "placeable", room_name: room_name, item_id: "obj_wooden_shelf", col: first_col + 2, row: top_row });
+    array_push(records, { kind: "placeable", room_name: room_name, item_id: "obj_wooden_shelf", col: first_col + 3, row: top_row });
+    array_push(records, { kind: "placeable", room_name: room_name, item_id: "obj_wood_board", col: first_col + 2, row: top_row });
+    array_push(records, { kind: "placeable", room_name: room_name, item_id: "obj_cooking_table", col: first_col + 4, row: top_row });
 }
 
 function restaurant_enter(_hero, _building)

@@ -43,6 +43,8 @@ chest_step(id);
 cutting_board_step(id);
 // 설치된 조리대를 고르고 E: 조리대 창 열기/닫기 (scr_inventory "조리대").
 cooking_table_step(id);
+// 설치된 화로를 고르고 E: 화로 창 열기/닫기, 설치된 모든 화로의 제련 진행 (scr_furnace).
+furnace_step(id);
 // 도마·조리대 창에서 R: 레시피북 열기/닫기 (scr_inventory "레시피북").
 recipe_book_step(id);
 // 설치한 나무 의자를 고르고 E: 앉기, 이동키 또는 E: 일어나기 (scr_building "나무 의자").
@@ -119,6 +121,8 @@ if (inventory_open)
     var pointer_over_board = cutting_board_handle_input(id, left_pressed, right_pressed, right_released);
     // 조리대 창(열려 있을 때만): 그릇·접시와 재료 올리기/꺼내기, 조리 버튼.
     var pointer_over_cooking = cooking_table_handle_input(id, left_pressed, right_pressed);
+    // 화로 창(열려 있을 때만): 원석 넣기, 주괴 꺼내기.
+    var pointer_over_furnace = furnace_handle_input(id, left_pressed, right_pressed);
     // 레시피북(R): 만들 수 있는 레시피를 클릭하면 재료가 자동으로 올라갑니다.
     var pointer_over_recipe_book = recipe_book_handle_input(id, left_pressed);
     // 식당 메뉴판 창(식당 안에서 M): 음식을 칸에 넣어 메뉴 등록(음식은 줄지 않음), 영업 버튼 (scr_restaurant_service).
@@ -143,6 +147,8 @@ if (inventory_open)
             else if (cutting_board_open(id)) cutting_board_store_from_bag(id, pointer_slot);
             // 조리대가 열려 있으면 Shift+클릭한 가방 칸에서 하나를 조리대에 올립니다.
             else if (cooking_table_open(id)) cooking_table_store_from_bag(id, pointer_slot);
+            // 화로가 열려 있으면 Shift+클릭한 가방 칸의 원석을 화로에 넣습니다.
+            else if (furnace_open(id)) furnace_store_from_bag(id, pointer_slot);
             // 메뉴판이 열려 있으면 Shift+클릭한 음식을 메뉴판에 등록합니다 (음식은 줄지 않음).
             else if (restaurant_menu_is_open()) restaurant_menu_store_from_bag(id, pointer_slot);
             else inventory_quick_move(pointer_slot);
@@ -197,7 +203,7 @@ if (inventory_open)
     // Discard only outside the whole inventory panel, never in padding or slot gaps.
     var outside_inventory=!point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
         layout.x,layout.y,layout.x+layout.width*layout.scale,layout.y+layout.height*layout.scale);
-    if(room_is_field()&&outside_inventory&&!pointer_over_crafting&&!pointer_over_chest&&!pointer_over_board&&!pointer_over_cooking&&!pointer_over_recipe_book&&!pointer_over_menu&&is_struct(inventory_held_stack)){
+    if(room_is_field()&&outside_inventory&&!pointer_over_crafting&&!pointer_over_chest&&!pointer_over_board&&!pointer_over_cooking&&!pointer_over_furnace&&!pointer_over_recipe_book&&!pointer_over_menu&&is_struct(inventory_held_stack)){
         // Press outside to discard a carried stack; releasing an actual drag works too.
         // Clearing drag_mode after a right-button press prevents a second drop on release.
         if(right_pressed||(right_released&&inventory_drag_mode=="right"))inventory_drop_held(id,1);

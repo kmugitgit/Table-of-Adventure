@@ -1484,6 +1484,7 @@ function crafting_panel_visible(_hero)
     // 나무 도마 창도 같은 자리를 쓰므로 숨깁니다.
     if (cutting_board_open(_hero)) return false;
     if (cooking_table_open(_hero)) return false;
+    if (furnace_open(_hero)) return false;
     if (crafting_station_open(_hero)) return true;
     return _hero.inventory_open;
 }

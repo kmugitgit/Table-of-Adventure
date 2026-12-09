@@ -42,7 +42,10 @@ function building_blueprints()
             // 건설에 드는 재료 (인벤토리 아이템 id, 개수)
             materials: [
                 { id: "obj_wood", count: 30 },
-                { id: "obj_stone", count: 15 }
+                { id: "obj_stone", count: 15 },
+                // 식당 안 맨 윗줄에 기본으로 놓입니다 (scr_restaurant restaurant_seed_shelves)
+                { id: "obj_wood_board", count: 1 },
+                { id: "obj_cooking_table", count: 1 }
             ],
             // 건설하면 생기는 건물 (scr_restaurant). 건물이 있는 구역은 E 메뉴가 업그레이드 메뉴가 됩니다.
             structure: "restaurant",
@@ -970,6 +973,9 @@ function placeable_restore_record(_saved)
             record.items[i] = entry;
         }
     }
+    // 화로 안의 원석·주괴와 제련 진행 (scr_furnace)
+    var saved_furnace = variable_struct_get(_saved, "furnace");
+    if (is_struct(saved_furnace)) record.furnace = furnace_sanitize(saved_furnace);
     array_push(placeable_records(), record);
 }
 
@@ -1280,6 +1286,8 @@ function placeable_hit(_hero, _inst)
         }
         _inst.placed_record.items = [];
     }
+    // 화로: 안에 든 원석과 주괴도 바닥에 떨어뜨립니다 (scr_furnace).
+    furnace_spill(_inst.placed_record, drop_x, drop_y, building_room_key());
     instance_destroy(_inst);
     placeable_ui().target = noone;
     placeable_ui().version += 1;
