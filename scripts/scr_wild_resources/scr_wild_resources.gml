@@ -79,7 +79,7 @@ function wild_resource_kind(_kind)
             leaf_colours: [],
             map_colour: make_color_rgb(128, 128, 136)
         },
-        // 구리 광석: 체력 200, 20%(40 피해)마다 아이템 하나. 돌 30% / 구리 원석 70% (마지막 타격까지 5번).
+        // 구리 광석: 체력 200, 20%(40 피해)마다 아이템 하나. 돌 30% / 구리 원석 70% (부서질 때 2~3개).
         // chunk_table: 한 번 떨어질 때마다 이 표에서 하나를 굴립니다 ("chunk_every"는 체력의 20%).
         copper_ore: {
             family: "stone", object: obj_copper_ore, hp: 200, footprint_w: 2, footprint_h: 2,
@@ -628,8 +628,9 @@ function wild_harvest_hit(_hero, _res, _controller)
 
     if (_res.hp <= 0)
     {
-        // 광석: 마지막 20%를 깎은 것도 아이템 하나입니다 (총 5개).
-        if (has_table) wild_resource_drop(wild_resource_roll_table(def.chunk_table), 1, base);
+        // 광석: 부서질 때는 돌처럼 2~3개를 (하나씩) 표에서 굴립니다.
+        if (has_table)
+            repeat (irandom_range(2, 3)) wild_resource_drop(wild_resource_roll_table(def.chunk_table), 1, base);
         else wild_resource_drop(def.drop_item, irandom_range(def.drop_min, def.drop_max), base);
         if (def.bonus_item != "" && random(1) < def.bonus_chance) wild_resource_drop(def.bonus_item, 1, base);
         if (def.fruit_item != "" && random(1) < def.fruit_chance) wild_resource_drop(def.fruit_item, irandom_range(def.fruit_min, def.fruit_max), base);
