@@ -13,7 +13,8 @@
 ///   들고 있는 음식이 주문과 다르면 건넬 수 없고 음식도 줄지 않습니다.
 /// - 테이블 위 음식은 떨어뜨린 아이템과 같은 프레임·크기로, 그림자 없이 10px 위에 그립니다. 식사 8초 뒤 판매가만큼 골드를 받고(+G 표시), 손님은 일어나 문으로 걸어 나갑니다.
 ///   손님이 의자 칸을 벗어나면 그 의자는 다시 빈 의자가 됩니다.
-/// - 손님 그림과 앉는 그림이 아직 없어서 주인공 스프라이트와 걷기 동작을 쓰고, 앉으면 의자와 겹쳐 서 있습니다.
+/// - 손님 그림은 몸·눈·머리카락·옷 파츠를 손님마다 무작위로 골라 겹쳐 그립니다. 프레임 배치는 주인공과 같고,
+///   앉는 그림이 아직 없어서 의자와 겹쳐 서 있습니다.
 /// - 식당을 나가면 영업은 끝나고 손님도 사라집니다.
 
 // ---- 설정 ------------------------------------------------------------------------
@@ -301,12 +302,17 @@ function restaurant_customer_spawn(_chair)
     var points = restaurant_path_points(door.x, door.y, goal_x, goal_y, _chair.cell_col, _chair.cell_row);
     if (is_undefined(points)) return noone;
     array_insert(points, 0, { x: door.x, y: door.y });   // 문 밖에서 문 안쪽으로 먼저 들어옵니다
-    var hero = instance_find(obj_main_chr_girl, 0);
-    var body = hero != noone ? hero.sprite_index : spr_main_chracter;
     var inst = instance_create_depth(door.x, door.y, -round(door.y), obj_restaurant_customer, { kind: "customer" });
-    inst.sprite_index = body;
+    inst.sprite_index = spr_body;
+    // 아래부터 그리는 순서: 몸, 눈, 머리카락, 옷
+    inst.looks = [
+        spr_body,
+        choose(spr_eyes_black, spr_eyes_brown, spr_eyes_green, spr_eyes_red),
+        choose(spr_hair_black, spr_hair_brown, spr_hair_red, spr_hair_white, spr_hair_yellow),
+        choose(spr_cloth_gray, spr_cloth_green, spr_cloth_purple, spr_cloth_red),
+    ];
     inst.image_speed = 0;
-    inst.foot = (sprite_get_bbox_bottom(body) - sprite_get_yoffset(body)) * inst.image_yscale;
+    inst.foot = (sprite_get_bbox_bottom(spr_body) - sprite_get_yoffset(spr_body)) * inst.image_yscale;
     inst.fx = door.x;
     inst.fy = door.y + 14;
     inst.state = "enter";
@@ -601,7 +607,14 @@ function restaurant_customer_pay(_inst)
     sfx_play(snd_pickup_item, 0.08);
 }
 
-/// obj_restaurant_customer Draw: 손님(그림자 + 주인공 스프라이트) 또는 테이블 위 음식.
+/// 손님의 파츠를 지금 프레임으로 겹쳐 그립니다.
+function restaurant_customer_draw_parts(_inst, _x, _y, _alpha)
+{
+    for (var i = 0; i < array_length(_inst.looks); i++)
+        draw_sprite_ext(_inst.looks[i], _inst.image_index, _x, _y, _inst.image_xscale, _inst.image_yscale, 0, c_white, _alpha);
+}
+
+/// obj_restaurant_customer Draw: 손님(그림자 + 파츠) 또는 테이블 위 음식.
 function restaurant_customer_draw(_inst)
 {
     var previous_filter = gpu_get_texfilter();
@@ -638,7 +651,7 @@ function restaurant_customer_draw(_inst)
     }
     var seated = _inst.state == "seated" || _inst.state == "wait" || _inst.state == "eat";
     if (!seated) draw_ground_shadow(_inst.x, _inst.fy, 5, 2);
-    draw_sprite_ext(_inst.sprite_index, _inst.image_index, _inst.x, _inst.y, _inst.image_xscale, _inst.image_yscale, 0, c_white, _inst.alpha);
+    restaurant_customer_draw_parts(_inst, _inst.x, _inst.y, _inst.alpha);
     gpu_set_texfilter(previous_filter);
 }
 

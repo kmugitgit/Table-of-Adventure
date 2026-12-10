@@ -36,7 +36,7 @@ function outline_cut_occluders(_req, _left, _top)
     with (obj_restaurant_customer)
     {
         if (kind != "customer" || depth >= _req.depth) continue;
-        draw_sprite_ext(sprite_index, image_index, x - _left, y - _top, image_xscale, image_yscale, 0, c_white, 1);
+        restaurant_customer_draw_parts(id, x - _left, y - _top, 1);
     }
 }
 
