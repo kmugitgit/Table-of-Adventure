@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_fishing",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_fishing",
+  "parent":{
+    "name":"fishing",
+    "path":"folders/Scripts/fishing.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

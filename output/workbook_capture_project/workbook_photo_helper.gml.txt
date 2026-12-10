@@ -1,0 +1,53 @@
+// Isolated workbook capture tooling. Never shipped or included in documented source.
+function workbook_photo_next(_m)
+{
+ if(!variable_global_exists("wb_photo_stage"))global.wb_photo_stage=-1;
+ global.wb_photo_stage++;
+ var st=global.wb_photo_stage;var h=instance_find(obj_main_chr_girl,0);if(h==noone)return;
+ if(player_is_dead())player_respawn(h);
+ if(st<5&&room!=rm_restaurant_inside){var b=instance_find(obj_restaurant,0);if(b!=noone){global.wb_photo_stage--;restaurant_enter(h,b);}return;}
+ cutting_board_close(h);cooking_table_close(h);furnace_close(h);chest_close(h);workbench_close(h);with(h)inventory_close();
+ restaurant_service().menu_open=false;_m.menu_page=TitleMenuPage.Playing;_m.item_book_open=false;global.minimap.expanded=false;global.developer.open=false;
+ var inst=noone;var label="scene";
+ switch(st){
+  case 0:
+   inst=instance_find(obj_wood_board,0);label="board_empty";
+   if(inst!=noone){h.x=inst.x;h.y=inst.y+22;var s=cutting_board_state(h);s.open=true;s.inst=inst;h.inventory_open=true;}break;
+  case 1:
+   inst=instance_find(obj_cooking_table,0);label="cooking_table";
+   if(inst!=noone){h.x=inst.x;h.y=inst.y+22;var s=cooking_table_state(h);s.open=true;s.inst=inst;h.inventory_open=true;}break;
+  case 2:
+   inst=instance_find(obj_brazier,0);label="furnace_empty";
+   if(inst!=noone){h.x=inst.x;h.y=inst.y+22;var s=furnace_state(h);s.open=true;s.inst=inst;h.inventory_open=true;furnace_data(inst.placed_record);}break;
+  case 3:h.x=800;h.y=475;label="inside_overview";break;
+  case 4:h.x=800;h.y=475;restaurant_service().menu_open=true;h.inventory_open=true;label="menu_registered";break;
+  case 5:restaurant_service().open=false;restaurant_exit(h);label="outside_restaurant";break;
+  case 6:h.x=226*16+8;h.y=229*16+8;h.inventory_selected_slot=0;label="mature_farm";break;
+  case 7:
+   inst=instance_find(obj_wood_chest,0);label="chest_contents";
+   if(inst!=noone){h.x=inst.x;h.y=inst.y+22;var s=chest_state(h);s.open=true;s.inst=inst;h.inventory_open=true;chest_items(inst.placed_record);}break;
+  case 8:
+   inst=instance_find(obj_wood_crafting_table,0);label="workbench";
+   if(inst!=noone){h.x=inst.x;h.y=inst.y+22;var s=crafting_state(h);s.station_open=true;s.station_inst=inst;h.inventory_open=true;}break;
+  case 9:
+   label="pond_fishing";h.inventory_selected_slot=4;
+   var wx=global.wild_world;var best=100000;var bx=0;var by=0;var wc=0;var wr=0;
+   for(var rr=200;rr<260;rr++)for(var cc=200;cc<260;cc++){
+    if(!wild_farm_is_water(cc,rr))continue;
+    if(wild_farm_is_water(cc,rr+1))continue;
+    var dd=point_distance(cc,rr,232,232);if(dd<best){best=dd;bx=cc*16+8;by=(rr+1)*16-6;wc=cc;wr=rr;}
+   }
+   h.x=bx;h.y=by;global.wb_water_col=wc;global.wb_water_row=wr;break;
+  case 10:instance_activate_all();inst=instance_find(obj_copper_ore,0);label="copper_ore";break;
+  case 11:instance_activate_all();inst=instance_find(obj_iron_ore,0);label="iron_ore";break;
+  case 12:instance_activate_all();inst=instance_find(obj_tree,0);label="forest_tree";break;
+  case 13:instance_activate_all();inst=instance_find(obj_berry_bush,0);label="berry_bush";break;
+  case 14:h.x=3712;h.y=3725;_m.game_minutes=floor(_m.game_minutes/1440)*1440+21*60+30;label="night_torches";break;
+  case 15:h.x=226*16+8;h.y=229*16+8;_m.game_minutes=floor(_m.game_minutes/1440)*1440+7*60;h.inventory_selected_slot=1;label="farm_watering";break;
+  case 16:global.minimap.expanded=true;label="explored_map";break;
+  default:global.wb_photo_stage=-1;label="complete";break;
+ }
+ if(st>=10&&st<=13&&inst!=noone){h.x=inst.x;h.y=inst.y+34;h.inventory_selected_slot=st<=11?0:2;}
+ h.depth=-round(wild_hero_feet(h));h.facing=HeroFacing.Up;
+ global.wb_photo_label=label;global.wb_photo_delay=45;
+}

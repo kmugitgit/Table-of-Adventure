@@ -1,0 +1,15 @@
+if(room!=rm_title)exit;
+var previous_shader=shader_current();var previous_filter=gpu_get_texfilter();
+var uv=sprite_get_uvs(spr_title,0);
+gpu_set_texfilter(false);
+shader_set(sh_title_atmosphere);
+shader_set_uniform_f(shader_get_uniform(sh_title_atmosphere,"u_uv_rect"),uv[0],uv[1],uv[2],uv[3]);
+shader_set_uniform_f(shader_get_uniform(sh_title_atmosphere,"u_size"),sprite_get_width(spr_title),sprite_get_height(spr_title));
+shader_set_uniform_f(shader_get_uniform(sh_title_atmosphere,"u_time"),atmosphere_time);
+shader_set_uniform_f(shader_get_uniform(sh_title_atmosphere,"u_cloud_speed"),cloud_speed);
+shader_set_uniform_f(shader_get_uniform(sh_title_atmosphere,"u_sky_limit"),cloud_sky_limit);
+shader_set_uniform_f(shader_get_uniform(sh_title_atmosphere,"u_smoke_speed"),smoke_speed);
+shader_set_uniform_f(shader_get_uniform(sh_title_atmosphere,"u_smoke_rect"),smoke_left,smoke_top,smoke_right,smoke_bottom);
+draw_sprite_ext(spr_title,0,0,0,1,1,0,c_white,1);
+if(previous_shader==-1)shader_reset();else shader_set(previous_shader);
+gpu_set_texfilter(previous_filter);

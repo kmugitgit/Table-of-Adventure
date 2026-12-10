@@ -1,0 +1,37 @@
+{
+  "pages": 316,
+  "original_template_pages_covered": 130,
+  "code_appendix_pages": 171,
+  "code_units": 22,
+  "full_source_files_verified": [
+    "objects/obj_main_chr_girl/Create_0.gml",
+    "objects/obj_main_chr_girl/Step_0.gml",
+    "objects/obj_title_menu/Step_1.gml",
+    "scripts/scr_camera_zoom/scr_camera_zoom.gml",
+    "scripts/scr_ground_shadow/scr_ground_shadow.gml",
+    "scripts/scr_wild_farm/scr_wild_farm.gml",
+    "scripts/scr_wild_fishing/scr_wild_fishing.gml",
+    "scripts/scr_restaurant_service/scr_restaurant_service.gml",
+    "scripts/scr_wild_world/scr_wild_world.gml",
+    "scripts/scr_wild_biomes/scr_wild_biomes.gml",
+    "scripts/scr_furnace/scr_furnace.gml",
+    "scripts/scr_monsters/scr_monsters.gml",
+    "scripts/scr_controls/scr_controls.gml",
+    "scripts/scr_see_through/scr_see_through.gml"
+  ],
+  "distinct_gameplay_screenshots": 33,
+  "max_same_screenshot_reuses": 2,
+  "out_of_page_text": [],
+  "replacement_char_pages": [],
+  "empty_pages": [],
+  "session_pdfs": {
+    "8": 62,
+    "9": 26,
+    "10": 25
+  },
+  "save_sha256_unchanged": {
+    "a": "87319CF64D597B8A331C0974069E7BD2F3856C72B4D35478B703B53027905D08",
+    "b": "5FC926F641C8C5D36FAE323F9A13C3136102DB3AD6C52A897E669E525608AF88"
+  },
+  "final_pdf_mb": 6.87
+}
