@@ -41,8 +41,8 @@ function building_blueprints()
             description: "식당을 지을 자리를 정하는 설계도.",
             // 건설에 드는 재료 (인벤토리 아이템 id, 개수)
             materials: [
-                { id: "obj_wood", count: 30 },
-                { id: "obj_stone", count: 15 },
+                { id: "obj_wood", count: 15 },
+                { id: "obj_stone", count: 8 },
                 // 식당 안 맨 윗줄에 기본으로 놓입니다 (scr_restaurant restaurant_seed_shelves)
                 { id: "obj_wood_board", count: 1 },
                 { id: "obj_cooking_table", count: 1 }

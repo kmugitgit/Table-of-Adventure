@@ -24,11 +24,11 @@ function tutorial_steps()
         { id: "move", title: "주변 둘러보기", icon: { key: "WASD" },
           desc: "WASD 또는 방향키로 이동하세요." },
         { id: "wood", title: "나무 베기", icon: { item: "obj_wood" },
-          desc: "나무를 왼쪽 클릭으로 베어 쓰러뜨리고, 떨어진 목재를 주우세요." },
+          desc: "나무를 좌클릭으로 베어 쓰러뜨리고, 떨어진 나무를 주우세요." },
         { id: "bag", title: "가방과 제작 목록", icon: { key: "Tab" },
           desc: "Tab키로 가방을 열고, 가방 왼쪽의 제작 목록을 확인하세요." },
         { id: "stone", title: "돌 캐기", icon: { item: "obj_stone" },
-          desc: "바위를 왼쪽 클릭으로 부수어 석재를 얻으세요." },
+          desc: "바위를 좌클릭으로 부수어 돌을 얻으세요." },
         { id: "bench_craft", title: "나무 작업대 제작", icon: { item: "obj_wood_crafting_table" },
           desc: "가방의 제작 목록에서 나무 작업대를 만드세요." },
         { id: "bench_place", title: "나무 작업대 설치", icon: { item: "obj_wood_crafting_table" },
@@ -231,7 +231,7 @@ function tutorial_check(_id, _hero, _s, _dt)
         case "bench_craft":
             var bench_have = tutorial_count(_hero, "obj_wood_crafting_table") + tutorial_placed_count("obj_wood_crafting_table", false);
             done = bench_have >= 1;
-            if (!done) sub = [tutorial_sub("목재", tutorial_count(_hero, "obj_wood"), 15), tutorial_sub("석재", tutorial_count(_hero, "obj_stone"), 5)];
+            if (!done) sub = [tutorial_sub("나무", tutorial_count(_hero, "obj_wood"), 5)];
             break;
         case "bench_place":
             done = tutorial_placed_count("obj_wood_crafting_table", false) >= 1;
@@ -251,7 +251,7 @@ function tutorial_check(_id, _hero, _s, _dt)
             {
                 // 설계도 재료 (scr_building building_blueprints)를 그대로 보여 줍니다.
                 var blueprint = building_blueprint("restaurant");
-                var names = { obj_wood: "목재", obj_stone: "석재", obj_wood_board: "나무 도마", obj_cooking_table: "조리대" };
+                var names = { obj_wood: "나무", obj_stone: "돌", obj_wood_board: "나무 도마", obj_cooking_table: "조리대" };
                 if (!is_undefined(blueprint))
                     for (var i = 0; i < array_length(blueprint.materials); i++)
                     {

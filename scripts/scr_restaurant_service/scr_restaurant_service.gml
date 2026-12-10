@@ -26,7 +26,7 @@
 #macro RESTAURANT_POPUP_SECONDS 1.4    // +G 표시 시간 (초)
 #macro RESTAURANT_MENU_SLOTS 18        // 메뉴판 칸 최대 수 (실제로 쓰는 칸은 식당 레벨에 따름, restaurant_menu_capacity)
 #macro RESTAURANT_GAP_MIN 3            // 다음 손님이 들어오기까지 최소 (초)
-#macro RESTAURANT_GAP_MAX 10           // 다음 손님이 들어오기까지 최대 (초)
+#macro RESTAURANT_GAP_MAX 8            // 다음 손님이 들어오기까지 최대 (초)
 #macro RESTAURANT_SALE_XP 1            // 음식 하나를 팔 때 얻는 경험치
 
 /// 메뉴판에 올릴 수 있는 음식 (지금은 "음식" 분류인 꿀사과·그림자베리·하트비트만).

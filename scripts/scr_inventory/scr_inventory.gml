@@ -1085,13 +1085,13 @@ function crafting_basic_recipes()
 {
     static recipes = [
         { result: "obj_wood_crafting_table", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 15 }, { id: "obj_stone", quantity: 5 }] },
+          materials: [{ id: "obj_wood", quantity: 5 }] },
         { result: "obj_torch", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 2 }] },
         { result: "obj_wooden_pickaxe", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 10 }] },
+          materials: [{ id: "obj_wood", quantity: 8 }] },
         { result: "obj_wooden_axe", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 8 }] }
+          materials: [{ id: "obj_wood", quantity: 6 }] }
     ];
     return recipes;
 }
@@ -1101,38 +1101,38 @@ function workbench_recipes()
 {
     static recipes = [
         { result: "obj_wood_board", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 10 }] },
-        // 나무 괭이(나무 10)·나무 물뿌리개(나무 8): 야생 경작 도구 (scr_wild_farm)
-        // 나무 검(나무 12): 공격력 14
+          materials: [{ id: "obj_wood", quantity: 4 }] },
+        // 나무 괭이(나무 8)·나무 물뿌리개(나무 6): 야생 경작 도구 (scr_wild_farm)
+        // 나무 검(나무 10): 공격력 14
         { result: "obj_wooden_sword", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 12 }] },
+          materials: [{ id: "obj_wood", quantity: 10 }] },
         { result: "obj_wooden_hoe", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 10 }] },
-        { result: "obj_wooden_watering_can", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 8 }] },
+        { result: "obj_wooden_watering_can", quantity: 1,
+          materials: [{ id: "obj_wood", quantity: 6 }] },
         { result: "obj_wooden_shovel", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 10 }] },
-        // 나무 낚싯대(나무 12): 물 칸을 우클릭해 낚시합니다 (scr_wild_fishing)
+          materials: [{ id: "obj_wood", quantity: 8 }] },
+        // 나무 낚싯대(나무 10): 물 칸을 우클릭해 낚시합니다 (scr_wild_fishing)
         { result: "obj_wooden_fishing_rod", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 12 }] },
+          materials: [{ id: "obj_wood", quantity: 10 }] },
         { result: "obj_wood_chest", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 12 }, { id: "obj_stone", quantity: 4 }] },
+          materials: [{ id: "obj_wood", quantity: 8 }, { id: "obj_stone", quantity: 2 }] },
         { result: "obj_wooden_shelf", quantity: 2,
           materials: [{ id: "obj_wood", quantity: 6 }] },
         { result: "obj_wooden_chair", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 6 }] },
+          materials: [{ id: "obj_wood", quantity: 5 }] },
         { result: "obj_wooden_table", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 12 }] },
+          materials: [{ id: "obj_wood", quantity: 8 }] },
         // 나무 그릇·나무 접시(나무 2): 조리대에 올려 요리를 담는 식기 (아래 "조리대")
         { result: "obj_wooden_bowl", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 2 }] },
         { result: "obj_wooden_dish", quantity: 1,
           materials: [{ id: "obj_wood", quantity: 2 }] },
-        // 화로(돌 12, 1x1)와 조리대(나무 12 + 돌 6, 2x1)
+        // 화로(돌 8, 1x1)와 조리대(나무 10 + 돌 4, 2x1)
         { result: "obj_brazier", quantity: 1,
-          materials: [{ id: "obj_stone", quantity: 12 }] },
+          materials: [{ id: "obj_stone", quantity: 8 }] },
         { result: "obj_cooking_table", quantity: 1,
-          materials: [{ id: "obj_wood", quantity: 12 }, { id: "obj_stone", quantity: 6 }] }
+          materials: [{ id: "obj_wood", quantity: 10 }, { id: "obj_stone", quantity: 4 }] }
     ];
     return recipes;
 }
